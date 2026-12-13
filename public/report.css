@@ -97,33 +97,36 @@
 
 /* ---- cover ---- */
 #bulletin .page.cover { padding: 0; background: #fff; color: #fff; display: block; position: relative; text-align: right; }
-#bulletin .cover .blue { position: absolute; inset: 0 0 auto 0; height: 150mm; background: var(--cover); }
-#bulletin .cover svg.wave { position: absolute; left: 0; right: 0; top: 128mm; width: 100%; height: 30mm; }
+#bulletin .cover .blue { position: absolute; inset: 0 0 auto 0; height: 178mm; background: var(--cover); }
+#bulletin .cover svg.wave { position: absolute; left: 0; right: 0; top: 150mm; width: 100%; height: 32mm; }
 #bulletin .cover .logos-top { position: absolute; top: 8mm; left: 8mm; right: 8mm; display: flex; justify-content: space-between; align-items: flex-start; }
 #bulletin .cover .alogo-box { background: #fff; border-radius: 2.5mm; padding: 1.6mm; height: 19mm; max-width: 34mm; display: flex; align-items: center; justify-content: center; }
 #bulletin .cover .alogo-box img { max-height: 16mm; max-width: 31mm; object-fit: contain; }
 #bulletin .cover img.emblem { height: 17mm; }
 #bulletin .cover .titles { position: absolute; top: 34mm; right: 9mm; left: 9mm; }
-#bulletin .cover .rule { border-top: .35mm solid rgba(255, 255, 255, .85); margin: 0 0 4mm; width: 56mm; margin-right: 0; margin-left: auto; }
-#bulletin .cover h1 { font-size: 22pt; font-weight: 800; line-height: 1.32; margin: 0; color: #fff; }
-#bulletin .cover h1 .auth { font-size: 27pt; display: block; }
-#bulletin .cover h1 .yr { font-size: 24pt; display: block; }
-#bulletin .cover h1 .yr b { font-family: "Rubik", sans-serif; font-weight: 800; color: var(--numc); font-size: 30pt; }
-#bulletin .cover .basis { margin-top: 4mm; font-size: 8.5pt; font-weight: 500; line-height: 1.5; }
+#bulletin .cover .rule { border-top: .35mm solid rgba(255, 255, 255, .85); margin: 0 0 5mm; width: 90mm; margin-right: 0; margin-left: auto; }
+#bulletin .cover h1 { font-size: 27pt; font-weight: 800; line-height: 1.2; margin: 0; color: #fff; }
+#bulletin .cover h1 .auth { font-size: 33pt; display: block; }
+#bulletin .cover h1 .yr { font-size: 29pt; display: block; }
+#bulletin .cover h1 .yr b { font-family: "Rubik", sans-serif; font-weight: 800; color: var(--numc); font-size: 37pt; }
+#bulletin .cover .basis { margin-top: 4mm; width: 90mm; margin-left: auto; margin-right: 0; font-size: 8.5pt; font-weight: 500; line-height: 1.5; }
 #bulletin .cover .basis b { font-weight: 800; letter-spacing: .3pt; }
-#bulletin .cover .logos-bottom { position: absolute; bottom: 10mm; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 12mm; }
+#bulletin .cover .logos-bottom { position: absolute; bottom: 9mm; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 12mm; }
 #bulletin .cover .logos-bottom img { height: 14mm; }
 #bulletin .cover .logos-bottom img.mot { height: 14mm; }
 
 /* ---- back page ---- */
-#bulletin .page.back { background: var(--cover); color: #fff; padding: 9mm 8mm 8mm; gap: 3mm; }
-#bulletin .back h3 { color: #fff; font-size: 8pt; font-weight: 700; margin: 0 0 1mm; }
-#bulletin .back p, #bulletin .back li { font-size: 6.2pt; line-height: 1.45; }
+#bulletin .page.back { background: var(--cover); color: #fff; padding: 11mm 9mm 9mm; gap: 4.5mm; }
+#bulletin .back h3 { color: #fff; font-size: 11pt; font-weight: 700; margin: 0 0 2mm; }
+#bulletin .back > div:not(.boxed):not(.logos):not(.made):not(.credit) { border-bottom: .3mm solid rgba(255,255,255,.55); padding-bottom: 3.5mm; }
+#bulletin .back > div:nth-of-type(3) { border-bottom: 0; }
+#bulletin .back p, #bulletin .back li { font-size: 7.4pt; line-height: 1.5; }
 #bulletin .back ul { padding-inline-start: 3.5mm; margin: 0; }
 #bulletin .back .hint, #bulletin .back .note { color: #e3eefa; }
 #bulletin .back .boxed { border: .3mm solid rgba(255, 255, 255, .7); border-radius: 2mm; padding: 2.5mm 3mm; }
-#bulletin .back ul.srcs { columns: 1; font-size: 5.6pt; }
-#bulletin .back .logos { margin-top: auto; background: #fff; border-radius: 2.5mm; padding: 2.5mm 4mm; display: flex; justify-content: center; gap: 10mm; align-items: center; align-self: center; }
+#bulletin .back ul.srcs { columns: 1; font-size: 6pt; } #bulletin .back ul.srcs li { font-size: 6pt; line-height: 1.4; }
+#bulletin .back .credit { text-align: center; font-size: 8.5pt; font-weight: 700; margin-top: auto; }
+#bulletin .back .logos { margin-top: 0; background: #fff; border-radius: 2.5mm; padding: 2.5mm 4mm; display: flex; justify-content: center; gap: 10mm; align-items: center; align-self: center; }
 #bulletin .back .logos img { height: 12mm; } #bulletin .back .logos img.mot { height: 12mm; }
 #bulletin .back .made { text-align: center; font-size: 5.6pt; color: #e3eefa; }
 
@@ -234,7 +237,21 @@ body.pdf #bulletin .page { margin: 0; box-shadow: none; }
 #bulletin .mini b { display: block; font-size: 15pt; color: var(--tile); } #bulletin .mini span { font-size: 6.2pt; color: var(--muted2); }
 #bulletin .rankbox .rb { display: flex; gap: 8mm; justify-content: center; }
 #bulletin .rankbox .sbig small { font-size: 8pt; font-weight: 600; }
-#bulletin .mapcard svg { max-height: 74mm; width: 100%; }
+#bulletin .mapcard svg { max-height: 128mm; width: 100%; }
 #bulletin .pmap svg { max-height: 46mm; } #bulletin .pmap .maplegend, #bulletin .pmap .legend { font-size: 6pt; }
 #bulletin .sm { font-size: 7pt; line-height: 1.45; }
 #bulletin td.rk { color: var(--tile); font-weight: 800; }
+
+/* ---- ranked list (peer comparison, baseline style) ---- */
+#bulletin .rlist { display: flex; flex-direction: column; gap: 1.1mm; margin-top: 1mm; }
+#bulletin .rl { display: grid; grid-template-columns: 5mm 30mm 1fr 10mm 11mm; align-items: center; gap: 2mm; font-size: 7pt; color: var(--ink, #1d2a5b); }
+#bulletin .rl .rn { font-weight: 700; text-align: center; }
+#bulletin .rl .rt { font-weight: 600; }
+#bulletin .rl .rbar { display: block; height: 3.2mm; background: #eef1f6; border-radius: 1mm; overflow: hidden; direction: rtl; }
+#bulletin .rl .rbar i { display: block; height: 100%; background: #c8ced9; border-radius: 1mm; }
+#bulletin .rl .rv { text-align: left; direction: ltr; font-weight: 800; }
+#bulletin .rl .rp { font-size: 6pt; color: #7a849a; text-align: left; direction: ltr; }
+#bulletin .rl.me { background: #dcebfb; border-radius: 1mm; padding: .6mm 0; }
+#bulletin .rl.me .rbar i { background: #369fd9; }
+#bulletin .rl.best .rbar i { background: #2e9e5b; } #bulletin .rl.best .rv, #bulletin .rl.best .rt { color: #1f7f45; }
+#bulletin .rl.worst .rbar i { background: #d64541; } #bulletin .rl.worst .rv, #bulletin .rl.worst .rt { color: #b8312d; }

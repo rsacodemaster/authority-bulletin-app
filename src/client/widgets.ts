@@ -55,7 +55,7 @@ export function stackRows(rows: { label: string; segs: Seg[]; muted?: boolean }[
       return w > 0 ? `<span style="flex:${w.toFixed(2)} 1 0;background:${pal[i]};color:${darkText(pal[i]!) ? "#293272" : "#fff"}">${w >= 7 ? `${Math.round(s.v ?? 0)}%` : ""}</span>` : "";
     }).join("")}</div></div>`;
   }).join("");
-  const leg = legend.length ? `<div class="slegend">${legend.map((l, i) => `<span><i style="background:${palette[i]}"></i>${esc(l)}</span>`).join("")}</div>` : "";
+  const leg = legend.length ? `<div class="slegend">${legend.map((l, i) => `<span><i style="background:${palette[i]}"></i>⁦${esc(l)}⁩</span>`).join("")}</div>` : "";
   return `<div class="stack">${body}${leg}</div>`;
 }
 const darkText = (hex: string) => { const n = parseInt(hex.slice(1), 16); const l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)); return l > 150; };

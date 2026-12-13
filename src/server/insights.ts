@@ -14,7 +14,10 @@ type R = any;
 interface Candidate { id: string; label: string; ratio: number; value: number | null; national: number | null; unit: string; where: string | null; events: number }
 
 const FS = "severity_code IN (811,812)";
-export const AGE_BANDS: [number, number, string][] = [[0, 4, "0–4"], [5, 9, "5–9"], [10, 14, "10–14"], [15, 19, "15–19"], [20, 29, "20–29"], [30, 44, "30–44"], [45, 59, "45–59"], [60, 64, "60–64"], [65, 74, "65–74"], [75, 200, "75+"]];
+/** Ralbad's official abridged age groups ("תצורה מקוצרת", 7 groups) for the bulletins, Aluma and concise infographics.
+ *  Every group is a whole number of the 5-year bins of the CBS single-age file and of the Superfile, so all sources line up.
+ *  The 12-group detailed layout (15-17 / 18-24, 75-84 / 85+) cannot be built from 5-year age bins, so it is not used here. */
+export const AGE_BANDS: [number, number, string][] = [[0, 14, "0–14"], [15, 24, "15–24"], [25, 34, "25–34"], [35, 54, "35–54"], [55, 64, "55–64"], [65, 74, "65–74"], [75, 200, "75+"]];
 
 function candidates(r: R): Candidate[] {
   const c: Candidate[] = [];

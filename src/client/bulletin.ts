@@ -29,7 +29,9 @@ function page(title: string, sub: string, body: string, r: R, extraClass = ""): 
 const srcNote = (r: R, extra = "") => `<div class="note">מקור: ${esc(r.sourceNote)}.${extra ? " " + extra : ""}</div>`;
 const kpi = (v: string, l: string, cls = "") => `<div class="kpi${cls === "red" ? " dark" : ""}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
 const natLabel = (r: R) => (r.regional ? "כלל הדרכים בישראל" : "דרכים עירוניות בישראל");
-const rng = (a: unknown, b: unknown) => `\u2066${a} - ${b}\u2069`;
+/** Keeps an age range such as "0–14" in left-to-right order inside Hebrew text. */
+const rng2 = (s: string) => `⁦${s}⁩`;
+const rng = (a: unknown, b: unknown) => `\u2066${a}\u00a0-\u00a0${b}\u2069`; // no-break spaces: a year range never wraps
 const yrs = (r: R) => rng(r.meta.years[0], r.meta.years[r.meta.years.length - 1]);
 
 export function renderBulletin(r: R): string {
@@ -259,7 +261,7 @@ function pRiskR(r: R): string {
   const sfa = r.sf?.authority?.agesAll, sfn = r.sf?.national?.agesAll;
   const pc = (c: number, t: number) => (t > 0 ? (c / t) * 100 : null);
   const fine = sfa && sfn && sfa.known >= 20;
-  const P8 = ["#105194", "#1d6fb8", "#369fd9", "#5fb3e6", "#7fc0e8", "#9acae8", "#b9dbf1", "#d3e8f6"], M8 = P8.map(() => "#b7c6d9").map((c, i) => ["#5f7fa8", "#7390b4", "#88a3c0", "#9bb3cc", "#aebfd4", "#c0cedf", "#d2dce9", "#e2e9f2"][i]!);
+  const P8 = ["#105194", "#1d6fb8", "#369fd9", "#5fb3e6", "#9acae8", "#b9dbf1", "#d3e8f6"], M8 = ["#5f7fa8", "#7390b4", "#88a3c0", "#9bb3cc", "#b3c4d8", "#cbd7e6", "#e2e9f2"];
   const ageCard = fine
     ? `<div class="card white"><div class="chead"><h3>גיל הנפגעים <span class="hint">כל הנפגעים בדרכים עירוניות ${yrs(r)}, מתוך הנפגעים שגילם ידוע (${sfa.known})</span></h3></div>${stackRows([
       { label: `נפגעים ב${name}`, segs: sfa.counts.map((c: number) => ({ v: pc(c, sfa.known) })) }, { label: "נפגעים – כלל הרשויות", segs: sfn.counts.map((c: number) => ({ v: pc(c, sfn.known) })), muted: true }], P8, M8, sfa.labels)}
@@ -276,6 +278,18 @@ function pRiskR(r: R): string {
   return page("קבוצות סיכון ומשתמשי דרך", `כל הנפגעים בתאונות שאירעו בשטח הרשות, כולל כבישים בין־עירוניים · ${rng("01/2021", esc(k.updated))}`, body, r);
 }
 
+/** Ranked list in the baseline's style: place, name, bar (green = best, red = worst, blue = this authority), value and population. */
+function rankList(members: R[], selfCode: number, total: number, max: number): string {
+  const sorted = [...members].sort((a: R, b: R) => a.rate - b.rate);
+  const firstRate = Math.min(...sorted.map((x: R) => x.rate)), lastRate = max;
+  const rows = sorted.map((x: R) => {
+    const place = x.place ?? null;
+    const cls = x.code === selfCode ? "me" : x.rate === firstRate ? "best" : x.rate === lastRate ? "worst" : "";
+    return `<div class="rl ${cls}"><span class="rn">${place ?? ""}</span><span class="rt">${esc(x.name)}</span><span class="rbar"><i style="width:${Math.max(2, (x.rate / (max || 1)) * 100)}%"></i></span><b class="rv">${fmt(x.rate, 2)}</b><span class="rp">${fmt(x.population, 0)}</span></div>`;
+  }).join("");
+  return `<div class="rlist">${rows}</div>`;
+}
+
 function pPeersR(r: R): string {
   const p = r.peers;
   if (p.missing) return page("השוואה בין רשויות", "", missingBox(p.missing), r);
@@ -290,9 +304,9 @@ function pPeersR(r: R): string {
   <div class="cols"><div class="card"><h3>מה המדד?</h3><div class="sm">הרוגים ופצועים קשה על כל 10,000 תושבים בשנה, בממוצע לשנים ${yrs(r)}. למשל, ${fmt(p.value, 2)} פירושו שבכל שנה נהרגו או נפצעו קשה ${fmt(p.value, 2)} בני אדם על כל 10,000 תושבים ב${esc(r.meta.name)}. מקום 1 = השיעור הנמוך ביותר.</div></div>
   <div class="card"><h3>מול מי משווים, ולמה?</h3><div class="sm">${esc(r.meta.name)} נמצאת בקבוצה: <b>${esc(p.groupLabel)}</b> – ${p.size} רשויות. ${r.regional ? "ההשוואה היא לשאר המועצות האזוריות, כולל הדרכים הבין־עירוניות בשטחן." : "ההשוואה היא לרשויות מאותו מגזר ובגודל דומה, ולא לכלל הארץ."}</div></div></div>
   <div class="card"><div class="chead"><h3>בקבוצת ההשוואה: הרוגים ופצועים קשה ל־10,000 תושבים בשנה</h3><span class="rankn">מקום ${p.rank} מתוך ${p.rankOf}</span></div>
-  ${hbars(shownMembers.map((x: R) => ({ label: x.name, v: x.rate, highlight: x.code === r.meta.code })), { decimals: 2, avg: p.groupAvg, avgLabel: "ממוצע הקבוצה", width: 620, rowH: 22 })}
-  ${shownMembers.length < p.members.length ? `<div class="note">מוצגות ${shownMembers.length} מתוך ${p.members.length} הרשויות בקבוצה: 3 הגבוהות, 3 הנמוכות והרשויות הקרובות ל${esc(r.meta.name)}.</div>` : ""}
-  ${chips([[COLORS.accent, esc(r.meta.name)], [COLORS.above, "מעל ממוצע הקבוצה"], [COLORS.primary, "מתחת לממוצע"], [COLORS.avg, "קו הממוצע", true]])}</div>
+  ${rankList(shownMembers.slice().reverse().map((x: R) => ({ ...x, place: sortedM.length - sortedM.indexOf(x) })), r.meta.code, p.members.length, Math.max(...sortedM.map((x: R) => x.rate)))}
+  ${shownMembers.length < p.members.length ? `<div class="note">מוצגות ${shownMembers.length} מתוך ${p.members.length} הרשויות בקבוצה: 3 הנמוכות, 3 הגבוהות והרשויות הקרובות ל${esc(r.meta.name)}.</div>` : ""}
+  ${chips([["#2e9e5b", "המקום הראשון (השיעור הנמוך ביותר)"], ["#d64541", "המקום האחרון"], [COLORS.accent, esc(r.meta.name)]])}</div>
   ${rankbox}
   ${insights("chart", [
     `${esc(r.meta.name)} במקום <b>${p.rank}</b> מתוך <b>${p.rankOf}</b> בקבוצת ההשוואה${row ? ` ובמקום <b>${row.nationalRank}</b> מתוך ${row.nationalOf} בדירוג הארצי` : ""}.`,
@@ -501,12 +515,12 @@ function pRisk(r: R): string {
 }
 
 /** Age groups of the injured-per-10,000 ranking (built on the server from whole bands of the authorities file). */
-const FINE_AGE_GROUPS: [string, string][] = [["a0_14", "0–14"], ["a15_19", "15–19"], ["a20_29", "20–29"], ["a30_44", "30–44"], ["a45_59", "45–59"], ["a60_64", "60–64"], ["a65p", "65+"]];
+const FINE_AGE_GROUPS: [string, string][] = [["a0_14", "0–14"], ["a15_24", "15–24"], ["a25_34", "25–34"], ["a35_54", "35–54"], ["a55_64", "55–64"], ["a65_74", "65–74"], ["a75p", "75+"]];
 
 function pPeers(r: R): string {
   const p = r.peers, h = r.risk;
   if (p.missing) return page("השוואה בין רשויות", "", missingBox(p.missing), r);
-  const ageGroups: [string, R][] = !h || h.missing ? [] : h.rankings.a0_14 ? FINE_AGE_GROUPS.map(([key, l]) => [`בני ${l}`, h.rankings[key]] as [string, R])
+  const ageGroups: [string, R][] = !h || h.missing ? [] : h.rankings.a0_14 ? FINE_AGE_GROUPS.map(([key, l]) => [`בני ${rng2(l)}`, h.rankings[key]] as [string, R])
     : [["בני 0–19", h.rankings.age0_19], ["בני 20–64", h.rankings.age20_64], ["בני 65+", h.rankings.age65]];
   const ageRows = !h || h.missing ? "" : ageGroups.map(([l, x]: R) =>
     `<tr><td>נפגעים ${l}${h.rankings.a0_14 ? "" : `<div class="hint">ל־10,000 תושבים ${l} בשנה</div>`}</td><td class="num ${x.value !== null && x.groupAvg !== null && x.value > x.groupAvg ? "above" : ""}">${fmt(x.value, 1)}</td><td class="num">${fmt(x.groupAvg, 1)}</td>
@@ -537,7 +551,7 @@ function pRanking(r: R): string {
   };
   const sev = k.severity.map((x: R) => row(x.label, x.unit, x)).join("");
   const fineAge = !h.missing && !!h.rankings.a0_14;
-  const ageDefs = h.missing ? [] : fineAge ? FINE_AGE_GROUPS.map(([key, l]) => [`נפגעים בני ${l}`, "", h.rankings[key]])
+  const ageDefs = h.missing ? [] : fineAge ? FINE_AGE_GROUPS.map(([key, l]) => [`נפגעים בני ${rng2(l)}`, "", h.rankings[key]])
     : [["נפגעים בני 65+", "ל־10,000 בני 65+ בשנה", h.rankings.age65], ["נפגעים בני 0–19", "ל־10,000 בני 0–19 בשנה", h.rankings.age0_19], ["נפגעים בני 20–64", "ל־10,000 בני 20–64 בשנה", h.rankings.age20_64]];
   const risk = h.missing ? "" : [...ageDefs,
     ["נפגעים על דו־גלגלי חשמלי", "ל־10,000 תושבים בשנה", h.rankings.ebikes], ["אופנועים מעורבים בתאונות", "ל־10,000 תושבים בשנה", h.rankings.motorcycles]].map(([l, u, x]) => row(l as string, u as string, x)).join("");
@@ -748,6 +762,7 @@ function pAbout(r: R): string {
   <div><h3>שיטה</h3><ul><li>שיוך תאונה לרשות לפי סמל היישוב שבו אירעה.</li><li>שיעורים ל־10,000 תושבים לפי האוכלוסייה ${r.meta.populationPerYearLoaded ? "בכל שנה" : "העדכנית ברשות"}.</li><li>קבוצת ההשוואה: מגזר וגודל אוכלוסייה. מקום 1 = השיעור הנמוך ביותר.</li><li>מוקדים: 10 המובילים; הרשימה המלאה ברלב״ד.</li></ul></div>
   <div class="boxed"><h3>מקורות הנתונים</h3><ul class="srcs">${srcItems}</ul></div>
   <div class="made">מקור: ${esc(r.sourceNote)}. הופק ב־${new Date(r.meta.generatedAt).toLocaleDateString("he-IL")} · הרשות הלאומית לבטיחות בדרכים, חטיבת המידע והמחקר</div>
+  <div class="credit">מוגש על ידי חטיבת המידע והמחקר, הרשות הלאומית לבטיחות בדרכים</div>
   <div class="logos"><img class="mot" src="assets/mot.png" alt=""/><img src="assets/ralbad.png" alt=""/></div></section>`;
 }
 

@@ -2,6 +2,7 @@
 // Everything is computed from one in-memory pass over the rows of the scope, so the authority and the national
 // baseline use exactly the same code. "KSI" = killed or severely injured persons.
 import { q, tableExists } from "./db.ts";
+import { AGE_BANDS } from "./insights.ts";
 
 const KSI_LABELS = new Set(["הרוג", "פצוע קשה"]);
 
@@ -19,10 +20,8 @@ export const USER_GROUPS = [
 type GroupKey = (typeof USER_GROUPS)[number]["key"];
 const groupOf = (u: string | null): GroupKey => USER_GROUPS.find((g) => (g.users as readonly string[]).includes(u ?? ""))?.key ?? "other";
 
-export const AGE_BINS: [number, number, string][] = [
-  [0, 14, "0–14"], [15, 24, "15–24"], [25, 34, "25–34"], [35, 44, "35–44"], [45, 54, "45–54"], [55, 64, "55–64"], [65, 74, "65–74"], [75, 200, "75+"],
-];
-const PED_AGE_BINS: [number, number, string][] = [[0, 14, "0–14"], [15, 24, "15–24"], [25, 44, "25–44"], [45, 64, "45–64"], [65, 74, "65–74"], [75, 200, "75+"]];
+export const AGE_BINS: [number, number, string][] = AGE_BANDS; // Ralbad's official 7 age groups
+const PED_AGE_BINS: [number, number, string][] = AGE_BANDS;
 const bin = (bins: [number, number, string][], a: number | null) => (a === null ? -1 : bins.findIndex(([lo, hi]) => a >= lo && a <= hi));
 
 export const VICTIMS = [{ key: "ped", label: "הולכי רגל" }, { key: "two", label: "אופניים וקורקינט חשמליים" }, { key: "moto", label: "אופנוע וקטנוע" }, { key: "car", label: "רכב פרטי ומונית" }, { key: "other", label: "אחר" }] as const;

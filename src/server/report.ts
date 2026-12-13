@@ -589,14 +589,22 @@ export function buildReport(code: number) {
       { key: "ebikes", f: (r, a) => per(n(r.ELECTRIC_INJ) ?? 0, a.pop) },
       { key: "motorcycles", f: (r, a) => per(n(r.MOTORCYCLE) ?? 0, a.pop) },
     ];
-    // Finer age groups from the person-level data (all injured people on urban roads): injured per 10,000 residents of the age group per year.
-    // The age-group populations come from the authorities file (nine bands), so the groups are built from whole bands.
-    const FINE_AGE = [
-      { key: "a0_14", lo: 0, hi: 14, bands: [0, 2] }, { key: "a15_19", lo: 15, hi: 19, bands: [3, 3] }, { key: "a20_29", lo: 20, hi: 29, bands: [4, 4] },
-      { key: "a30_44", lo: 30, hi: 44, bands: [5, 5] }, { key: "a45_59", lo: 45, hi: 59, bands: [6, 6] }, { key: "a60_64", lo: 60, hi: 64, bands: [7, 7] },
-      { key: "a65p", lo: 65, hi: 200, bands: [8, 8] },
-    ] as const;
-    const fine = tableExists("sf_persons") ? memo("sfFineAge", () => {
+    // Ralbad's official abridged age groups (AGE_BANDS, 7 groups) from the person-level data (all injured people on urban roads):
+    // injured per 10,000 residents of the age group per year. Age-group populations come from the CBS single-age file (pop_bands).
+    const FINE_AGE = AGE_BANDS.map(([lo, hi], i) => ({ key: ["a0_14", "a15_24", "a25_34", "a35_54", "a55_64", "a65_74", "a75p"][i]!, lo, hi, band: i }));
+    const bandPop = tableExists("pop_bands") ? memo("bandPopByCode", () => {
+      const byLoc = new Map<number, number[]>();
+      for (const r of q(`SELECT locality, ${AGE_BANDS.map((_, i) => `b${i}`).join(", ")} FROM pop_bands WHERE sa='סה"כ'`)) byLoc.set(Number(r.locality), AGE_BANDS.map((_, i) => Number(r[`b${i}`]) || 0));
+      const out = new Map<number, number[]>();
+      for (const a of auths) {
+        const locs = isRegional(a.status) && tableExists("localities") ? councilLocalities(a.code).map((l) => l.code) : [a.code];
+        const sum = AGE_BANDS.map(() => 0);
+        for (const l of locs) (byLoc.get(l) ?? []).forEach((v, i) => { sum[i]! += v; });
+        out.set(a.code, sum);
+      }
+      return out;
+    }) : null;
+    const fine = tableExists("sf_persons") && bandPop ? memo("sfFineAge", () => {
       const m = new Map<number, number[]>();
       for (const x of q("SELECT loc, age_lo a, COUNT(*) c FROM sf_persons WHERE age_lo IS NOT NULL AND inj_sev IN ('הרוג','פצוע קשה','פצוע קל') GROUP BY loc, age_lo")) {
         const k = FINE_AGE.findIndex((g) => Number(x.a) >= g.lo && Number(x.a) <= g.hi);
@@ -608,7 +616,7 @@ export function buildReport(code: number) {
       return { m, years: Number(q1("SELECT COUNT(DISTINCT year) c FROM sf_persons")?.c ?? 0) };
     }) : null;
     if (fine) FINE_AGE.forEach((g, k) => metrics.push({ key: g.key, f: (_r, a) => {
-      const d = a.pop * ageShare(g.bands[0], g.bands[1], a) * fine.years;
+      const d = (bandPop!.get(a.code)?.[g.band] ?? 0) * fine.years;
       return d > 0 ? (((fine.m.get(a.code)?.[k]) ?? 0) / d) * 1e4 : null;
     } }));
     // Per-authority metric values (and peer-group key) for the whole country, computed once per data version.
@@ -647,7 +655,13 @@ export function buildReport(code: number) {
       const known = (n(h.INJ0_19) ?? 0) + (n(h.INJ20_64) ?? 0) + (n(h.INJ65_) ?? 0);
       const natKnown = natHz.a + natHz.b + natHz.c;
       const resShare = [ageShare(0, 3, au), ageShare(4, 7, au), ageShare(8, 8, au)];
-      const natAge = ages.map((a) => a.national ?? 0);
+      // The Ministry of Transport file uses its own three bands (0-19, 20-64, 65+); national resident shares come from the
+      // CBS nine-band table, weighted by population (independent of the bulletin's 7 Ralbad age groups).
+      const natAge = AGE_LABELS.map((_, i) => {
+        let num = 0, den = 0;
+        for (const x of auths) { const v = ageTable.get(x.code)?.[i]; if (v !== undefined && x.pop) { num += v * x.pop; den += x.pop; } }
+        return den ? num / den : 0;
+      });
       const sum = (a: number[], i: number, j: number) => a.slice(i, j + 1).reduce((t, v) => t + v, 0) / 100;
       risk = {
         periodMonths: months, yearsSpan, updated: `${String(ym).slice(4)}/${String(ym).slice(0, 4)}`,

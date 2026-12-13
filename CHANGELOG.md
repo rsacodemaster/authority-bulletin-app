@@ -3,6 +3,20 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-13
+
+### Changed
+- **Age groups follow Ralbad's official abridged methodology** (7 groups: 0-14, 15-24, 25-34, 35-54, 55-64, 65-74, 75+) everywhere: profile age chart, injured-by-age cards, pedestrian and annex age charts, the age rows of the national ranking and the PPTX. One definition (`AGE_BANDS`) feeds the CBS population import (`pop_bands`), the Superfile person bins and the ranking rates. The detailed 12-group layout needs single years of age, which the Ralbad person file does not contain (5-year bins only), so it is not used.
+- Peer-comparison page now uses the reference bulletin's ranked list (place, name, bar, value, population; green best, red worst, blue = the authority) instead of a diverging bar chart.
+- Cover and closing page restyled to the reference proportions (larger title, lower wave, credit line, bigger body text).
+- The database snapshot in `database/` was rebuilt with the new age bands.
+
+### Fixed
+- Age ranges such as "0-14" were displayed reversed ("14-0") in legends and ranking rows; they are now isolated left-to-right.
+- National share of residents aged 65+ on the risk-groups page showed 0%.
+- Year ranges no longer break across lines.
+- PDF export tries every installed Edge/Chrome in turn instead of failing when the first one cannot start headless.
+
 ## [1.2.0] - 2026-12-13
 
 ### Added

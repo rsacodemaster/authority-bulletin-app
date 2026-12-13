@@ -19,11 +19,22 @@ const CANDIDATES = [
 export const browserPath = () => CANDIDATES.find((p) => fs.existsSync(p)) ?? null;
 
 let browser: Promise<Browser> | null = null;
+/** Tries every installed Edge / Chrome in turn: a browser that is busy or refuses to start headless (for example Edge while the
+ *  user's own Edge is updating) must not block the export when another one is installed. */
+async function launchAny(): Promise<Browser> {
+  const found = CANDIDATES.filter((p) => fs.existsSync(p));
+  if (!found.length) throw new Error("לא נמצא דפדפן Edge או Chrome במחשב. אפשר להגדיר את הנתיב במשתנה CHROME_PATH.");
+  let last: unknown;
+  for (const exe of found) {
+    try {
+      return await puppeteer.launch({ executablePath: exe, headless: true, args: ["--no-sandbox", "--disable-gpu", "--font-render-hinting=none"] });
+    } catch (e) { last = e; }
+  }
+  throw last;
+}
 function getBrowser(): Promise<Browser> {
-  const exe = browserPath();
-  if (!exe) throw new Error("לא נמצא דפדפן Edge או Chrome במחשב. אפשר להגדיר את הנתיב במשתנה CHROME_PATH.");
   if (!browser) {
-    browser = puppeteer.launch({ executablePath: exe, headless: true, args: ["--no-sandbox", "--disable-gpu", "--font-render-hinting=none"] });
+    browser = launchAny();
     browser.then((b) => b.on("disconnected", () => { browser = null; })).catch(() => { browser = null; });
   }
   return browser;
