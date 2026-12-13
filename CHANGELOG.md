@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.2] - 2026-12-13
+
+### Changed
+- All 248 authority logos now have a transparent background: white plates and white margins connected to the image border were removed (white details enclosed by the logo itself are kept). The unprocessed files remain in `source-data/לוגו רשויות/_originals`.
+
 ## [1.3.1] - 2026-12-13
 
 ### Changed
