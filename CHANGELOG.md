@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.1] - 2026-12-13
+
+### Changed
+- The bundled database snapshot now ships with every data source already loaded from the files in `source-data/`: the localities file (`bycode 2024`), per-year population (2013-2025, converted to the three-column CSV), and the national-model traffic zones (boundaries and population/employment). After `npm run data:install` nothing has to be uploaded by hand: the "population by year" and "regional council" warnings are gone and the traffic-zones page appears in the bulletin.
+
 ## [1.3.0] - 2026-12-13
 
 ### Changed
