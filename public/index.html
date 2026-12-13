@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>עלון מגמות רשויות</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="report.css" />
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="brand">עלון מגמות בבטיחות בדרכים · רשויות מקומיות</div>
+    <nav>
+      <button id="tab-report" class="tab active">עלון</button>
+      <button id="tab-qa" class="tab">בקרת איכות</button>
+      <button id="tab-settings" class="tab">הגדרות</button>
+    </nav>
+  </header>
+
+  <main id="view-report">
+    <section class="picker no-print">
+      <label for="authority-input">בחרו רשות</label>
+      <div class="combo">
+        <input id="authority-input" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="authority-list" placeholder="הקלידו שם רשות…" />
+        <button id="authority-toggle" type="button" aria-label="הצג את כל הרשויות">▾</button>
+        <ul id="authority-list" role="listbox" hidden></ul>
+      </div>
+      <button id="pdf" class="primary" hidden>⬇ הורדת PDF</button>
+      <button id="pptx" class="secondary" hidden>ייצוא ל־PowerPoint</button>
+      <span id="status" class="hint"></span>
+    </section>
+    <div id="bulletin"></div>
+  </main>
+
+  <main id="view-qa" hidden></main>
+  <main id="view-settings" hidden></main>
+  <script src="app.js"></script>
+</body>
+</html>

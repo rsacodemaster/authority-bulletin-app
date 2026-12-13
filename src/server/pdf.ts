@@ -1,0 +1,44 @@
+// Bulletin → PDF: renders the same HTML the user sees in a headless copy of the locally installed
+// Edge or Chrome (no extra download), on the bulletin's own 130×210 mm page size.
+import fs from "node:fs";
+import path from "node:path";
+import puppeteer, { type Browser } from "puppeteer-core";
+
+const CANDIDATES = [
+  process.env.CHROME_PATH,
+  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+  "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+  "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+  process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Google\\Chrome\\Application\\chrome.exe"),
+  "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/microsoft-edge",
+].filter((p): p is string => !!p);
+
+export const browserPath = () => CANDIDATES.find((p) => fs.existsSync(p)) ?? null;
+
+let browser: Promise<Browser> | null = null;
+function getBrowser(): Promise<Browser> {
+  const exe = browserPath();
+  if (!exe) throw new Error("לא נמצא דפדפן Edge או Chrome במחשב. אפשר להגדיר את הנתיב במשתנה CHROME_PATH.");
+  if (!browser) {
+    browser = puppeteer.launch({ executablePath: exe, headless: true, args: ["--no-sandbox", "--disable-gpu", "--font-render-hinting=none"] });
+    browser.then((b) => b.on("disconnected", () => { browser = null; })).catch(() => { browser = null; });
+  }
+  return browser;
+}
+
+export async function bulletinPdf(port: number, code: number): Promise<Buffer> {
+  const b = await getBrowser();
+  const page = await b.newPage();
+  try {
+    await page.goto(`http://localhost:${port}/?pdf=1#${code}`, { waitUntil: "networkidle0", timeout: 120_000 });
+    await page.waitForFunction("window.__bulletinReady === true", { timeout: 120_000 });
+    await page.evaluate("document.fonts.ready");
+    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, width: "130mm", height: "210mm", margin: { top: 0, right: 0, bottom: 0, left: 0 } });
+    return Buffer.from(pdf);
+  } finally {
+    await page.close().catch(() => undefined);
+  }
+}

@@ -1,0 +1,50 @@
+﻿# Changelog
+
+All notable changes to this project are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [1.1.0] - 2026-12-13
+
+Visual alignment of the bulletin with the Holon 2026 reference bulletin, plus the data that was missing from it.
+
+### Added
+- **Widget library** (`src/client/widgets.ts`): icon KPI cards, donut gauge, 100% stacked bars, split-column cards, dark summary cards, bullet "insight" cards and key-value grids.
+- New charts in `src/client/charts.ts`: `marksChart` (bars with a national marker line), `stackedYears` (fatal on top of severe, with totals and trend line) and `trendColumns`.
+- **Profile page:** built-up share of the territory (donut), residential and industrial land area, religion breakdown, share of employed residents who commute out of the authority (with the national value) and the 2020-2024 migration balance.
+- **Colourful map** on the profile page: accidents at the same place are merged into one dot coloured by count (green 1, yellow 2-4, red 5+), a dark ring marks a place with a fatal accident, a pale-blue built-up halo, north arrow, 1 km scale bar and an in-page legend.
+- **Junction type chart** (signalised / roundabout / other) on the hotspots page, compared with the national figure.
+- `src/tools/load-infra.ts`: command-line loader for the roundabout and traffic-signal layers.
+- Map data now carries `mpu` (metres per map unit) so the scale bar is accurate.
+- PowerPoint export: icon KPI cards on every slide, stacked year charts, and a street/junction split chart when junction-type data is not loaded.
+
+### Changed
+- Profile, accidents, casualties, hotspots, road, pedestrians, risk-groups and peer-comparison pages were rebuilt with the new widgets. The extra pages (map, road users, pedestrians in depth, drivers, traffic zones, recommendations, deep-dive appendices) are unchanged.
+- Hotspot tables show the top 7 streets and junctions so that the new junction-type card fits on the page; ranks are highlighted.
+- Speed limit is shown as three buckets (up to 50, 60, 70+) as 100% stacked bars against the national figure.
+
+### Fixed
+- Junction-type data was missing because the roundabout and signal layers had not been loaded into the database.
+- Page overflow on the profile and hotspots pages after the redesign.
+
+## [1.0.0] - 2026-11-29
+
+First complete version.
+
+### Added
+- On-demand bulletin (11+ pages) for every local authority from a SQLite database, with an autocomplete authority picker.
+- **Settings tab** for uploading the yearly data sources (authorities file, accidents table, Hatzav `accid_muni.csv`, GIS street network, traffic zones, localities, ages, roundabouts and signals, points of interest, Superfile), with validation and Hebrew error messages.
+- **Quality-control tab** (`npm run qa`): source loading, year continuity, duplicates, coordinates, severity consistency, authority mapping, street-length coverage, traffic-zone calibration, bulletin generation for all authorities and cross-checks against direct table counts.
+- **Person-level pages** from the Ralbad "Superfile": road users, pedestrians in depth with a hitter/victim matrix, young and new drivers, hour/weekday and junction control. A `sf_link` table links Superfile rows to accident rows; `src/tools/superfile-to-sqlite.ts` converts the Superfile to an indexed SQLite table.
+- **Regional councils:** composed from their localities, with a settlement matrix and inter-urban road hotspots.
+- Interactive map (points, heat map, traffic-zone rate / sector / employment views, full-screen zoom).
+- Recommendation rules and deep-dive appendices for the two topics where an authority deviates most.
+- Finer age groups (0-4 ... 65-74, 75+) and fine-age ranking metrics.
+- PDF export (Edge/Chrome via puppeteer-core, 13x21 cm pages) and editable PowerPoint export (native charts, map as image).
+- Authority logo downloader (`npm run logos`).
+
+### Fixed (during development)
+- PowerPoint dropping spaces next to number ranges and rendering bidi isolates as boxes: all text goes through `iso()` / `guard()`, and the cover subtitle is laid out in two boxes.
+- Bars with the same rounded value now have the same height; vertical spacing between bars; purple instead of red in the quartile traffic light.
+- Superfile month name corruption (October) handled by a tolerant month parser and a QA check.
+- Accident/person joins after the Superfile replaced the legacy injured file.
+
