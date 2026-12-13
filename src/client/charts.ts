@@ -191,6 +191,18 @@ export function marksChart(labels: (string | number)[], values: (number | null)[
 }
 
 /** Stacked columns (severe below, fatal as the dark cap), total above each column, dashed linear trend over the totals. */
+/** Corner badge: arrow + % change of the last year against the average of the previous years (decrease = green, increase = red). */
+function changeBadge(values: number[], W: number): string {
+  const prev = values.slice(0, -1), last = values[values.length - 1];
+  if (prev.length < 2 || last === undefined) return "";
+  const avg = prev.reduce((a, b) => a + b, 0) / prev.length;
+  if (!avg) return "";
+  const ch = Math.round(((last - avg) / avg) * 100), up = ch > 0, flat = ch === 0;
+  const col = flat ? "#7a869c" : up ? "#d64541" : "#2e9e5b";
+  const arrow = flat ? "M-6,0 L6,0 M2,-4 L6,0 L2,4" : up ? "M-5,4 L5,-4 M-1,-4 L5,-4 L5,2" : "M-5,-4 L5,4 M5,-2 L5,4 L-1,4";
+  return `<g transform="translate(${W - 78},12)"><rect x="-10" y="-11" width="86" height="22" rx="11" fill="${col}" opacity=".12"/><path d="${arrow}" transform="translate(4,0)" stroke="${col}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="16" y="5" font-size="13" font-weight="700" fill="${col}">${ch > 0 ? "+" : ""}${ch}%</text></g>`;
+}
+
 export function stackedYears(labels: (string | number)[], bottom: number[], cap: number[], o: { width?: number; height?: number } = {}): string {
   const W = o.width ?? 470, H = o.height ?? 170, pl = 8, pr = 8, pt = 24, pb = 24;
   const tot = bottom.map((b, i) => b + cap[i]!);
@@ -208,7 +220,7 @@ export function stackedYears(labels: (string | number)[], bottom: number[], cap:
   });
   const x1 = pl + bw / 2, x2 = W - pr - bw / 2;
   s += `<line x1="${x1}" x2="${x2}" y1="${y(tr(0))}" y2="${y(tr(labels.length - 1))}" stroke="#5b6b84" stroke-width="1.6" stroke-dasharray="5 4"/>`;
-  return s + top + "</svg>";
+  return s + top + changeBadge(tot, W) + "</svg>";
 }
 
 /** Plain columns with the value above and a dashed linear trend. */
@@ -226,5 +238,5 @@ export function trendColumns(labels: (string | number)[], values: number[], o: {
     s += `<text x="${x0 + wBar / 2}" y="${H - 6}" text-anchor="middle" font-size="12.5" font-weight="500" fill="#4a5578">${esc(l)}</text>`;
   });
   s += `<line x1="${pl + bw / 2}" x2="${W - pr - bw / 2}" y1="${y(tr(0))}" y2="${y(tr(labels.length - 1))}" stroke="#5b6b84" stroke-width="1.6" stroke-dasharray="5 4"/>`;
-  return s + top + "</svg>";
+  return s + top + changeBadge(values, W) + "</svg>";
 }

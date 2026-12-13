@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 Changes from the team review of the bulletin (13.12.2026).
 
+### Added
+- Corner arrow on the yearly charts: % change of the latest year against the average of the previous years (green = decrease, red = increase).
+
 ### Changed
 - Graphics closer to the Holon baseline: white bordered chart cards, a real pastel traffic light (red on top, the authority's quartile enlarged) replacing the quartile squares and the purple, cleaner age-chart labels.
 - Population is rounded up by authority size (100 / 1,000 / 2,000 / 2,500) with the methodology footnote, as in the baseline.
