@@ -136,9 +136,19 @@ export function gauge(value: number | null, avg: number | null, max: number): st
 }
 
 /** Four-square quartile "traffic light"; the authority's quartile is marked with an empty (uncoloured) circle. */
-export function quartileLight(q: string | null): string {
-  const qs = ["green", "lightgreen", "orange", "red"];
-  return `<span class="qlight" title="רבעון בדירוג הארצי">${qs.map((c) => `<i class="sq ${c}">${c === q ? '<b class="ring"></b>' : ""}</i>`).join("")}</span>`;
+const LIGHT_COLORS: Record<string, string> = { green: "#6cc28c", lightgreen: "#f3dc7c", orange: "#f5a96b", red: "#ee8b8b" };
+/** Real traffic light in pastel colours (red on top, green at the bottom), the authority's quartile drawn larger.
+ *  Horizontal (default) for table rows, vertical ("v") for the summary cards. */
+export function quartileLight(q: string | null, dir: "h" | "v" = "h"): string {
+  const order = ["red", "orange", "lightgreen", "green"]; // top -> bottom
+  const gap = 15, pad = 8, r0 = 5.2, r1 = 7.4, long = pad * 2 + gap * 3 + 4, short = 24;
+  const dots = order.map((c, i) => {
+    const sel = c === q, p = pad + 2 + i * gap, r = sel ? r1 : r0;
+    const [cx, cy] = dir === "v" ? [short / 2, p] : [long - p, short / 2]; // horizontal: green at the right (RTL reading order)
+    return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${LIGHT_COLORS[c]}"${sel ? ' stroke="#fff" stroke-width="1.6"' : ' opacity=".55"'}/>`;
+  }).join("");
+  const [w, h] = dir === "v" ? [short, long] : [long, short];
+  return `<span class="qlight ${dir}" title="רבעון בדירוג הארצי"><svg viewBox="0 0 ${w} ${h}" width="${dir === "v" ? 6.5 : 14}mm" height="${dir === "v" ? 17 : 4.3}mm" role="img"><rect width="${w}" height="${h}" rx="${short / 2}" fill="#293272"/>${dots}</svg></span>`;
 }
 
 export const legendAuth = (name: string, nat = "ארצי") =>
@@ -169,11 +179,11 @@ export function marksChart(labels: (string | number)[], values: (number | null)[
     const x0 = pl + i * bw + (bw - wBar) / 2 - bw * 0.07, v = values[i], m = marks?.[i];
     if (v !== null && v !== undefined) {
       s += `<rect x="${x0}" y="${y(v)}" width="${wBar}" height="${Math.max(0, y(0) - y(v))}" rx="2.5" fill="${COLORS.primary}"/>`;
-      top += `<text x="${x0 + wBar / 2}" y="${y(v) - 5}" text-anchor="middle" font-size="13.5" font-weight="700" fill="${o.valueColor ?? COLORS.ink}" stroke="#ebf5fd" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${fmt(v, dec)}${o.unit ?? ""}</text>`;
+      top += `<text x="${x0 + wBar / 2}" y="${(m !== null && m !== undefined && Math.abs(y(m) - y(v)) < 18 ? Math.min(y(v), y(m) - 4) : y(v)) - 5}" text-anchor="middle" font-size="13.5" font-weight="700" fill="${o.valueColor ?? COLORS.ink}" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${fmt(v, dec)}${o.unit ?? ""}</text>`;
     }
     if (m !== null && m !== undefined) {
       s += `<line x1="${x0 - 5}" x2="${x0 + wBar + 5}" y1="${y(m)}" y2="${y(m)}" stroke="${COLORS.nat}" stroke-width="3" stroke-linecap="round"/>`;
-      top += `<text x="${x0 + wBar + 8}" y="${y(m) + 4}" text-anchor="start" font-size="10.5" font-weight="500" fill="${COLORS.ink}">${fmt(m, dec)}${o.unit ?? ""}</text>`;
+      top += `<text x="${x0 + wBar + 8}" y="${y(m) + 4}" text-anchor="start" font-size="10.5" font-weight="600" fill="${COLORS.nat}" stroke="#fff" stroke-width="3" paint-order="stroke">${fmt(m, dec)}${o.unit ?? ""}</text>`;
     }
     s += `<text x="${x0 + wBar / 2}" y="${H - 6}" text-anchor="middle" font-size="12.5" font-weight="500" fill="#4a5578">${esc(l)}</text>`;
   });

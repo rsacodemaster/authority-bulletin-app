@@ -30,7 +30,7 @@ const srcNote = (r: R, extra = "") => `<div class="note">מקור: ${esc(r.sourc
 const kpi = (v: string, l: string, cls = "") => `<div class="kpi${cls === "red" ? " dark" : ""}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
 const natLabel = (r: R) => (r.regional ? "כלל הדרכים בישראל" : "דרכים עירוניות בישראל");
 /** Keeps an age range such as "0–14" in left-to-right order inside Hebrew text. */
-const rng2 = (s: string) => `⁦${s}⁩`;
+const rng2 = (s: string) => `<span class="nb">⁦${s}⁩</span>`;
 const rng = (a: unknown, b: unknown) => `\u2066${a}\u00a0-\u00a0${b}\u2069`; // no-break spaces: a year range never wraps
 const yrs = (r: R) => rng(r.meta.years[0], r.meta.years[r.meta.years.length - 1]);
 
@@ -298,11 +298,11 @@ function pPeersR(r: R): string {
   const shownMembers = sortedM.length <= 12 ? sortedM : sortedM.filter((_: R, i: number) => i < 3 || i >= sortedM.length - 3 || Math.abs(i - me) <= 2);
   const row = r.ranking && !r.ranking.missing ? r.ranking.severity?.[0] : null;
   const rankbox = row ? `<div class="sumcard dark rankbox"><div class="stt">בדירוג הארצי – כל ${row.nationalOf} ${r.regional ? "המועצות האזוריות" : "העיריות והמועצות המקומיות"} · ממוצע שנתי ${yrs(r)}</div>
-    <div class="rb"><div><div class="ssub">${esc(r.meta.name)}</div><div class="sbig">${row.nationalRank}<small> מתוך ${row.nationalOf}</small></div>${quartileLight(row.quartile)}</div>
+    <div class="rb"><div><div class="ssub">${esc(r.meta.name)}</div><div class="sbig">${row.nationalRank}<small> מתוך ${row.nationalOf}</small></div>${quartileLight(row.quartile, "v")}</div>
     <div><div class="ssub">ממוצע הקבוצה</div><div class="sbig">${fmt(row.groupAvg, 2)}</div></div></div><div class="sfoot">${fmt(row.value, 2)} הרוגים ופצועים קשה ל־10,000 תושבים בשנה</div></div>` : "";
   const body = `
-  <div class="cols"><div class="card"><h3>מה המדד?</h3><div class="sm">הרוגים ופצועים קשה על כל 10,000 תושבים בשנה, בממוצע לשנים ${yrs(r)}. למשל, ${fmt(p.value, 2)} פירושו שבכל שנה נהרגו או נפצעו קשה ${fmt(p.value, 2)} בני אדם על כל 10,000 תושבים ב${esc(r.meta.name)}. מקום 1 = השיעור הנמוך ביותר.</div></div>
-  <div class="card"><h3>מול מי משווים, ולמה?</h3><div class="sm">${esc(r.meta.name)} נמצאת בקבוצה: <b>${esc(p.groupLabel)}</b> – ${p.size} רשויות. ${r.regional ? "ההשוואה היא לשאר המועצות האזוריות, כולל הדרכים הבין־עירוניות בשטחן." : "ההשוואה היא לרשויות מאותו מגזר ובגודל דומה, ולא לכלל הארץ."}</div></div></div>
+  <div class="cols"><div class="card tint"><h3>מה המדד?</h3><div class="sm">הרוגים ופצועים קשה על כל 10,000 תושבים בשנה, בממוצע לשנים ${yrs(r)}. למשל, ${fmt(p.value, 2)} פירושו שבכל שנה נהרגו או נפצעו קשה ${fmt(p.value, 2)} בני אדם על כל 10,000 תושבים ב${esc(r.meta.name)}. מקום 1 = השיעור הנמוך ביותר.</div></div>
+  <div class="card tint"><h3>מול מי משווים, ולמה?</h3><div class="sm">${esc(r.meta.name)} נמצאת בקבוצה: <b>${esc(p.groupLabel)}</b> – ${p.size} רשויות. ${r.regional ? "ההשוואה היא לשאר המועצות האזוריות, כולל הדרכים הבין־עירוניות בשטחן." : "ההשוואה היא לרשויות מאותו מגזר ובגודל דומה, ולא לכלל הארץ."}</div></div></div>
   <div class="card"><div class="chead"><h3>בקבוצת ההשוואה: הרוגים ופצועים קשה ל־10,000 תושבים בשנה</h3><span class="rankn">מקום ${p.rank} מתוך ${p.rankOf}</span></div>
   ${rankList(shownMembers.slice().reverse().map((x: R) => ({ ...x, place: sortedM.length - sortedM.indexOf(x) })), r.meta.code, p.members.length, Math.max(...sortedM.map((x: R) => x.rate)))}
   ${shownMembers.length < p.members.length ? `<div class="note">מוצגות ${shownMembers.length} מתוך ${p.members.length} הרשויות בקבוצה: 3 הנמוכות, 3 הגבוהות והרשויות הקרובות ל${esc(r.meta.name)}.</div>` : ""}
@@ -559,7 +559,7 @@ function pRanking(r: R): string {
   const body = `
   <div class="card"><h3>מדדי חומרה · ${yrs(r)} · דרכים עירוניות</h3><table class="t sm">${head}<tbody>${sev}</tbody></table></div>
   ${risk ? `<div class="card"><h3>קבוצות סיכון · ${rng("01/2021", esc(h.updated))} · כל הנפגעים בשטח השיפוט</h3><table class="t sm">${head}<tbody>${risk}</tbody></table>${fineAge ? `<div class="note">גיל: נפגעים ל־10,000 תושבים בקבוצת הגיל בשנה, כל הנפגעים בדרכים עירוניות ${yrs(r)} (נתוני המעורבים).</div>` : ""}</div>` : ""}
-  <div class="legend"><span>${quartileLight("green")} העיגול מסמן את רבעון הרשות: ירוק = רבע נמוך (טוב), סגול = רבע גבוה</span></div>
+  <div class="legend"><span>${quartileLight("green")} העיגול הגדול מסמן את רבעון הרשות: ירוק = רבע נמוך (טוב), אדום = רבע גבוה</span></div>
   <div class="legend"><span><i style="background:${COLORS.avg}"></i>קו: ממוצע הקבוצה</span><span><i style="background:${COLORS.above}"></i>מעל הממוצע (▲)</span><span><i style="background:${COLORS.primary}"></i>מתחת לממוצע</span></div>
   ${srcNote(r, `${esc(k.note)} הדירוג ב־${k.nationalSetSize} עיריות ומועצות מקומיות; מועצות אזוריות אינן מדורגות כי תאונות משויכות לפי היישוב.`)}`;
   return page("דירוג ארצי", `${r.meta.name} מול עיריות ומועצות מקומיות`, body, r);
