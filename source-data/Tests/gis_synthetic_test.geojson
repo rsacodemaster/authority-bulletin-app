@@ -1,0 +1,7 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties": {"CityCode": "6600", "CityName": "חולון", "Street": "הלוחמים", "StreetCode": "514", "OneWay": 1, "RoadFuncti": "Main Road", "FromSpeedL": 50, "ToSpeedL": 50, "FLanes": "<BB><><><>", "TLanes": "", "RoadType": 5}, "geometry": {"type": "LineString", "coordinates": [[34.77, 32.0], [34.7806, 32.0]]}},
+{"type":"Feature","properties": {"CityCode": "6600", "CityName": "חולון", "Street": "הלוחמים", "StreetCode": "514", "OneWay": -1, "RoadFuncti": "Main Road", "FromSpeedL": 50, "ToSpeedL": 50, "FLanes": "<BB><><><>", "RoadType": 5}, "geometry": {"type": "LineString", "coordinates": [[34.77, 32.00018087434659], [34.7806, 32.00018087434659]]}},
+{"type":"Feature","properties": {"CityCode": "6600", "CityName": "חולון", "Street": "אילת", "StreetCode": "911", "OneWay": 2, "RoadFuncti": "Secondary Road", "FromSpeedL": 40, "ToSpeedL": 40, "FLanes": "", "RoadType": 1}, "geometry": {"type": "LineString", "coordinates": [[34.77, 32.01], [34.7753, 32.01]]}},
+{"type":"Feature","properties": {"CityCode": "6600", "CityName": "חולון", "Street": "קוגל", "StreetCode": "505", "OneWay": 1, "RoadFuncti": "Secondary Road", "FromSpeedL": 30, "ToSpeedL": 30, "RoadType": 1}, "geometry": {"type": "LineString", "coordinates": [[34.77, 32.02], [34.7732, 32.02]]}},
+{"type":"Feature","properties": {"CityCode": "6600", "CityName": "חולון", "Street": "שביל", "StreetCode": "0", "OneWay": 2, "RoadFuncti": "Pedestrian Path"}, "geometry": {"type": "LineString", "coordinates": [[34.77, 32.03], [34.771, 32.03]]}}
+]}

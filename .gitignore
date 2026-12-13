@@ -1,15 +1,16 @@
 node_modules/
-# data: the database and every input file contain person-level accident records - never publish
+# working copy of the database (created by `npm run data:install` or by uploading files in the Settings tab);
+# the packed snapshot lives in database/app.sqlite.gz
 data/
 uploads/
-*.sqlite
-*.sqlite-shm
-*.sqlite-wal
 public/app.js
 *.log
 # local tooling
 .claude/
 .env
-# generated deliverables
-*.pdf
-*.pptx
+# temporary office files
+~$*
+Thumbs.db
+.DS_Store
+*.lock
+*.gdb.lock

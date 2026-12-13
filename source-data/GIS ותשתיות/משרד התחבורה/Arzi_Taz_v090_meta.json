@@ -1,0 +1,24 @@
+{
+    "Author": "נתיבי ישראל",
+    "Title": "אזורי תנועה מודל ארצי",
+    "Description": "אזורי תנועה מודל ארצי",
+    "Created": "28/09/2026",
+    "version": "0.90",
+    "Spatial coverage": "כל המדינה",
+    "Comments": [
+        "מתוך נוהל גרסאות של המודל"
+        ],
+    "File name": "Arzi_Taz_v090.parquet",
+    "File format": "parquet",
+    "File fields": [
+	
+		{ "group": "זיהוי", "name": "TAZ", "type": "integer", "mode": "id", "description": "מספר אזור תנועה"},
+		{ "group": "מאפיינים", "name": "Description", "type": "string", "mode": "text", "description": "תיאור אזור"},
+		{ "group": "מאפיינים", "name": "SZ33", "type": "integer", "mode": "discrete", "description": "אזור על 33"},
+		{ "group": "מאפיינים", "name": "SZ_num", "type": "integer", "mode": "discrete", "description": "אזור על"},
+		{ "group": "מאפיינים", "name": "NafaNum", "type": "integer", "mode": "discrete", "description": "נפה"},
+		{ "group": "מאפיינים", "name": "MahozNum", "type": "integer", "mode": "discrete", "description": "מחוז"},
+		{ "group": "מאפיינים", "name": "MuniName", "type": "string", "mode": "text", "description": "רשות עיקרית"},
+		{ "group": "מאפיינים", "name": "Area", "type": "real", "mode": "continuous", "description": "שטח"}
+    ]
+}

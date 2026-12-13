@@ -3,6 +3,17 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-13
+
+### Added
+- The data is now part of the repository: `database/app.sqlite.gz` (snapshot of the application database), `source-data/` (GIS layers, CBS demographic files, authority logos, Ralbad files, Superfile, accident PUF files) and `reference/` (the Holon 2026 reference bulletin and generated outputs).
+- `src/tools/data-pack.ts` and the scripts `npm run data:install`, `data:unpack`, `data:pack`: files over 90 MB are stored gzip-compressed to stay under GitHub's 100 MB file limit.
+- `.gitattributes` for line-ending normalisation.
+
+### Changed
+- `.gitignore` no longer excludes data files; only the working copy `data/`, `uploads/`, `node_modules/` and local tooling are ignored.
+- `docs/DATA_SOURCES.md` documents the included data and adds a privacy note.
+
 ## [1.1.0] - 2026-12-13
 
 Visual alignment of the bulletin with the Holon 2026 reference bulletin, plus the data that was missing from it.

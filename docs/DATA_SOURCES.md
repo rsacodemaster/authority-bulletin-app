@@ -1,13 +1,42 @@
 ﻿# Data sources
 
-**No data is included in this repository.** The database (`data/`), the uploads folder and all input files are excluded by `.gitignore`: several sources contain person-level accident records that must not be published. To run the application you load your own copy of the files through the Settings tab (or `npm run seed`).
+The repository includes the data the application runs on:
+
+| Folder | Content |
+|---|---|
+| `database/app.sqlite.gz` | Snapshot of the application database (`data/app.sqlite`), gzip-packed |
+| `source-data/GIS ותשתיות/` | GIS and infrastructure layers: street network `ISR_STR.geojson.gz`, traffic zones, roundabouts, traffic signals, `accid_muni.csv`, traffic counts, statistical areas, etc. |
+| `source-data/דמוגרפיה/` | CBS demographic files (localities, population by single year of age, local authorities) |
+| `source-data/לוגו רשויות/` | Normalised authority logos (`<code>_<name>.png`), originals and the source index |
+| `source-data/רלבד/` | Ralbad working files |
+| `source-data/קבצי למס PUF/` | CBS accident public-use files (PUF) and dictionaries |
+| `source-data/Tests/` | Earlier quality-control reports |
+| `source-data/Superfile 2021-2025.xlsx`, `.sqlite` | Ralbad "Superfile": one row per person involved in an urban-road accident, 2021-2025 |
+| `source-data/קטלוג_קבצים_עלון_רשותי.xlsx` | Catalogue of the files used by the bulletin |
+| `reference/` | The reference bulletin (Holon 2026) and the generated outputs |
+
+Files larger than 90 MB are stored gzip-compressed (`*.gz`) because GitHub rejects files over 100 MB.
+
+## Getting started with the included data
+
+```bash
+npm install
+npm run data:install    # unpacks every *.gz and installs database/app.sqlite as data/app.sqlite
+npm start
+```
+
+`npm run data:unpack` only unpacks the `.gz` files (needed before re-importing the street network from `source-data`); `npm run data:pack` re-packs files over 90 MB before a commit.
+
+> **Privacy note.** The Superfile and the accident table contain one record per person or accident (age, sex, injury severity, location). Accident identifiers in the Superfile are fictitious and coordinates are displaced by a few metres by Ralbad, but the files should still be treated as sensitive when combined with other sources.
+
+## Sources and what they feed
 
 | Id | File | Origin | Required | Used for |
 |---|---|---|---|---|
 | `authorities` | Local authorities file (xlsx) | Israel Central Bureau of Statistics (CBS) | yes | Profile, comparison groups, population, land use, commuting, religion, migration |
 | `accidents` | Unified accidents table, all years (xlsx/csv) | National Road Safety Authority (Ralbad), from Israel Police data | yes | Accident, casualty, hotspot, road and pedestrian pages |
 | `hatzav` | `accid_muni.csv` | Ministry of Transport "Hatzav", data.gov.il | yes | Risk groups and national ranking |
-| `gis` | `ISR_STR.geojson` (about 750 MB) | GISrael | no | Map, street names, street length, speed limit and lanes |
+| `gis` | `ISR_STR.geojson` (about 700 MB) | GISrael | no | Map, street names, street length, speed limit and lanes |
 | `streets` | Street list (csv) | CBS | no | Street names |
 | `population` | Locality, year, population (csv) | CBS | no | Rates per 10,000 residents by year |
 | `taz_zones`, `taz_data` | `Arzi_Taz_v090.geojson`, `arzi_v090.csv` | National Transport Model, Netivei Israel | no | Traffic-zone maps and page |
@@ -24,6 +53,7 @@
 2. Drop the new file on the matching source; it replaces the previous one.
 3. The file is validated on upload (required columns, file type); errors are shown in Hebrew with the columns that were found.
 4. Run the **Quality control** tab and compare to the previous year.
+5. To refresh the snapshot in the repository: copy `data/app.sqlite` to `database/`, run `npm run data:pack`, commit.
 
 ## Field codes used
 
@@ -37,4 +67,3 @@
 | `Permitt_Speed_Code` | 1 = up to 50, 2 = 60, 3+ = 70 or more |
 
 See the main [README](../README.md) for how each figure is computed.
-

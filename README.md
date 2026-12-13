@@ -9,10 +9,11 @@ Web application that generates, on demand, an 11+ page road-safety trends bullet
 
 ```bash
 npm install
-npm start      # http://localhost:3000
+npm run data:install   # unpacks the included database snapshot into data/app.sqlite
+npm start              # http://localhost:3000
 ```
 
-**The repository contains no data.** Load your own files in the Settings tab ([docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)). Further reading: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), [CHANGELOG.md](CHANGELOG.md).
+**The repository includes the data** (database snapshot, source files, GIS layers, Superfile; files over 90 MB are gzip-packed): see [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md), including a privacy note. Further reading: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), [CHANGELOG.md](CHANGELOG.md).
 
 ---
 

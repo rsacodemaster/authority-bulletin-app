@@ -12,7 +12,10 @@
     "seed": "tsx src/server/seed.ts",
     "qa": "tsx src/server/qa.ts",
     "superfile:db": "tsx src/tools/superfile-to-sqlite.ts",
-    "logos": "tsx src/tools/logos.ts"
+    "logos": "tsx src/tools/logos.ts",
+    "data:install": "tsx src/tools/data-pack.ts install",
+    "data:unpack": "tsx src/tools/data-pack.ts unpack",
+    "data:pack": "tsx src/tools/data-pack.ts pack"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",
