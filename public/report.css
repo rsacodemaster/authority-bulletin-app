@@ -239,7 +239,7 @@ body.pdf #bulletin .page { margin: 0; box-shadow: none; }
 #bulletin .rankbox .rb { display: flex; gap: 8mm; justify-content: center; }
 #bulletin .rankbox .sbig small { font-size: 8pt; font-weight: 600; }
 #bulletin .mapcard svg { max-height: 128mm; width: 100%; }
-#bulletin .pmap svg { max-height: 36mm; } #bulletin .pmap .maplegend, #bulletin .pmap .legend { font-size: 6pt; }
+#bulletin .pmap svg { max-height: 28mm; } #bulletin .pmap .maplegend, #bulletin .pmap .legend { font-size: 6pt; }
 #bulletin .sm { font-size: 7pt; line-height: 1.45; }
 #bulletin td.rk { color: var(--tile); font-weight: 800; }
 

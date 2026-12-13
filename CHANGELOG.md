@@ -3,6 +3,19 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2026-12-13
+
+Changes from the team review of the bulletin (13.12.2026).
+
+### Changed
+- Graphics closer to the Holon baseline: white bordered chart cards, a real pastel traffic light (red on top, the authority's quartile enlarged) replacing the quartile squares and the purple, cleaner age-chart labels.
+- Population is rounded up by authority size (100 / 1,000 / 2,000 / 2,500) with the methodology footnote, as in the baseline.
+- General sources appear once, on the closing page (now also crediting the Ministry of Transport, Gertner Institute, Mapa and the MABA investigations); page footnotes keep only page-specific remarks.
+- Pedestrian page: counts of "unknown" next to age, crossing place and crossing manner; KPI squares for 65+ and children; the matrix now shows only who hit pedestrians.
+
+### Removed
+- Recommendations and in-depth annex pages (junctions, 65+) until a full GIS integration exists. The code remains in `bulletin.ts`.
+
 ## [1.3.2] - 2026-12-13
 
 ### Changed

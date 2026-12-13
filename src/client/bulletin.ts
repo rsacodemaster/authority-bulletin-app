@@ -26,7 +26,8 @@ function page(title: string, sub: string, body: string, r: R, extraClass = ""): 
   const logo = n === 2 ? `<img class="alogo" src="/api/logo/${r.meta.code}" alt="" onerror="this.remove()"/>` : "";
   return `<section class="page ${extraClass}"><header class="ph"><div class="n">${String(n - 1).padStart(2, "0")}</div><div class="tt"><h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div></div>${logo}</header>${body}</section>`;
 }
-const srcNote = (r: R, extra = "") => `<div class="note">מקור: ${esc(r.sourceNote)}.${extra ? " " + extra : ""}</div>`;
+/** Page footnote: only page-specific remarks. The general source credit appears once, on the closing page (team review 13.12.2026). */
+const srcNote = (_r: R, extra = "") => (extra.trim() ? `<div class="note">${extra.trim()}</div>` : "");
 const kpi = (v: string, l: string, cls = "") => `<div class="kpi${cls === "red" ? " dark" : ""}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
 const natLabel = (r: R) => (r.regional ? "כלל הדרכים בישראל" : "דרכים עירוניות בישראל");
 /** Keeps an age range such as "0–14" in left-to-right order inside Hebrew text. */
@@ -55,8 +56,8 @@ export function renderBulletin(r: R): string {
   if (sfOk) pages.push(pPedDeep(r), pDrivers(r));
   if (r.zones && !r.zones.missing && r.zones.applicable) pages.push(pZones(r));
   pages.push(pRiskR(r), pPeersR(r), pRanking(r));
-  if (r.recommendations?.length) pages.push(pRecs(r));
-  (r.micro?.topics ?? []).forEach((t: R, i: number) => pages.push(pMicro(r, t, i)));
+  // Treatment recommendations and in-depth annexes are left out of this edition (team review 13.12.2026): they need the full GIS integration first.
+  // pRecs / pMicro stay in the code and can be switched back on here.
   pages.push(pAbout(r));
   return warn + pages.join("");
 }
@@ -133,9 +134,16 @@ const chips = (items: [string, string, boolean?][]) => `<div class="legend">${it
 const csub = (t: string) => `<div class="csub">${t}</div>`;
 const TREND: [string, string, boolean] = ["#5b6b84", "מגמה", true];
 
+/** Population shown to the public is rounded up by size (Ralbad rounding rules): ≤2,000 → 100; ≤20,000 → 1,000; ≤100,000 → 2,000; above → 2,500. */
+function roundPopUp(n: number | null): number | null {
+  if (n === null || n === undefined) return null;
+  const step = n <= 2000 ? 100 : n <= 20000 ? 1000 : n <= 100000 ? 2000 : 2500;
+  return Math.ceil(n / step) * step;
+}
+
 function pProfileR(r: R): string {
   const p = r.profile, a = r.meta.name, rel = p.religion, gy = new Date(r.meta.generatedAt).getFullYear();
-  const popCard = `<div class="hero dark pop"><div class="hl">אוכלוסייה בסוף ${gy - 1}</div><div class="hv big">${fmt(p.population)}</div>
+  const popCard = `<div class="hero dark pop"><div class="hl">אוכלוסייה בסוף ${gy - 1}</div><div class="hv big">${fmt(roundPopUp(p.population))}</div>
     <div class="hs">מספר מעוגל כלפי מעלה*</div><div class="hs2">קצב גידול שנתי: ${pct(p.growthPct, 1)}</div><div class="hs2">${fmt(p.density)} נפשות לקמ״ר</div></div>`;
   const ld = p.land;
   const areaCard = `<div class="hero area"><div class="atxt"><div class="hl">שטח הרשות: ${fmt(p.areaKm2, 1)} קמ״ר</div>
@@ -159,7 +167,7 @@ function pProfileR(r: R): string {
   ])}</div>`;
   const mapCard = r.map && !r.map.missing ? `<div class="card mapcard pmap"><div class="chead"><h3>מפת תאונות קטלניות וקשות</h3><span class="hint">${yrs(r)} · ${r.map.pointsShown} תאונות עם מיקום מדויק</span></div>${mapSvg(r, "points")}${mapLegend(r, "points")}</div>` : "";
   const body = `<div class="heros" style="grid-template-columns:1fr 1.15fr">${popCard}${areaCard}</div>${agesCard}${kvCard}${mapCard}
-  <div class="note">מקור: קובץ הרשויות המקומיות, הלמ״ס. *מספר התושבים לפי קובץ הרשויות; התפלגות הגילאים: ${esc(p.agesSource)}.</div>`;
+  <div class="note">* בסוף דצמבר ${gy - 1} היו ב${esc(a)} ${fmt(p.population)} תושבים (הלמ״ס, אומדן ארעי). המספר מעוגל כלפי מעלה: עד 2,000 תושבים ל־100 הקרובים, עד 20,000 ל־1,000, עד 100,000 ל־2,000, ומעל 100,000 ל־2,500.</div>`;
   return page("פרופיל הרשות", `${a} · תחילת ${gy}`, body, r);
 }
 
@@ -235,7 +243,7 @@ function pPedestriansR(r: R): string {
   const yearly = `<div class="card"><h3>הרוגים ופצועים קשה בתאונות פגיעה בהולכי רגל, לפי שנה</h3>${trendColumns(p.byYear.map((x: R) => x.year), p.byYear.map((x: R) => x.killed + x.severe), { height: 130 })}${chips([TREND])}</div>`;
   const where = `<div class="card white"><div class="chead"><h3>היכן נפגעו הולכי רגל? <span class="hint">תאונות קטלניות וקשות, ${yrs(r)}</span></h3></div>${stackRows([
     { label: name, segs: [{ v: p.crossing.atPct }, { v: p.crossing.notAtPct }] }, { label: nat, segs: [{ v: p.crossing.nationalAtPct }, { v: p.crossing.nationalNotAtPct }], muted: true }],
-    ["#369fd9", "#e3e8f0"], ["#a9d1ee", "#e3e8f0"], ["במעבר חצייה", "לא במעבר חצייה"])}<div class="note">מבוסס על ${p.crossing.known} תאונות שבהן הולך הרגל חצה ומקום החצייה ידוע.</div></div>`;
+    ["#369fd9", "#e3e8f0"], ["#a9d1ee", "#e3e8f0"], ["במעבר חצייה", "לא במעבר חצייה"])}<div class="note">מבוסס על ${p.crossing.known} תאונות שבהן מקום החצייה ידוע${p.accidents > p.crossing.known ? ` · <b>${p.accidents - p.crossing.known} לא ידוע</b> (בעיקר תאונות שבהן הולך הרגל לא חצה, או שהמשטרה לא רשמה את מקום החצייה)` : ""}.</div></div>`;
   const cl = p.crossingLighting;
   const extra = `<div class="cols"><div class="card"><h3>יום ולילה</h3><div class="mini"><div><b>${fmt(dn.day)}</b><span>ביום</span></div><div><b>${fmt(dn.night)}</b><span>בלילה</span></div><div><b>${pct(dn.nightPct)}</b><span>בלילה (${pct(dn.nationalNightPct)} ארצי)</span></div></div></div>
     <div class="card"><h3>תאורה במעברי חצייה בלילה (${cl.total})</h3>${cl.total ? hbars([{ label: "התאורה פעלה", v: cl.worked }, { label: "לא פעלה", v: cl.notWorking }, { label: "אין תאורה", v: cl.noLighting }, { label: "לא ידוע", v: cl.unknown }], { decimals: 0, rowH: 18 }) : `<div class="hint">לא היו פגיעות בלילה במעברי חצייה.</div>`}</div></div>`;
@@ -285,7 +293,7 @@ function rankList(members: R[], selfCode: number, total: number, max: number): s
   const rows = sorted.map((x: R) => {
     const place = x.place ?? null;
     const cls = x.code === selfCode ? "me" : x.rate === firstRate ? "best" : x.rate === lastRate ? "worst" : "";
-    return `<div class="rl ${cls}"><span class="rn">${place ?? ""}</span><span class="rt">${esc(x.name)}</span><span class="rbar"><i style="width:${Math.max(2, (x.rate / (max || 1)) * 100)}%"></i></span><b class="rv">${fmt(x.rate, 2)}</b><span class="rp">${fmt(x.population, 0)}</span></div>`;
+    return `<div class="rl ${cls}"><span class="rn">${place ?? ""}</span><span class="rt">${esc(x.name)}</span><span class="rbar"><i style="width:${Math.max(2, (x.rate / (max || 1)) * 100)}%"></i></span><b class="rv">${fmt(x.rate, 2)}</b><span class="rp">${fmt(roundPopUp(x.population), 0)}</span></div>`;
   }).join("");
   return `<div class="rlist">${rows}</div>`;
 }
@@ -653,16 +661,16 @@ function pPedDeep(r: R): string {
   const max = Math.max(1, ...M.flat());
   const rowTot = M.map((row) => row.reduce((x, y) => x + y, 0));
   const matrix = `<table class="t heat"><thead><tr><th>הנפגע ↓ · הצד השני ←</th>${H.map((h: R) => `<th class="num">${esc(h.label)}</th>`).join("")}<th class="num">סה״כ</th></tr></thead><tbody>
-    ${V.map((v: R, i: number) => rowTot[i] ? `<tr><td>${esc(v.label)}</td>${M[i]!.map((c) => `<td class="num" style="background:rgba(16,81,148,${(c / max) * 0.55})">${c || "·"}</td>`).join("")}<td class="num"><b>${rowTot[i]}</b></td></tr>` : "").join("")}
+    ${V.map((v: R, i: number) => rowTot[i] && v.key === "ped" ? `<tr><td>${esc(v.label)}</td>${M[i]!.map((c) => `<td class="num" style="background:rgba(16,81,148,${(c / max) * 0.55})">${c || "·"}</td>`).join("")}<td class="num"><b>${rowTot[i]}</b></td></tr>` : "").join("")}
     </tbody></table>`;
   const heavyShare = sh(M[0]![0]! + M[0]![1]!, rowTot[0]!), heavyShareN = sh(MN[0]![0]! + MN[0]![1]!, MN[0]!.reduce((x, y) => x + y, 0));
   const body = `
-  <div class="kpis">${kpi(fmt(p.total), "הולכי רגל שנהרגו או נפצעו קשה")}${kpi(fmt(p.killed), "מהם הרוגים", "red")}${kpi(pct(sh(ped.total, a.ksi)), "מכלל הנפגעים הקשים")}${kpi(pct(sh(pedN.total, n.ksi)), natLabel(r))}</div>
-  <div class="cols"><div class="card"><h3>גיל הולכי הרגל (${p.ages.known} שגילם ידוע)</h3>${pairBars(ageRows, "%", false, 360, 38)}${legendAuth(r.meta.name, natLabel(r))}</div>
-  <div class="card"><h3>מקום החצייה (${p.place.known} שהמקום ידוע)</h3>${pairBars(placeRows, "%", false, 360, 38)}${legendAuth(r.meta.name, natLabel(r))}</div></div>
-  <div class="cols"><div class="card"><h3>אופן החצייה (${p.way.known} שהאופן ידוע)</h3>${pairBars(wayRows, "%", false, 360, 38)}</div>
+  <div class="kpis five">${kpi(fmt(p.total), "הולכי רגל שנהרגו או נפצעו קשה")}${kpi(fmt(p.killed), "מהם הרוגים", "red")}${kpi(fmt(old), "מהם בני 65+")}${kpi(fmt(child), "מהם ילדים עד גיל 14")}${kpi(pct(sh(ped.total, a.ksi)), `מכלל הנפגעים הקשים (${pct(sh(pedN.total, n.ksi))} ארצי)`)}</div>
+  <div class="cols"><div class="card"><h3>גיל הולכי הרגל (${p.ages.known} שגילם ידוע${p.total > p.ages.known ? ` · ${p.total - p.ages.known} לא ידוע` : ""})</h3>${pairBars(ageRows, "%", false, 360, 38)}${legendAuth(r.meta.name, natLabel(r))}</div>
+  <div class="card"><h3>מקום החצייה (${p.place.known} שהמקום ידוע · ${p.total - p.place.known} לא ידוע)</h3>${pairBars(placeRows, "%", false, 360, 38)}${legendAuth(r.meta.name, natLabel(r))}</div></div>
+  <div class="cols"><div class="card"><h3>אופן החצייה (${p.way.known} שהאופן ידוע · ${p.total - p.way.known} לא ידוע)</h3>${pairBars(wayRows, "%", false, 360, 38)}</div>
   <div class="card"><h3>עיקרי הממצאים</h3><div>${p.place.known ? `<b>${pct(sh(atCross, p.place.known))}</b> מהולכי הרגל נפגעו במעבר חצייה (${pct(sh(atCrossN, pn.place.known))} ארצי)${atCross ? `, מהם ${p.place.counts[1]} במעבר ללא רמזור` : ""}. ` : ""}<b>${pct(sh(old, p.ages.known))}</b> הם בני 65+ (${pct(sh(oldN, pn.ages.known))} ארצי) ו־<b>${pct(sh(child, p.ages.known))}</b> ילדים עד גיל 14 (${pct(sh(childN, pn.ages.known))} ארצי).${heavyShare !== null ? ` ${pct(heavyShare)} מהפגיעות בהולכי רגל היו בידי משאית, רכב מסחרי או אוטובוס (${pct(heavyShareN)} ארצי).` : ""}</div></div></div>
-  <div class="card"><h3>מטריצה: מי נפגע ועל ידי מי (הרוגים ופצועים קשה)</h3>${matrix}
+  <div class="card"><h3>הולכי רגל: על ידי מי נפגעו (הרוגים ופצועים קשה)</h3>${matrix}
     <div class="note">הצד השני = הנהג או הרוכב האחר המעורב בתאונה; כשיש כמה צדדים נבחר הכבד ביותר. ״ללא צד שני״ – תאונה עצמית או נפגע בכלי הרכב היחיד.</div></div>
   ${sfNote(r, "מקום ואופן החצייה לפי השדות בתיק התאונה; כשהנתון חסר – התיק לא נכלל באחוזים.")}`;
   return page("הולכי רגל – מי נפגע, איפה ועל ידי מי", `${r.meta.name} · הרוגים ופצועים קשה · ${yrs(r)}`, body, r);
@@ -761,7 +769,7 @@ function pAbout(r: R): string {
    <li><b>אורך רחוב</b> – לפי שכבת הרחובות; רחוב בקו כפול נספר כחצי. <b>אזור תנועה</b> – יחידה מרחבית של המודל הארצי (נתיבי ישראל).</li></ul></div>
   <div><h3>שיטה</h3><ul><li>שיוך תאונה לרשות לפי סמל היישוב שבו אירעה.</li><li>שיעורים ל־10,000 תושבים לפי האוכלוסייה ${r.meta.populationPerYearLoaded ? "בכל שנה" : "העדכנית ברשות"}.</li><li>קבוצת ההשוואה: מגזר וגודל אוכלוסייה. מקום 1 = השיעור הנמוך ביותר.</li><li>מוקדים: 10 המובילים; הרשימה המלאה ברלב״ד.</li></ul></div>
   <div class="boxed"><h3>מקורות הנתונים</h3><ul class="srcs">${srcItems}</ul></div>
-  <div class="made">מקור: ${esc(r.sourceNote)}. הופק ב־${new Date(r.meta.generatedAt).toLocaleDateString("he-IL")} · הרשות הלאומית לבטיחות בדרכים, חטיבת המידע והמחקר</div>
+  <div class="made">מקור הנתונים: מאגר נתוני הרלב״ד, המבוסס בין היתר על נתוני הלמ״ס, משטרת ישראל, מכון גרטנר ומשרד התחבורה, ועל תחקירי מנהלי אזור בטיחות (מב״אים). רשת הרחובות: חברת מפה. הופק ב־${new Date(r.meta.generatedAt).toLocaleDateString("he-IL")}.</div>
   <div class="credit">מוגש על ידי חטיבת המידע והמחקר, הרשות הלאומית לבטיחות בדרכים</div>
   <div class="logos"><img class="mot" src="assets/mot.png" alt=""/><img src="assets/ralbad.png" alt=""/></div></section>`;
 }
