@@ -6,6 +6,7 @@ import { importStreets } from "./importers/streets.ts";
 import { importPopulation } from "./importers/population.ts";
 import { importAuthorityMaster } from "./importers/rashuyot.ts";
 import { importAuthorityNotes } from "./importers/rashuyot-notes.ts";
+import { importAuthorityNames } from "./importers/authority-names.ts";
 import { importGis } from "./importers/gis.ts";
 import { importTazData, importTazZones } from "./importers/taz.ts";
 import { importRoundabouts, importSignals } from "./importers/infra.ts";
@@ -120,6 +121,17 @@ export const SOURCES: SourceDef[] = [
     usedFor: "שמות הקבוצות והערות החריגים בעמודי ההשוואה",
     cadence: "שנתי",
     run: importAuthorityNotes,
+  },
+  {
+    id: "authority_names",
+    label: "שמות הרשויות באנגלית, ערבית ורוסית",
+    owner: "הרלב״ד, חטיבת המידע והמחקר (איסוף: ויקיפדיה, ויקינתונים ואתרי הרשויות)",
+    description: "CSV עם שם כל אחת מ־257 הרשויות בעברית, אנגלית, ערבית ורוסית (authority_code, name_he, name_en, name_ar, name_ru, confidence, note). משמש לתרגום שמות הרשויות בעלון ובמצגת.",
+    accept: ".csv",
+    required: false,
+    usedFor: "שמות הרשויות בעלון בשפות שאינן עברית",
+    cadence: "לפי הצורך",
+    run: importAuthorityNames,
   },
   {
     id: "taz_zones",

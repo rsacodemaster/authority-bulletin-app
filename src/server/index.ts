@@ -2,7 +2,7 @@ import express from "express";
 import multer from "multer";
 import path from "node:path";
 import fs from "node:fs";
-import { UPLOAD_DIR, ROOT, q } from "./db.ts";
+import { UPLOAD_DIR, ROOT, q, tableExists } from "./db.ts";
 import { SOURCES, byId } from "./sources.ts";
 import { buildReport, listAuthorities, resetReportCaches } from "./report.ts";
 import { qaCsv, runQa, saveQa } from "./qa.ts";
@@ -26,6 +26,10 @@ app.get("/api/report/:code", (req, res) => {
 
 // authority logo from the shared "לוגו רשויות" folder next to the app (<code>_<name>.png)
 const LOGO_DIR = path.join(ROOT, "..", "לוגו רשויות");
+app.get("/api/authority-names", (_req, res) => {
+  res.json(tableExists("authority_names") ? q("SELECT name_he AS he, name_en AS en, name_ar AS ar, name_ru AS ru FROM authority_names") : []);
+});
+
 app.get("/api/logo/:code", (req, res) => {
   const code = String(Number(req.params.code));
   const f = fs.existsSync(LOGO_DIR) ? fs.readdirSync(LOGO_DIR).find((n) => n.startsWith(`${code}_`) && n.toLowerCase().endsWith(".png")) : undefined;

@@ -1,7 +1,16 @@
-﻿# Changelog
+# Changelog
 
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [1.6.1] - 2026-12-15
+
+### Added
+- Source `authority_names`: the names of all 257 authorities in English, Arabic and Russian (`source-data/דמוגרפיה/authority_names.csv`, with a confidence flag and note per row). Names come from Hebrew Wikipedia interlanguage links, Wikidata and Wikipedia titles; 63 rows are marked medium/low confidence and need the translator's check (mostly Arabic names of regional councils and West Bank localities).
+- Authority names (also with the ב/ל/מ prefix) are translated in the bulletin and the PPTX when a non-Hebrew language is selected; `GET /api/authority-names`.
+
+### Changed
+- Comparison marks (national line over the bars) are orange instead of dark blue, legends updated.
 
 ## [1.6.0] - 2026-12-15
 

@@ -1,0 +1,258 @@
+﻿authority_code,name_he,name_en,name_ar,name_ru,confidence,note
+26,ראש פינה,Rosh Pinna,روش بينا,Рош-Пина,high,
+28,מזכרת בתיה,Mazkeret Batya,مزكيرت باتيا,Мазкерет-Батья,high,
+29,יסוד המעלה,Yesud HaMa'ala,يسود حمعالا,Йесуд-ха-Маала,high,
+31,אופקים,Ofakim,أوفاكيم,Офаким,high,
+41,אליכין,Elyakhin,إلياخين,Эльяхин,medium,he/en/ru wiki agree; no ar article
+43,מטולה,Metula,المطلة,Метула,high,
+46,יבנאל,Yavne'el,يفنيئيل,Явнеэль,high,
+47,כפר תבור,Kfar Tavor,كفار طابور,Кфар-Тавор,high,
+65,מגדל,Migdal,المجدل,Мигдаль,medium,"he page is disambiguation; used he wiki ""מגדל (יישוב)""; en wiki ""Migdal, Israel""; ar from Wikidata label (no arwiki article)"
+70,אשדוד,Ashdod,أشدود,Ашдод,high,
+99,מצפה רמון,Mitzpe Ramon,متسبي ريمون,Мицпе-Рамон,high,ar wiki title
+122,רמת ישי,Ramat Yishai,رمات يشاي,Рамат-Ишай,high,
+154,תל מונד,Tel Mond,تل موند,Тель-Монд,high,
+166,גן יבנה,Gan Yavne,غان يفني,Ган-Явне,high,
+168,כפר יונה,Kfar Yona,كفار يونا,Кфар-Йона,high,
+171,פרדסייה,Pardesiya,برديسية,Пардесия,low,no ar Wikipedia/Wikidata name found; Arabic kept as proposed (transliteration)
+182,אבן יהודה,Even Yehuda,إيفن يهودا,Эвен-Йехуда,high,
+195,קדימה-צורן,Kadima-Zoran,كديما-تسوران,Кадима-Цоран,medium,"en wiki Kadima-Zoran, ru wiki match; ar unverified"
+229,גני תקווה,Ganei Tikva,غني تيكفا,Ганей-Тиква,medium,
+240,יקנעם עילית,Yokneam Illit,يوكنعام عيليت,Йокнеам-Илит,medium,ar wiki article title is يوكنعام (shared); kept specific form
+246,נתיבות,Netivot,نتيفوت,Нетивот,high,
+267,כפר שמריהו,Kfar Shmaryahu,كفار شمارياهو,Кфар-Шмарьягу,high,
+466,בית דגן,Beit Dagan,بيت داغان,Бейт-Даган,high,
+469,קריית עקרון,Kiryat Ekron,كريات عكرون,Кирьят-Экрон,high,
+472,אבו גוש,Abu Ghosh,أبو غوش,Абу-Гош,high,
+473,אבו סנאן,Abu Snan,أبو سنان,Абу-Снан,high,
+478,אכסאל,Iksal,إكسال,Иксал,high,
+480,בית ג'ן,Bayt Jann,بيت جن,Бейт-Джан,high,en wiki title; ar/ru match
+481,מגאר,Maghar,المغار,Магар,high,
+482,בועיינה-נוג'ידאת,Bu'eine Nujeidat,البعينة,Буейне-Нуджидат,high,he-wiki/wikidata interlanguage
+483,בענה,Bi'ina,البعنة,Бина,medium,transliteration form uncertain
+485,ג'ולס,Julis,جولس,Джулис,high,
+487,ג'ש (גוש חלב),Jish,الجش,Джиш,medium,Russian spelling uncertain; also known as Gush Halav
+489,דבורייה,Daburiyya,دبورية,Дабурия,high,
+490,דייר אל-אסד,Deir al-Asad,دير الأسد,Дейр-аль-Асад,high,ru wiki title; en/ar match
+492,דייר חנא,Deir Hanna,دير حنا,Дейр-Ханна,high,
+494,דאלית אל-כרמל,Daliyat al-Karmel,دالية الكرمل,Далият-аль-Кармель,high,
+496,חורפיש,Hurfeish,حرفيش,Хурфейш,high,
+498,טורעאן,Tur'an,طرعان,Туран,high,
+499,יפיע,Yafa an-Naseriyye,يافة الناصرة,Яфия,medium,en/ru forms vary
+502,ירכא,Yarka,يركا,Ярка,high,
+504,כאבול,Kabul,كابول,Кабул,high,
+505,כאוכב אבו אל-היג'א,Kaukab Abu al-Hija,كوكب أبو الهيجاء,Каукаб-абу-аль-Хиджа,high,
+507,כפר יאסיף,Kafr Yasif,كفر ياسيف,Кафр-Ясиф,high,
+508,כפר כמא,Kfar Kama,كفر كما,Кфар-Кама,high,
+509,כפר כנא,Kafr Kanna,كفر كنا,Кафр-Кана,high,
+510,כפר מנדא,Kafr Manda,كفر مندا,Кафр-Манда,medium,ru from he-wiki interlanguage link
+511,עילוט,Ilut,عيلوط,Илут,high,
+516,מג'ד אל-כרום,Majd al-Krum,مجد الكروم,Мажд-эль-Курум,high,ru wiki title; en/ar match
+517,מזרעה,Mazra'a,المزرعة,Мазраа,medium,Arabic name ambiguous with other places called al-Mazra'a
+518,מעיליא,Mi'ilya,معيليا,Миилия,high,ru wiki title (wikidata); ar معليا; en match
+520,משהד,Mashhad,المشهد,Машхад,high,
+522,נחף,Nahf,نحف,Нахф,high,
+525,סאג'ור,Sajur,سجور,Саджур,high,
+529,אעבלין,I'billin,إعبلين,Ибилин,high,
+530,עיילבון,Eilabun,عيلبون,Эйлабун,high,
+531,עראבה,Arraba,عرابة,Аррабе,high,ar title without disambiguator
+532,עין מאהל,Ein Mahil,عين ماهل,Эйн-Махель,medium,Russian spelling variant
+534,עספיא,Isfiya,عسفيا,Исфия,high,
+535,פסוטה,Fassuta,فسوطة,Фассута,high,
+536,פקיעין (בוקייעה),Peki'in,البقيعة,Пкиин,high,en/ar/ru wiki match
+537,פוריידיס,Fureidis,الفريديس,Фурейдис,high,
+538,שעב,Sha'ab,شعب,Шааб,medium,transliteration form uncertain
+541,ג'סר א-זרקא,Jisr az-Zarqa,جسر الزرقاء,Джиср-эз-Зарка,high,
+542,ריינה,Reineh,الرينة,Рейне,high,
+543,ראמה,Rameh,الرامة,Раме,high,"en Rameh, ar الرامة (عكا) stripped, ru Раме (местный совет) stripped"
+565,אזור,Azor,أزور,Азор,high,
+587,סביון,Savyon,سفيون,Савьон,medium,he page disambiguation; used council/yishuv page
+627,ג'לג'וליה,Jaljulia,جلجولية,Джальджулия,high,
+628,ג'ת,Jatt,جت,Джат,high,
+633,כפר ברא,Kafr Bara,كفر برا,Кафр-Бара,high,
+634,כפר קאסם,Kafr Qasim,كفر قاسم,Кафр-Касем,high,
+637,ערערה,Ar'ara,عرعرة,Арара,medium,Russian spelling may be disambiguated on Wikipedia
+638,קלנסווה,Qalansawe,قلنسوة,Калансуа,high,
+654,כפר קרע,Kafr Qara,كفر قرع,Кафр-Кара,high,
+666,עומר,Omer,عومر,Омер,high,
+681,גבעת שמואל,Giv'at Shmuel,جفعات شموئيل,Гиват-Шмуэль,high,
+812,שלומי,Shlomi,شلومي,Шломи,high,
+831,ירוחם,Yeruham,يروحام,Йерухам,high,
+874,מגדל העמק,Migdal HaEmek,مجدال هعيمق,Мигдаль-ха-Эмек,high,
+913,שבלי - אום אל-גנם,Shibli-Umm al-Ghanam,الشبلي - أم الغنم,Шибли-Умм-эль-Ганам,high,
+922,רכסים,Rekhasim,رخاسيم,Рехасим,high,
+944,בסמת טבעון,Basmat Tab'un,بسمة طبعون,Басмат-Табун,medium,transliteration form uncertain
+962,טובא-זנגרייה,Tuba-Zangariyye,طوبا الزنغرية,Туба-Зангария,high,
+975,זרזיר,Zarzir,زرزير,Зарзир,high,
+978,כעביה-טבאש-חג'אג'רה,Ka'abiyye-Tabbash-Hajajre,كعبية-طباش-حجاجرة,Каабия-Табаш-Хаджаджра,high,
+998,ביר אל-מכסור,Bir al-Maksur,بئر المكسور,Бир-эль-Максур,high,
+1015,מבשרת ציון,Mevaseret Zion,مفسيرت تصيون,Мевасерет-Цион,high,
+1020,אור עקיבא,Or Akiva,أور عقيفا,Ор-Акива,high,
+1031,שדרות,Sderot,سديروت,Сдерот,high,
+1034,קריית מלאכי,Kiryat Malakhi,كريات ملاخي,Кирьят-Малахи,high,en/ar/ru wiki titles match
+1054,תל שבע,Tel Sheva,تل السبع,Тель-Шева,high,
+1059,כסיפה,Kuseife,كسيفة,Кусейфе,high,ru wiki title
+1060,לקיה,Lakiya,اللقية,Лакия,high,
+1061,נוף הגליל,Nof HaGalil,نوف هجليل,Ноф-ха-Галиль,high,
+1063,מעלות-תרשיחא,Ma'alot-Tarshiha,معالوت ترشيحا,Маалот-Таршиха,high,
+1066,"בני עי""ש",Bnei Ayish,بني عاييش,Бней-Аиш,high,
+1113,צור הדסה,Tzur Hadassah,تسور هداسا,Цур-Хадасса,medium,ru: no ru-wiki article found; kept
+1137,קריית יערים,Kiryat Ye'arim,كريات يعاريم,Кирьят-Йеарим,medium,ar: no ar-wiki article; kept
+1139,כרמיאל,Karmiel,كرمئيل,Кармиэль,high,
+1161,רהט,Rahat,رهط,Рахат,high,
+1192,ערערה-בנגב,Ar'arat an-Naqab,عرعرة النقب,Арара-ба-Негев,medium,en wiki title; ar/ru match
+1200,מודיעין-מכבים-רעות,Modi'in-Maccabim-Re'ut,موديعين-مكابيم-ريعوت,Модиин-Маккабим-Реут,high,ar wiki title
+1224,כוכב יאיר,Kokhav Ya'ir-Tsur Yig'al,كوخاف يائير - تسور يغال,Кохав-Яир-Цур-Игаль,high,name of the merged local council
+1247,חריש,Harish,حريش,Хариш,high,
+1263,כפר ורדים,Kfar Vradim,كفر فراديم,Кфар-Врадим,high,
+1268,מיתר,Meitar,ميتار,Мейтар,high,
+1271,להבים,Lehavim,لهافيم,Лехавим,high,
+1286,שגב-שלום,Segev Shalom,سيغف شالوم,Сегев-Шалом,medium,en/ar wiki title Shaqib al-Salam; official English name Segev Shalom
+1290,זמר,Zemer,زيمر,Земер,high,
+1292,ג'דיידה-מכר,Jadeidi-Makr,جديدة - المكر,Джудейда-Макр,medium,ar from Wikidata label; arwiki title جديدة (المكر)
+1295,יאנוח-ג'ת,Yanuh-Jat,يانوح جت,Янух-Джат,high,
+1296,כסרא-סמיע,Kisra-Sumei,كسرى-كفرسميع,Кисра-Смеа,high,ar wiki title
+1303,חורה,Hura,حورة,Хура,high,
+1304,שוהם,Shoham,شوهام,Шохам,high,ru wiki: Шохам (местный совет)
+1309,אלעד,El'ad,إلعاد,Эльад,high,
+1326,"בסמ""ה",Basma,بسمة,Басма,high,
+1327,מעלה עירון,Ma'ale Iron,طلعة عارة,Маале-Ирон,medium,Arabic name is Arab-village name of the area; Hebrew transliteration also used
+2034,חצור הגלילית,Hatzor HaGlilit,حتسور هجليليت,Хацор-ха-Глилит,high,ar wiki title
+2100,טירת כרמל,Tirat Carmel,طيرة الكرمل,Тират-Кармель,high,
+2200,דימונה,Dimona,ديمونا,Димона,high,
+2300,קריית טבעון,Kiryat Tiv'on,كريات طبعون,Кирьят-Тивон,high,
+2400,אור יהודה,Or Yehuda,أور يهودا,Ор-Йехуда,high,
+2500,נשר,Nesher,نيشر,Нешер,high,"ar wiki نيشر (مدينة); he page for bird was wrong, used נשר (עיר)"
+2530,באר יעקב,Be'er Ya'akov,بئر يعقوب,Беэр-Яаков,high,
+2550,גדרה,Gedera,غديرا,Гедера,high,
+2560,ערד,Arad,عراد,Арад,high,
+2600,אילת,Eilat,إيلات,Эйлат,high,
+2610,בית שמש,Beit Shemesh,بيت شيمش,Бейт-Шемеш,high,
+2620,קריית אונו,Kiryat Ono,كريات أونو,Кирьят-Оно,high,
+2630,קריית גת,Kiryat Gat,كريات جات,Кирьят-Гат,high,
+2640,ראש העין,Rosh HaAyin,روش هاعين,Рош-ха-Аин,high,
+2650,רמת השרון,Ramat HaSharon,رامات هاشارون,Рамат-ха-Шарон,high,
+2660,יבנה,Yavne,يفنه,Явне,high,
+2710,אום אל-פחם,Umm al-Fahm,أم الفحم,Умм-эль-Фахм,high,
+2720,טירה,Tira,الطيرة,Тира,high,
+2730,טייבה,Taibe,الطيبة,Тайбе,high,
+2800,קריית שמונה,Kiryat Shmona,كريات شمونة,Кирьят-Шмона,high,
+3000,ירושלים,Jerusalem,القدس,Иерусалим,high,
+3557,קדומים,Kedumim,كدوميم,Кдумим,high,
+3560,אלקנה,Elkana,القناة,Элькана,high,ar wiki title القناة (مستوطنة) stripped
+3570,אריאל,Ariel,أرئيل,Ариэль,high,
+3574,בית אל,Beit El,بيت إيل,Бейт-Эль,high,en/ar/ru wiki titles match (Beit El)
+3608,מעלה אפרים,Ma'ale Efrayim,معاليه إفرايم,Маале-Эфраим,high,en wiki title; ar/ru match
+3611,קריית ארבע,Kiryat Arba,كريات أربع,Кирьят-Арба,high,
+3616,מעלה אדומים,Ma'ale Adumim,معاليه أدوميم,Маале-Адумим,high,
+3640,קרני שומרון,Karnei Shomron,قرنيه شمرون,Карней-Шомрон,high,
+3650,אפרת,Efrat,أفرات,Эфрат,high,
+3652,בית אריה-עופרים,Beit Aryeh-Ofarim,بيت أرييه,Бейт-Арье,medium,"Wikipedia titles for Beit Aryeh-Ofarim: en Beit Aryeh-Ofarim, ar بيت أرييه, ru Бейт-Арье"
+3660,עמנואל,Immanuel,عمانوئيل,Иммануэль,high,
+3730,גבעת זאב,Giv'at Ze'ev,جفعات زئيف,Гиват-Зеев,high,
+3750,אלפי מנשה,Alfei Menashe,ألفي منشيه,Альфей-Менаше,high,
+3760,אורנית,Oranit,أورنيت,Оранит,high,
+3769,הר אדר,Har Adar,هار أدار,Хар-Адар,high,
+3780,ביתר עילית,Beitar Illit,بيتار عيليت,Бейтар-Илит,medium,en/ar wiki match; ru not found in wiki
+3797,מודיעין עילית,Modi'in Illit,موديعين عيليت,Модиин-Илит,high,
+3826,שער שומרון,Sha'ar Shomron,شاعر شومرون,Шаар-Шомрон,low,"he page is disambiguation; local council article exists, no interlanguage links retrieved; names kept"
+4000,חיפה,Haifa,حيفا,Хайфа,high,
+4001,בוקעאתא,Buq'ata,بقعاثا,Буката,high,
+4100,קצרין,Katzrin,قصرين,Кацрин,high,ar wiki title; en/ru match
+4201,מג'דל שמס,Majdal Shams,مجدل شمس,Мадждаль-Шамс,high,
+4203,מסעדה,Mas'ade,مسعدة,Масаада,high,
+4501,ע'ג'ר,Ghajar,غجر,Гаджар,high,
+4502,עין קנייא,Ein Qiniyye,عين قنية,Эйн-Киния,high,
+5000,תל אביב -יפו,Tel Aviv-Yafo,تل أبيب,Тель-Авив,medium,Wikipedia titles drop -Yafo; official municipality name is Tel Aviv-Yafo
+5501,הגליל העליון,Upper Galilee,الجليل الأعلى,Верхняя Галилея,high,
+5502,מרום הגליל,Merom HaGalil,مروم هچليل,Мером-ха-Галиль,medium,en/ru wiki match; ar unverified
+5503,הגליל התחתון,Lower Galilee,الجليل الأسفل,Нижняя Галилея,high,
+5504,מטה אשר,Mateh Asher,ماطيه أشر,Мате-Ашер,medium,"en/ru wiki match (council article, suffix dropped); ar unverified"
+5506,עמק הירדן,Jordan Valley,غور الأردن,Иорданская долина,medium,Council is Emek HaYarden; English name also Jordan Valley; Russian/Arabic names may differ
+5507,עמק המעיינות,Emek HaMaayanot,عيمق همعيانوت,Эмек-ха-Мааянот,low,no ar Wikipedia/Wikidata name found; Arabic kept as proposed (transliteration)
+5508,הגלבוע,Gilboa,جلبوع,Гильбоа,high,
+5509,עמק יזרעאל,Jezreel Valley,مرج ابن عامر,Изреельская долина,medium,Council name often written Emek Yizrael
+5512,זבולון,Zevulun,زبولون,Звулун,high,
+5513,מגידו,Megiddo,مجيدو,Мегидо,medium,ar/ru wiki titles of Megiddo Regional Council
+5514,מנשה,Menashe,منشة,Менаше,medium,ar wiki: مجلس منشة الإقليمي
+5515,חוף הכרמל,Hof HaCarmel,شاطئ الكرمل,Хоф-ха-Кармель,medium,ar from Wikidata label of council (شاطئ الكرمل)
+5516,עמק חפר,Hefer Valley,وادي حيفر,Эмек-Хефер,medium,en wiki: Hefer Valley Regional Council; ar from Wikidata label; ru wiki title
+5518,לב השרון,Lev HaSharon,لف هشارون,Лев-ха-Шарон,medium,en/ru wiki match; ar unverified
+5519,חוף השרון,Hof HaSharon,حوف هشارون,Хоф-ха-Шарон,low,he wiki council article has no interlanguage links; names kept
+5520,דרום השרון,Drom HaSharon,دروم هشارون,Дром-ха-Шарон,medium,ar: no ar-wiki article; kept proposed
+5525,חבל מודיעין,Hevel Modi'in,حفل موديعين,Хевель-Модиин,medium,en/ru wiki match; ar unverified
+5526,מטה יהודה,Mateh Yehuda,ماتيه يهودا,Мате-Йехуда,high,
+5527,גן רווה,Gan Raveh,غان رافيه,Ган-Раве,high,
+5528,ברנר,Brenner,برنر,Бренер,medium,ru wiki council title Бренер (региональный совет); ar unverified
+5529,חבל יבנה,Hevel Yavne,حفل يفنه,Хевель-Явне,low,no ar Wikipedia/Wikidata name found; Arabic kept as proposed (transliteration)
+5530,גזר,Gezer,چيزر,Гезер,low,ar: no ar-wiki article; kept proposed
+5531,נחל שורק,Nahal Sorek,نحال سوريك,Нахаль-Сорек,low,ar: no ar-wiki article for the council; kept proposed
+5532,גדרות,Gederot,غديروت,Гдерот,low,no ar Wikipedia/Wikidata name found; Arabic kept as proposed (transliteration)
+5533,באר טוביה,Be'er Tuvia,بئر طوبيا,Беэр-Товия,high,
+5534,שפיר,Shafir,شافير,Шафир,medium,"en wiki Shafir, ru Шафир (региональный совет) stripped; ar unverified"
+5535,יואב,Yoav,يوآف,Йоав,medium,ru wiki Йоав (региональный совет) stripped; en wiki Yoav Regional Council; ar unverified
+5536,חוף אשקלון,Hof Ashkelon,حوف أشكلون,Хоф-Ашкелон,medium,ar: no ar-wiki article; kept proposed
+5537,שער הנגב,Sha'ar HaNegev,باب النقب,Шаар-ха-Негев,medium,ar wiki باب النقب (مجلس إقليمي); en/ru wiki match
+5538,אשכול,Eshkol,إشكول,Эшколь,medium,he page disambiguation; used council/yishuv page
+5539,שדות נגב,Sdot Negev,سدوت النقب,Сдот-Негев,high,
+5540,שדות דן,Sdot Dan,سدوت دان,Сдот-Дан,medium,en/ru wiki match; ar unverified
+5541,בני שמעון,Bnei Shimon,بني شمعون,Бней-Шимон,high,
+5542,מרחבים,Merhavim,مرحافيم,Мерхавим,low,ar: no ar-wiki article; kept proposed
+5545,אלונה,Alona,ألونا,Алона,low,ar: no ar-wiki article; kept proposed
+5548,רמת נגב,Ramat HaNegev,رمات النقب,Рамат-ха-Негев,high,
+5550,לכיש,Lakhish,لاخيش,Лахиш,medium,en wiki: Lakhish Regional Council; ar from Wikidata
+5551,תמר,Tamar,تامار,Тамар,medium,en/ru wiki Tamar (regional council); ar unverified
+5552,מעלה יוסף,Ma'ale Yosef,معاليه يوسف,Маале-Йосеф,medium,"en wiki Ma'ale Yosef Regional Council (suffix dropped), ru match; ar unverified"
+5553,חבל אילות,Hevel Eilot,حيفل إيلوت,Хевель-Эйлот,medium,ar: no ar-wiki article; kept proposed
+5554,הערבה התיכונה,Central Arava,عربة الوسطى,Центральная Арава,low,"only en wiki council article, no ar/ru articles; names kept"
+5555,מבואות החרמון,Mevo'ot HaHermon,مقدمات جبل الشيخ,Мевоот-ха-Хермон,high,
+5556,משגב,Misgav,مسغاف,Мисгав,high,
+5565,אל-בטוף,Al-Batuf,البطوف,Аль-Батуф,high,"ar wiki مجلس البطوف الإقليمي, en, ru match"
+5566,בוסתן אל-מרג',Bustan al-Marj,بستان المرج,Бустан-аль-Мардж,high,
+5568,נווה מדבר,Neve Midbar,واحة الصحراء,Неве-Мидбар,medium,ar wiki: المجلس الإقليمي واحة الصحراء
+5569,אל קסום,Al-Kasom,القيصوم,Аль-Касум,medium,en/ar wiki: Al-Kasom Regional Council
+5571,גולן,Golan,الجولان,Голан,high,
+5572,שומרון,Shomron,شمرون,Шомрон,medium,ar wiki: مجلس شمرون الإقليمي
+5573,מטה בנימין,Mateh Binyamin,ماتي بنيامين,Мате-Биньямин,high,ar wiki مجلس ماتي بنيامين الإقليمي: spelling ماتي; en/ru match
+5574,מגילות ים המלח,Megilot Dead Sea,مغيلوت البحر الميت,Мегилот-Ям-ха-Мелах,low,"wiki council articles: en Megilot Regional Council, ar مجلس البحر الميت الإقليمي, ru Мегилот-Ям-ха-Мелах; proposed names kept"
+5575,ערבות הירדן,Arvot HaYarden,عربوت هيردين,Арвот-ха-Ярден,low,en wiki article is under old name Bik'at HaYarden; kept current name Arvot HaYarden; ar no article
+5576,גוש עציון,Gush Etzion,غوش عصيون,Гуш-Эцион,high,ar wiki council title; en/ru match
+5578,הר חברון,Har Hevron,جنوب جبل الخليل,Хар-Хеврон,medium,"ar Wikipedia council article is ""جنوب جبل الخليل""; en wiki Har Hevron Regional Council"
+6000,באקה אל-גרביה,Baqa al-Gharbiyye,باقة الغربية,Бака-эль-Гарбия,high,
+6100,בני ברק,Bnei Brak,بني براك,Бней-Брак,high,
+6200,בת ים,Bat Yam,بات يام,Бат-Ям,high,
+6300,גבעתיים,Givatayim,جفعاتايم,Гиватаим,high,
+6400,הרצלייה,Herzliya,هرتسليا,Герцлия,high,
+6500,חדרה,Hadera,الخضيرة,Хадера,high,
+6600,חולון,Holon,حولون,Холон,high,
+6700,טבריה,Tiberias,طبريا,Тверия,high,
+6800,קריית אתא,Kiryat Ata,كريات آتا,Кирьят-Ата,high,
+6900,כפר סבא,Kfar Saba,كفار سابا,Кфар-Сава,high,
+7000,לוד,Lod,اللد,Лод,high,
+7100,אשקלון,Ashkelon,عسقلان,Ашкелон,high,
+7200,נס ציונה,Ness Ziona,نيس زيونا,Нес-Циона,high,
+7300,נצרת,Nazareth,الناصرة,Назарет,high,
+7400,נתניה,Netanya,نتانيا,Нетания,high,
+7500,סח'נין,Sakhnin,سخنين,Сахнин,high,
+7600,עכו,Acre,عكا,Акко,high,
+7700,עפולה,Afula,العفولة,Афула,high,
+7800,פרדס חנה-כרכור,Pardes Hanna-Karkur,برديس حنا-كركور,Пардес-Хана-Каркур,high,
+7900,פתח תקווה,Petah Tikva,بتاح تكفا,Петах-Тиква,high,ar wiki title
+8000,צפת,Safed,صفد,Цфат,high,
+8200,קריית מוצקין,Kiryat Motzkin,كريات موصقين,Кирьят-Моцкин,high,ar wiki title
+8300,ראשון לציון,Rishon LeZion,ريشون لتسيون,Ришон-ле-Цион,high,
+8400,רחובות,Rehovot,رحوفوت,Реховот,high,
+8500,רמלה,Ramla,الرملة,Рамла,high,
+8600,רמת גן,Ramat Gan,رمات غان,Рамат-Ган,high,
+8700,רעננה,Ra'anana,رعنانا,Раанана,high,
+8800,שפרעם,Shefa-Amr,شفاعمرو,Шфарам,high,
+8900,טמרה,Tamra,طمرة,Тамра,high,
+9000,באר שבע,Beersheba,بئر السبع,Беэр-Шева,high,
+9100,נהרייה,Nahariya,نهاريا,Нагария,high,
+9200,בית שאן,Beit She'an,بيسان,Бейт-Шеан,high,
+9300,זכרון יעקב,Zichron Yaakov,زخرون يعكوف,Зихрон-Яаков,high,
+9400,יהוד-מונוסון,Yehud-Monosson,يهود-مونوسون,Йехуд-Моноссон,high,
+9500,קריית ביאליק,Kiryat Bialik,كريات بياليك,Кирьят-Бялик,high,
+9600,קריית ים,Kiryat Yam,كريات يام,Кирьят-Ям,high,
+9700,הוד השרון,Hod HaSharon,هود هشارون,Ход-ха-Шарон,high,
+9800,בנימינה-גבעת עדה,Binyamina-Giv'at Ada,بنيامينا-جفعت عدا,Биньямина-Гиват-Ада,medium,"ruwiki uses em dash, replaced by hyphen"

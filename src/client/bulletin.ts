@@ -86,7 +86,7 @@ function pProfile(r: R): string {
   <div class="kpis">${kpi(fmt(p.population), "תושבים")}${kpi(fmt(p.areaKm2, 1), 'שטח (קמ"ר)')}${kpi(fmt(p.density), 'נפשות לקמ"ר')}${kpi(fmt(p.vehicles), "כלי רכב מנועיים")}${kpi(fmt(p.vehiclesPer1000), "כלי רכב ל־1,000 תושבים")}</div>
   <div class="card"><h3>התפלגות גילאים (% מהאוכלוסייה)</h3>
     ${columnChart(p.ages.map((x: R) => x.label), p.ages.map((x: R) => x.authority), p.ages.map((x: R) => x.national), { unit: "%", height: 200, width: 470 })}
-    <div class="legend"><span><i style="background:${COLORS.primary}"></i>${esc(a)} (בר)</span><span><i style="background:${COLORS.nat}"></i>ארצי (קו)</span></div></div>
+    <div class="legend"><span><i style="background:${COLORS.primary}"></i>${esc(a)} (בר)</span><span><i style="background:${COLORS.mark}"></i>ארצי (קו)</span></div></div>
   <div class="card"><h3>מאפיינים</h3><table class="t"><tbody>
     <tr><td>מעמד מוניציפלי</td><td>${esc(r.meta.status)}</td></tr>
     <tr><td>מגזר</td><td>${rel.jewsOthers !== null ? (rel.jewsOthers >= 50 ? `יהודי: ${pct(rel.jewsOthers, 1)} יהודים ואחרים` : `ערבי: ${pct(100 - rel.jewsOthers, 1)} ערבים`) : "—"}</td></tr>
@@ -168,7 +168,7 @@ function pProfileR(r: R): string {
     ${ld?.residentialKm2 != null || ld?.industryKm2 != null ? `<div class="hs">${ld.residentialKm2 != null ? `מגורים ${fmt(ld.residentialKm2, 1)} קמ״ר` : ""}${ld.residentialKm2 != null && ld.industryKm2 != null ? " · " : ""}${ld.industryKm2 != null ? `תעשייה ${fmt(ld.industryKm2, 1)} קמ״ר` : ""}</div>` : ""}
     <div class="hs">כלי רכב מנועיים: <b>${fmt(p.vehicles)}</b> (${fmt(p.vehiclesPer1000)} ל־1,000 תושבים)</div></div>
     ${ld?.builtPct != null ? donut(ld.builtPct, 22) : donut(p.socioCluster === null ? null : p.socioCluster * 10, 22, p.socioCluster === null ? "—" : `${p.socioCluster}/10`)}</div>`;
-  const agesCard = `<div class="card"><div class="chead"><h3>התפלגות גיל <span class="hint">(${esc(p.agesSource)})</span></h3>${chips([[COLORS.primary, `${a} (בר, % מהאוכלוסייה)`], [COLORS.nat, "ארצי (קו)"]])}</div>
+  const agesCard = `<div class="card"><div class="chead"><h3>התפלגות גיל <span class="hint">(${esc(p.agesSource)})</span></h3>${chips([[COLORS.primary, `${a} (בר, % מהאוכלוסייה)`], [COLORS.mark, "ארצי (קו)"]])}</div>
     ${marksChart(p.ages.map((x: R) => x.label), p.ages.map((x: R) => x.authority), p.ages.map((x: R) => x.national), { unit: "%", height: 112 })}</div>`;
   const sector = rel.jewsOthers !== null ? (rel.jewsOthers >= 50 ? `<b>יהודי</b>: יהודים ואחרים ${pct(rel.jewsOthers, 1)}` : `<b>ערבי</b>: ערבים ${pct(100 - rel.jewsOthers, 1)}`) : "—";
   const rs = p.relShares ?? {}, relParts = ([["יהודים", rs.jews], ["אחרים*", rs.others], ["מוסלמים", rs.muslims], ["נוצרים", rs.christians], ["דרוזים", rs.druze]] as [string, number | null][])
@@ -216,7 +216,7 @@ function pCasualtiesR(r: R): string {
   const heros = `<div class="heros" style="--n:2">${hero({ icon: "medical", value: fmt(c.last.killed), label: "הרוגים", sub: `בשנת ${lastY}`, dark: true, layout: "h" })}${hero({ icon: "wheelchair", value: fmt(c.last.severeInjured), label: "פצועים קשה", sub: `בשנת ${lastY}`, layout: "h" })}</div>`;
   const five = `<div class="sumcard dark five"><div class="stt">בחמש השנים<br/>${yrs(r)}</div><div class="sbig">${fmt(c.totals.killed)}</div><div class="ssub b">הרוגים</div><div class="sbig">${fmt(c.totals.severeInjured)}</div><div class="ssub b">פצועים קשה</div><div class="sfoot">ו־${fmt(c.light5 ?? c.last.lightInjured)} פצועים קל*</div></div>`;
   const rate = `<div class="card"><h3>הרוגים ופצועים קשה ל־<span class="bl">10,000 תושבים</span>, לפי שנה</h3>${marksChart(r.meta.years, c.rate.map((x: R) => x.authority), c.rate.map((x: R) => x.national), { decimals: 2, height: 150, valueColor: COLORS.primary })}
-    ${chips([[COLORS.primary, `${r.meta.name} (בר)`], [COLORS.nat, `${natLabel(r)} (קו)`]])}</div>`;
+    ${chips([[COLORS.primary, `${r.meta.name} (בר)`], [COLORS.mark, `${natLabel(r)} (קו)`]])}</div>`;
   const stacked = `<div class="card"><h3>הרוגים ופצועים קשה לפי שנה</h3>${stackedYears(r.meta.years, c.byYear.map((x: R) => x.severeInjured), c.byYear.map((x: R) => x.killed), { height: 140 })}${chips([[COLORS.fatal, "הרוגים"], [COLORS.severe, "פצועים קשה"], TREND])}</div>`;
   const ins = insights("bulb", [
     `בשנת <b>${lastY}</b> נהרגו <b>${c.last.killed}</b> בני אדם ב${esc(r.meta.name)} ונפצעו קשה <b>${c.last.severeInjured}</b> – ${compare(lastCas, c.prevYearsAvgCasualties)} לממוצע בשנים ${rng(r.meta.years[0], r.meta.years[n - 2])} (${fmt(c.prevYearsAvgCasualties, 1)} בשנה).`,

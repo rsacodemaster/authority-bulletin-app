@@ -7,7 +7,7 @@ export const pct = (v: number | null | undefined, d = 0) => (v === null || v ===
 // Wider palette (feedback: "mostly shades of blue"): authority = blue, comparison = teal, severity = red/orange,
 // categorical series cycle through PALETTE.
 export const COLORS = {
-  primary: "#369fd9", accent: "#105194", nat: "#293272", fatal: "#105194", severe: "#369fd9", light: "#cfe6f6",
+  primary: "#369fd9", accent: "#105194", nat: "#293272", mark: "#f08a1c", fatal: "#105194", severe: "#369fd9", light: "#cfe6f6",
   grid: "#c9dcee", ink: "#293272", avg: "#293272", above: "#e0604e",
 };
 export const PALETTE = ["#369fd9", "#105194", "#9acae8", "#293272", "#5fb3e6", "#1d6fb8", "#cfe6f6", "#7f8fb3"];
@@ -35,7 +35,7 @@ export function columnChart(labels: string[], values: (number | null)[], marks?:
       top += `<text x="${x + bw / 2}" y="${y(v) - 5}" text-anchor="middle" font-size="14.3" font-weight="700" fill="${COLORS.ink}" stroke="#ebf5fd" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${fmt(v, dec)}${o.unit ?? ""}</text>`;
     }
     const m = marks?.[i];
-    if (m !== null && m !== undefined) s += `<line x1="${x + bw * 0.1}" x2="${x + bw * 0.9}" y1="${y(m)}" y2="${y(m)}" stroke="${COLORS.nat}" stroke-width="3" stroke-linecap="round"/>`;
+    if (m !== null && m !== undefined) s += `<line x1="${x + bw * 0.1}" x2="${x + bw * 0.9}" y1="${y(m)}" y2="${y(m)}" stroke="${COLORS.mark}" stroke-width="3" stroke-linecap="round"/>`;
     s += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="13.7" fill="#293272">${esc(l)}</text>`;
   });
   return s + top + "</svg>";
@@ -182,8 +182,8 @@ export function marksChart(labels: (string | number)[], values: (number | null)[
       top += `<text x="${x0 + wBar / 2}" y="${(m !== null && m !== undefined && Math.abs(y(m) - y(v)) < 18 ? Math.min(y(v), y(m) - 4) : y(v)) - 5}" text-anchor="middle" font-size="13.5" font-weight="700" fill="${o.valueColor ?? COLORS.ink}" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${fmt(v, dec)}${o.unit ?? ""}</text>`;
     }
     if (m !== null && m !== undefined) {
-      s += `<line x1="${x0 - 5}" x2="${x0 + wBar + 5}" y1="${y(m)}" y2="${y(m)}" stroke="${COLORS.nat}" stroke-width="3" stroke-linecap="round"/>`;
-      top += `<text x="${x0 + wBar + 8}" y="${y(m) + 4}" text-anchor="start" font-size="10.5" font-weight="600" fill="${COLORS.nat}" stroke="#fff" stroke-width="3" paint-order="stroke">${fmt(m, dec)}${o.unit ?? ""}</text>`;
+      s += `<line x1="${x0 - 5}" x2="${x0 + wBar + 5}" y1="${y(m)}" y2="${y(m)}" stroke="${COLORS.mark}" stroke-width="3" stroke-linecap="round"/>`;
+      top += `<text x="${x0 + wBar + 8}" y="${y(m) + 4}" text-anchor="start" font-size="10.5" font-weight="600" fill="${COLORS.mark}" stroke="#fff" stroke-width="3" paint-order="stroke">${fmt(m, dec)}${o.unit ?? ""}</text>`;
     }
     s += `<text x="${x0 + wBar / 2}" y="${H - 6}" text-anchor="middle" font-size="12.5" font-weight="500" fill="#4a5578">${esc(l)}</text>`;
   });
