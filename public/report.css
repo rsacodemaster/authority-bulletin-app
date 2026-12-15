@@ -1,4 +1,4 @@
-﻿/* Bulletin styling – follows the Holon 2026 reference design (עלון_מגמות_חולון_2026-2.pdf):
+/* Bulletin styling – follows the Holon 2026 reference design (עלון_מגמות_חולון_2026-2.pdf):
    130×210 mm pages, Rubik + Anton, blue palette, light-blue cards, navy KPI tiles, outlined chapter numbers. */
 @font-face { font-family: "Rubik"; font-weight: 400; src: url(fonts/rubik-hebrew-400-normal.woff2) format("woff2"); unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
 @font-face { font-family: "Rubik"; font-weight: 400; src: url(fonts/rubik-latin-400-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F, U+2190-22FF; }
@@ -101,8 +101,10 @@
 #bulletin .cover .blue { position: absolute; inset: 0 0 auto 0; height: 178mm; background: var(--cover); }
 #bulletin .cover svg.wave { position: absolute; left: 0; right: 0; top: 150mm; width: 100%; height: 32mm; }
 #bulletin .cover .logos-top { position: absolute; top: 8mm; left: 8mm; right: 8mm; display: flex; justify-content: space-between; align-items: flex-start; }
-#bulletin .cover .alogo-box { background: #fff; border-radius: 2.5mm; padding: 1.6mm; height: 19mm; max-width: 34mm; display: flex; align-items: center; justify-content: center; }
-#bulletin .cover .alogo-box img { max-height: 16mm; max-width: 31mm; object-fit: contain; }
+#bulletin .cover .alogo-box { background: none; padding: 1mm; height: 19mm; max-width: 34mm; display: flex; align-items: center; justify-content: center; }
+/* transparent logo straight on the cover: a thin white outline keeps dark/blue logo parts readable on the blue background */
+#bulletin .cover .alogo-box img { max-height: 16mm; max-width: 31mm; object-fit: contain;
+  filter: drop-shadow(.25mm 0 0 #fff) drop-shadow(-.25mm 0 0 #fff) drop-shadow(0 .25mm 0 #fff) drop-shadow(0 -.25mm 0 #fff) drop-shadow(.18mm .18mm 0 #fff) drop-shadow(-.18mm -.18mm 0 #fff) drop-shadow(.18mm -.18mm 0 #fff) drop-shadow(-.18mm .18mm 0 #fff); }
 #bulletin .cover img.emblem { height: 17mm; }
 #bulletin .cover .titles { position: absolute; top: 34mm; right: 9mm; left: 9mm; }
 #bulletin .cover .rule { border-top: .35mm solid rgba(255, 255, 255, .85); margin: 0 0 5mm; width: 90mm; margin-right: 0; margin-left: auto; }
@@ -266,3 +268,16 @@ body.pdf #bulletin .page { margin: 0; box-shadow: none; }
 #bulletin.ltr h1, #bulletin.ltr h2, #bulletin.ltr h3, #bulletin.ltr p, #bulletin.ltr li, #bulletin.ltr td, #bulletin.ltr th,
 #bulletin.ltr .sm, #bulletin.ltr .hint, #bulletin.ltr .note, #bulletin.ltr .hl, #bulletin.ltr .hs, #bulletin.ltr .hs2, #bulletin.ltr .sub, #bulletin.ltr .stt { direction: ltr; unicode-bidi: isolate; }
 
+
+/* Geographic mapping page: half a page of map, then zones table + thematic inset map */
+#bulletin .mappage .geomap svg.map { max-height: 62mm; }
+#bulletin .geozones { align-items: stretch; }
+#bulletin .mapinset svg { max-height: 62mm; width: 100%; }
+#bulletin .mapinset .maplegend { font-size: 5.8pt; }
+#bulletin .sect { font-size: 7.8pt; font-weight: 800; color: #105194; letter-spacing: .02em; margin: 0 0 -.8mm; padding-bottom: .4mm; border-bottom: .3mm solid var(--pale, #cfe6f6); }
+
+#bulletin .geozones table.t td, #bulletin .geozones table.t th { padding-top: .5mm; padding-bottom: .5mm; font-size: 6.2pt; }
+
+
+#bulletin .rmed { position: relative; height: 0; border-top: .35mm dashed #293272; margin: .9mm 0; }
+#bulletin .rmed span { position: absolute; inset-inline-end: 0; top: -2.1mm; background: #fff; padding: 0 1.2mm; font-size: 5.8pt; font-weight: 700; color: #293272; }

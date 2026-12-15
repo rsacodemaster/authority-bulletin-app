@@ -9,11 +9,17 @@ export const LANGS: { code: Lang; label: string; dir: "rtl" | "ltr" }[] = [
   { code: "ru", label: "Русский", dir: "ltr" },
 ];
 
+// The default is always Hebrew: the language is chosen per document (picker, or ?lang= for the PDF renderer) and is not remembered.
+let chosen: Lang | null = null;
+// Outside the PDF renderer a ?lang= in the address bar is not kept: it must not override the picker or survive a reload.
+if (!new URLSearchParams(location.search).has("pdf") && new URLSearchParams(location.search).has("lang")) {
+  const u = new URL(location.href); u.searchParams.delete("lang"); history.replaceState(null, "", u.pathname + u.search + u.hash);
+}
 export function currentLang(): Lang {
-  const q = new URLSearchParams(location.search).get("lang") ?? localStorage.getItem("bulletinLang") ?? "he";
+  const q = chosen ?? new URLSearchParams(location.search).get("lang") ?? "he";
   return LANGS.some((l) => l.code === q) ? (q as Lang) : "he";
 }
-export const setLang = (l: Lang) => localStorage.setItem("bulletinLang", l);
+export const setLang = (l: Lang) => { chosen = l; };
 export const langDir = (l: Lang) => LANGS.find((x) => x.code === l)!.dir;
 
 const cache = new Map<Lang, { re: RegExp; map: Record<string, string> }>();
@@ -27,6 +33,14 @@ async function load(lang: Lang) {
   const entry = { re, map };
   cache.set(lang, entry);
   return entry;
+}
+
+/** Load a language's catalogue (needed once before localizeSync). */
+export async function ensureLang(lang: Lang): Promise<void> { if (lang !== "he") await load(lang); }
+/** Synchronous variant for plain text (PowerPoint export); the catalogue must be loaded with ensureLang. */
+export function localizeSync(text: string, lang: Lang): string {
+  const hit = cache.get(lang);
+  return lang === "he" || !hit ? text : text.replace(hit.re, (m) => hit.map[m] ?? m);
 }
 
 /** Localise rendered bulletin HTML. Hebrew is returned unchanged. */

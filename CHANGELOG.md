@@ -3,6 +3,19 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] - 2026-12-15
+
+### Added
+- PPTX export in all four languages (text direction, alignment, chart labels and tables follow the picker).
+- Merged "geographic mapping" page: accident map, top-10 traffic zones by accidents and an inset thematic map of all zones (replaces the separate map and zones pages).
+- "2025 snapshot" and "trends 2021 - 2025" section labels on the roads, pedestrians and accidents pages.
+- Dashed group-median line in the peer comparison chart.
+
+### Changed
+- The document language always starts as Hebrew; `?lang=` is no longer kept in the address bar (PDF renderer excepted).
+- Second translation pass: English and Russian reviewed, Arabic rewritten in spoken Palestinian style (still needs the translator's review).
+- Cover logo is shown transparent with a thin white outline.
+
 ## [1.5.0] - 2026-12-15
 
 ### Added

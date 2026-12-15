@@ -9,7 +9,7 @@ import path from "node:path";
 const ROOT = path.resolve(import.meta.dirname, "../..");
 // Client renderers plus the server modules whose Hebrew strings travel inside the report JSON (notes, labels, warnings).
 const FILES = [
-  ...["bulletin.ts", "widgets.ts", "charts.ts"].map((f) => path.join(ROOT, "src/client", f)),
+  ...["bulletin.ts", "widgets.ts", "charts.ts", "pptx.ts"].map((f) => path.join(ROOT, "src/client", f)),
   ...["report.ts", "insights.ts", "regional.ts", "profile-sf.ts", "profile-gis.ts", "persons.ts", "zones.ts", "superfile.ts"].map((f) => path.join(ROOT, "src/server", f)),
 ];
 // A straight double quote belongs to the text only as a Hebrew abbreviation mark between two letters (הלמ"ס); otherwise it ends the fragment.
@@ -50,7 +50,7 @@ for (const lang of ["en", "ar", "ru"]) {
   const have: Record<string, string> = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
   if (lang === "en") for (const [k, v] of Object.entries(groupEn)) have[k] ??= v; // official English group names from the authority file
   if (lang === "en") fs.writeFileSync(file, JSON.stringify(have, null, 1), "utf8");
-  const missing = keys.filter((k) => !have[k]);
+  const missing = keys.filter((k) => have[k] === undefined);
   fs.writeFileSync(path.join(dir, `missing.${lang}.json`), JSON.stringify(missing, null, 1), "utf8");
   console.log(`${lang}: ${keys.length - missing.length}/${keys.length} translated, ${missing.length} missing`);
 }

@@ -26,6 +26,9 @@ function page(title: string, sub: string, body: string, r: R, extraClass = ""): 
   const logo = n === 2 ? `<img class="alogo" src="/api/logo/${r.meta.code}" alt="" onerror="this.remove()"/>` : "";
   return `<section class="page ${extraClass}"><header class="ph"><div class="n">${String(n - 1).padStart(2, "0")}</div><div class="tt"><h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div></div>${logo}</header>${body}</section>`;
 }
+/** Section label: the top of a page is the latest-year snapshot, below it come the multi-year trends. */
+const sect = (t: string) => `<div class="sect">${t}</div>`;
+
 /** Boxed notes of the comparison pages: how the groups are formed, the population basis and municipal changes that affect the series. */
 function notesBox(r: R): string {
   const n = r.comparisonNotes;
@@ -65,11 +68,10 @@ export function renderBulletin(r: R): string {
   const pages = [cover, pProfileR(r), pAccidentsR(r), pCasualtiesR(r)];
   const sfOk = !!r.sf && r.sf.authority.ksi >= 5; // too few casualties on urban roads -> no person-level pages
   if (sfOk) pages.push(pUsers(r)); else if (r.persons) pages.push(pPersons(r));
-  pages.push(pMap(r));
+  pages.push(pGeo(r));
   if (r.regional) pages.push(pMatrix(r), pRoadHotspots(r)); else pages.push(pHotspots(r));
   pages.push(pRoadR(r), pPedestriansR(r));
   if (sfOk) pages.push(pPedDeep(r), pDrivers(r));
-  if (r.zones && !r.zones.missing && r.zones.applicable) pages.push(pZones(r));
   pages.push(pRiskR(r), pPeersR(r), pRanking(r));
   // Treatment recommendations and in-depth annexes are left out of this edition (team review 13.12.2026): they need the full GIS integration first.
   // pRecs / pMicro stay in the code and can be switched back on here.
@@ -196,12 +198,12 @@ function pAccidentsR(r: R): string {
     return `<div class="card"><h3>רוב התאונות ה${kind}</h3>${csub(`מתרחשות ${notAt >= at ? "לאורך הרחוב" : "בצמתים"} (${yrs(r)})`)}${splitCols([
       { pct: pn, icon: "alongRoad", label: "לא בצומת", count: notAt, dark: true }, { pct: pa, icon: "light", label: "בצומת", count: at }])}</div>`;
   };
-  const trend = `<div class="card"><h3>תאונות קטלניות וקשות לפי שנה</h3>${stackedYears(a.years, a.byYear.map((x: R) => x.severe), a.byYear.map((x: R) => x.fatal), { height: 150 })}${chips([[COLORS.fatal, "קטלניות"], [COLORS.severe, "קשות"], TREND])}</div>`;
+  const trend = `<div class="card"><h3>תאונות קטלניות וקשות לפי שנה</h3>${stackedYears(a.years, a.byYear.map((x: R) => x.severe), a.byYear.map((x: R) => x.fatal), { height: 128 })}${chips([[COLORS.fatal, "קטלניות"], [COLORS.severe, "קשות"], TREND])}</div>`;
   const ins = insights("bulb", [
     `בשנת <b>${last.year}</b> אירעו ב${esc(r.meta.name)} <b>${fs}</b> תאונות קטלניות וקשות – ${compare(fs, a.prevYearsAvgFS)} לממוצע בשנים ${rng(a.years[0], a.years[a.years.length - 2])} (${fmt(a.prevYearsAvgFS, 1)} בשנה).`,
     `${pct(100 - (j.sharePct ?? 0))} מהתאונות הקטלניות והקשות בשנים ${yrs(r)} התרחשו לאורך הרחוב, שלא בצומת, ו־${pct(j.sharePct)} בצמתים. בכלל הדרכים העירוניות בישראל ${pct(j.nationalSharePct)} מהן בצמתים.`,
     `כ־${pct(a.darkPct)} מהתאונות הקטלניות והקשות בשנים ${yrs(r)} התרחשו בשעות החשכה.`]);
-  const body = `${heros}<div class="cols">${split("הקטלניות", j.fatal.notAt, j.fatal.at)}${split("הקשות", j.severe.notAt, j.severe.at)}</div>${trend}${ins}
+  const body = `${sect(`תמונת מצב ${last.year}`)}${heros}${sect(`מגמות ${yrs(r)}`)}<div class="cols">${split("הקטלניות", j.fatal.notAt, j.fatal.at)}${split("הקשות", j.severe.notAt, j.severe.at)}</div>${trend}${ins}
   ${srcNote(r, "* תאונות קלות מסוג ת״ד בלבד; מספרן מושפע משינויים בנוהלי הרישום במשטרה. דרכים עירוניות בלבד.")}`;
   return page("תאונות דרכים", `${r.meta.name} · ${r.scopeLabel}`, body, r);
 }
@@ -219,7 +221,7 @@ function pCasualtiesR(r: R): string {
   const ins = insights("bulb", [
     `בשנת <b>${lastY}</b> נהרגו <b>${c.last.killed}</b> בני אדם ב${esc(r.meta.name)} ונפצעו קשה <b>${c.last.severeInjured}</b> – ${compare(lastCas, c.prevYearsAvgCasualties)} לממוצע בשנים ${rng(r.meta.years[0], r.meta.years[n - 2])} (${fmt(c.prevYearsAvgCasualties, 1)} בשנה).`,
     `בממוצע נהרגו או נפצעו קשה <b>${fmt(c.avgRate, 2)}</b> בני אדם ל־10,000 תושבים בשנה${c.vsNationalPct !== null ? ` – ${c.vsNationalPct >= 0 ? "גבוה" : "נמוך"} בכ־${fmt(Math.abs(c.vsNationalPct))}% מהשיעור בדרכים העירוניות בישראל (${fmt(c.nationalAvgRate, 2)})` : ""}.`]);
-  const body = `${heros}<div class="r3">${five}${rate}</div>${stacked}${ins}
+  const body = `${sect(`תמונת מצב ${lastY}`)}${heros}${sect(`מגמות ${yrs(r)}`)}<div class="r3">${five}${rate}</div>${stacked}${ins}
   ${srcNote(r, `${r.meta.populationPerYearLoaded ? "" : "השיעורים מחושבים לפי האוכלוסייה העדכנית של הרשות בכל השנים. "}הנפגעים אינם בהכרח תושבי הרשות. * פצועים קלים בתאונות ת״ד בלבד.`)}`;
   return page("נפגעים", `${r.meta.name} · ${r.scopeLabel}`, body, r);
 }
@@ -267,7 +269,7 @@ function pPedestriansR(r: R): string {
     `${pct(p.crossing.atPct)} מתאונות אלה (שמקום החצייה בהן ידוע) אירעו במעבר חצייה (בדרכים העירוניות בישראל: ${pct(p.crossing.nationalAtPct)}).`,
     `${pct(p.junctionPct)} מתאונות פגיעה בהולכי רגל התרחשו בצמתים, ו־${pct(100 - (p.junctionPct ?? 0))} לאורך הרחוב.`,
     `בכ־${pct(p.dartedPct)} מהמקרים הולך הרגל התפרץ אל הכביש או חצה כשהוא מוסתר.`]);
-  const body = `${heros}<div class="cols">${dn32}${yearly}</div>${where}${extra}${ins}${srcNote(r, "פגיעה בהולך רגל לפי סוג התאונה; מיקום ההיפגעות לפי שדה מקום החצייה; התאורה לפי שדה התאורה בתיק.")}`;
+  const body = `${sect(`תמונת מצב ${last.year}`)}${heros}${sect(`מגמות ${yrs(r)}`)}<div class="cols">${dn32}${yearly}</div>${where}${extra}${ins}${srcNote(r, "פגיעה בהולך רגל לפי סוג התאונה; מיקום ההיפגעות לפי שדה מקום החצייה; התאורה לפי שדה התאורה בתיק.")}`;
   return page("הולכי רגל", `תאונות פגיעה בהולכי רגל · ${name}`, body, r);
 }
 
@@ -302,15 +304,22 @@ function pRiskR(r: R): string {
 }
 
 /** Ranked list in the baseline's style: place, name, bar (green = best, red = worst, blue = this authority), value and population. */
-function rankList(members: R[], selfCode: number, total: number, max: number): string {
+const medianOf = (v: number[]) => { const a = [...v].sort((x, y) => x - y), n = a.length; return n ? (n % 2 ? a[(n - 1) / 2]! : (a[n / 2 - 1]! + a[n / 2]!) / 2) : null; };
+function rankList(members: R[], selfCode: number, total: number, max: number, median: number | null = null): string {
   const sorted = [...members].sort((a: R, b: R) => a.rate - b.rate);
   const firstRate = Math.min(...sorted.map((x: R) => x.rate)), lastRate = max;
   const rows = sorted.map((x: R) => {
     const place = x.place ?? null;
     const cls = x.code === selfCode ? "me" : x.rate === firstRate ? "best" : x.rate === lastRate ? "worst" : "";
     return `<div class="rl ${cls}"><span class="rn">${place ?? ""}</span><span class="rt">${esc(x.name)}</span><span class="rbar"><i style="width:${Math.max(2, (x.rate / (max || 1)) * 100)}%"></i></span><b class="rv">${fmt(x.rate, 2)}</b><span class="rp">${fmt(roundPopUp(x.population), 0)}</span></div>`;
-  }).join("");
-  return `<div class="rlist">${rows}</div>`;
+  });
+  // Horizontal dashed line at the group median: before the first row whose rate is above it (the rows are ordered best to worst).
+  if (median !== null) {
+    const line = `<div class="rmed"><span>חציון הקבוצה ${fmt(median, 2)}</span></div>`;
+    const at = sorted.findIndex((x: R) => x.rate > median);
+    rows.splice(at < 0 ? rows.length : at, 0, line);
+  }
+  return `<div class="rlist">${rows.join("")}</div>`;
 }
 
 function pPeersR(r: R): string {
@@ -327,7 +336,7 @@ function pPeersR(r: R): string {
   <div class="cols"><div class="card tint"><h3>מה המדד?</h3><div class="sm">הרוגים ופצועים קשה על כל 10,000 תושבים בשנה, בממוצע לשנים ${yrs(r)}. למשל, ${fmt(p.value, 2)} פירושו שבכל שנה נהרגו או נפצעו קשה ${fmt(p.value, 2)} בני אדם על כל 10,000 תושבים ב${esc(r.meta.name)}. מקום 1 = השיעור הנמוך ביותר.</div></div>
   <div class="card tint"><h3>מול מי משווים, ולמה?</h3><div class="sm">${esc(r.meta.name)} נמצאת בקבוצה: <b>${esc(p.groupLabel)}</b> – ${p.size} רשויות. ${r.regional ? "ההשוואה היא לשאר המועצות האזוריות, כולל הדרכים הבין־עירוניות בשטחן." : "ההשוואה היא לרשויות מאותו מגזר ובגודל דומה, ולא לכלל הארץ."}</div></div></div>
   <div class="card"><div class="chead"><h3>בקבוצת ההשוואה: הרוגים ופצועים קשה ל־10,000 תושבים בשנה</h3><span class="rankn">מקום ${p.rank} מתוך ${p.rankOf}</span></div>
-  ${rankList(shownMembers.slice().reverse().map((x: R) => ({ ...x, place: sortedM.length - sortedM.indexOf(x) })), r.meta.code, p.members.length, Math.max(...sortedM.map((x: R) => x.rate)))}
+  ${rankList(shownMembers.slice().reverse().map((x: R) => ({ ...x, place: sortedM.length - sortedM.indexOf(x) })), r.meta.code, p.members.length, Math.max(...sortedM.map((x: R) => x.rate)), medianOf(p.members.map((x: R) => x.rate)))}
   ${shownMembers.length < p.members.length ? `<div class="note">מוצגות ${shownMembers.length} מתוך ${p.members.length} הרשויות בקבוצה: 3 הנמוכות, 3 הגבוהות והרשויות הקרובות ל${esc(r.meta.name)}.</div>` : ""}
   ${chips([["#2e9e5b", "המקום הראשון (השיעור הנמוך ביותר)"], ["#d64541", "המקום האחרון"], [COLORS.accent, esc(r.meta.name)]])}</div>
   ${rankbox}
@@ -411,6 +420,31 @@ function pMap(r: R): string {
   <div class="note">${m.pointsShown} מתוך ${m.pointsTotal} תאונות קטלניות וקשות עם מיקום מוצגות. מפת החום כוללת את כל התאונות עם נפגעים. רשת הרחובות: GISrael; אזורי תנועה: מודל ארצי, נתיבי ישראל. מפה סכמטית להמחשה בלבד.</div></div>
   <div class="insight">המספרים על המפה הם הצמתים המובילים בעמוד הבא. ${hasZones ? "אפשר להחליף תצוגה: מפת חום, שיעור תאונות לפי אזור תנועה, אוכלוסייה עיקרית ומוקדי תעסוקה." : "אפשר לעבור למפת חום."} לחיצה על "הגדלה" פותחת את המפה במסך מלא עם זום.</div>`;
   return page("מפת הרשות", `${r.meta.name} · ${yrs(r)}`, body, r, "mappage");
+}
+
+/** Geographic mapping page: the accident map (half a page), the ten traffic zones with the most accidents, and a thematic map of all zones. */
+function pGeo(r: R): string {
+  const m = r.map;
+  if (!m || m.missing) return page("מיפוי גיאוגרפי", "", missingBox(m?.missing ?? ["gis"]), r);
+  const z = r.zones, hasZones = (m.zones?.length ?? 0) > 0 && z && !z.missing && z.applicable;
+  const modes: [string, string][] = [["points", "תאונות קטלניות וקשות"], ["heat", "מפת חום"], ...(hasZones ? [["rate", "שיעור לפי אזור תנועה"], ["sector", "אוכלוסייה עיקרית"], ["emp", "מוקדי תעסוקה"]] as [string, string][] : [])];
+  const mapCardHtml = `
+  <div class="mapbar no-print">${modes.map(([k, l], i) => `<button class="mapmode${i === 0 ? " active" : ""}" data-mode="${k}">${l}</button>`).join("")}<button class="mapzoom secondary">⤢ הגדלה</button></div>
+  <div class="card mapcard geomap"><div class="mapholder" data-mode="points">${mapSvg(r, "points")}</div><div class="maplegend">${mapLegend(r, "points")}</div>
+  <div class="note">${m.pointsShown} מתוך ${m.pointsTotal} תאונות קטלניות וקשות עם מיקום מוצגות. המספרים על המפה הם הצמתים המובילים בעמוד הבא. רשת הרחובות: GISrael. מפה סכמטית להמחשה בלבד.</div></div>`;
+  let zonesHtml = "";
+  if (hasZones) {
+    const top = [...z.rows].sort((a: R, b: R) => b.injuryAccidents - a.injuryAccidents).slice(0, 10);
+    const zn = (x: R) => esc(String(x.name).replace(/^[^:]*:\s*/, ""));
+    zonesHtml = `<div class="cols geozones">
+    <div class="card"><h3>10 אזורי התנועה עם מספר התאונות הגבוה ביותר</h3>
+      <table class="t sm"><thead><tr><th>#</th><th>אזור</th><th class="num">תאונות עם נפגעים</th><th class="num">קטלניות וקשות</th><th class="num">ל־1,000 תושבים</th></tr></thead><tbody>
+      ${top.map((x: R, i: number) => `<tr><td class="rk">${i + 1}</td><td>${zn(x)}</td><td class="num">${x.injuryAccidents}</td><td class="num">${x.fsAccidents}</td><td class="num">${x.injPer1000 === null ? "—" : fmt(x.injPer1000, 1)}</td></tr>`).join("")}
+      </tbody></table></div>
+    <div class="card mapinset"><h3>שיעור תאונות לפי אזור תנועה</h3>${mapSvg(r, "rate")}<div class="maplegend">${mapLegend(r, "rate")}</div><div class="note">אזור תנועה הוא יחידת תכנון של משרד התחבורה ונתיבי ישראל (${z.count} אזורים ב${esc(r.meta.name)}). השיעורים לפי אוכלוסיית האזור, ולכן באזורים קטנים הם תנודתיים.</div></div></div>`;
+  }
+  const body = `${mapCardHtml}${zonesHtml}${z?.calibrationWarning ? `<div class="note">⚠ סך אוכלוסיית אזורי התנועה שונה מאוכלוסיית הרשות לפי הלמ״ס; יש לפרש את השיעורים בזהירות.</div>` : ""}${hasZones ? srcNote(r, `${z.note}`) : ""}`;
+  return page("מיפוי גיאוגרפי", `${r.meta.name} · ${yrs(r)}`, body, r, "mappage");
 }
 
 function pHotspots(r: R): string {
@@ -792,3 +826,4 @@ function pAbout(r: R): string {
 }
 
 export { PALETTE };
+

@@ -5,6 +5,7 @@
 import PptxGenJS from "pptxgenjs";
 import { mapSvg } from "./bulletin.ts";
 import { ICON, type IconName } from "./widgets.ts";
+import { currentLang, ensureLang, langDir, localizeSync, type Lang } from "./i18n.ts";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type R = any;
@@ -15,13 +16,18 @@ const C = {
 };
 const FONT = "Arial", HEAVY = "Arial", MED = "Arial", NUMF = "Arial Black";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const rtl = (rows: any[][]) => rows.map((r) => [...r].reverse()); // PowerPoint tables run left-to-right
+let LANG: Lang = "he"; // document language of the deck being built (see exportPptx)
+const isRtl = () => langDir(LANG) === "rtl";
+const AL = () => (isRtl() ? ("right" as const) : ("left" as const));
+const rtl = (rows: any[][]) => (isRtl() ? rows.map((r) => [...r].reverse()) : rows); // PowerPoint tables run left-to-right; RTL decks list the first column on the right
 const fmt = (v: number | null | undefined, d = 0) => (v === null || v === undefined || !Number.isFinite(v) ? "—" : v.toLocaleString("he-IL", { maximumFractionDigits: d, minimumFractionDigits: d }));
 const pct = (v: number | null | undefined, d = 0) => (v === null || v === undefined || !Number.isFinite(v) ? "—" : `${fmt(v, d)}%`);
 const LRI = "‎", PDI = "‎"; // left-to-right marks (the isolates LRI/PDI render as dashed boxes in PowerPoint)
 /** Text cleanup for every string that reaches a slide: isolates -> LRM, and a right-to-left mark next to every space that touches a
  *  left-to-right number range ("האחרונות 2021–2025"), because PowerPoint drops such a space ("האחרונות2021–2025"). Invisible characters only. */
-const iso = (t: string) => t.replace(/[⁦-⁩]/g, "‎").replace(/ ‎/g, " ‏‎").replace(/‎ /g, "‎‏ ");
+const iso = (t: string) => localizeSync(t, LANG).replace(/[⁦-⁩]/g, "‎").replace(/ ‎/g, " ‏‎").replace(/‎ /g, "‎‏ ");
+/** Plain localisation (chart series names and category labels). */
+const tl = (t: string) => localizeSync(t, LANG);
 /** Multi-run texts: PowerPoint drops a normal space at the edge of a run when the neighbouring run is a number or has another
  *  direction ("לשנת2026", "האחרונות2021–2025"). Every space at a run boundary becomes a non-breaking space, so it always survives. */
 /** Wrap a slide so EVERY text that is added to it goes through `iso` (strings and run arrays alike): new slides cannot reintroduce the glue. */
@@ -72,13 +78,15 @@ const BULB = `<svg viewBox="0 0 24 24" fill="none" stroke="#105194" stroke-width
 const WAVE = `<svg viewBox="0 0 1333 240" preserveAspectRatio="none"><path d="M0,120 C180,30 360,40 560,110 S960,230 1160,140 S1300,70 1333,80 L1333,240 L0,240 Z" fill="#fff"/></svg>`;
 
 export async function exportPptx(r: R): Promise<void> {
+  LANG = currentLang();
+  await ensureLang(LANG);
   const p = new PptxGenJS();
   p.layout = "LAYOUT_WIDE"; // 13.33 x 7.5 in
-  p.rtlMode = true;
+  p.rtlMode = isRtl();
   p.title = `עלון מגמות בבטיחות בדרכים · ${r.meta.name}`;
   const y0 = r.meta.years[0], y1 = r.meta.years[r.meta.years.length - 1];
   const years = `${LRI}${y0} - ${y1}${PDI}`; // "2021 - 2025": spaces around a plain hyphen, never an en/em dash
-  const T = { fontFace: FONT, rtlMode: true, lang: "he-IL", align: "right" as const, color: C.navy, margin: 0 };
+  const T = { fontFace: FONT, rtlMode: isRtl(), lang: ({ he: "he-IL", en: "en-US", ar: "ar-SA", ru: "ru-RU" } as const)[LANG], align: AL(), color: C.navy, margin: 0 };
 
   const [bg, emblem, mot, ralbad, logo, bulb, wave] = await Promise.all([
     asset("assets/page-bg.jpg"), asset("assets/emblem.png"), asset("assets/mot.png"), asset("assets/ralbad.png"), asset(`/api/logo/${r.meta.code}`),
@@ -119,8 +127,8 @@ export async function exportPptx(r: R): Promise<void> {
       s.addShape(p.ShapeType.ellipse, { x: x + w - d - 0.16, y: y + (h - d) / 2, w: d, h: d, fill: { color: dark ? C.white : C.pale }, line: { color: dark ? C.white : C.pale } });
       fit(s, icons[icon] ?? null, x + w - d - 0.16 + d * 0.2, y + (h - d) / 2 + d * 0.2, d * 0.6, d * 0.6);
       const tw = w - d - 0.4;
-      s.addText(v, { ...T, fontFace: NUMF, align: "right", x: x + 0.1, y: y + 0.08, w: tw, h: h * 0.5, fontSize: h < 1.1 ? 22 : 24, color: dark ? C.white : C.navy, valign: "middle", fit: "shrink" });
-      s.addText(iso(l), { ...T, fontFace: MED, align: "right", lineSpacingMultiple: 1.05, x: x + 0.1, y: y + h * 0.52, w: tw, h: h * 0.44, fontSize: 10, color: dark ? C.white : C.navy, valign: "top" });
+      s.addText(v, { ...T, fontFace: NUMF, align: AL(), x: x + 0.1, y: y + 0.08, w: tw, h: h * 0.5, fontSize: h < 1.1 ? 22 : 24, color: dark ? C.white : C.navy, valign: "middle", fit: "shrink" });
+      s.addText(iso(l), { ...T, fontFace: MED, align: AL(), lineSpacingMultiple: 1.05, x: x + 0.1, y: y + h * 0.52, w: tw, h: h * 0.44, fontSize: 10, color: dark ? C.white : C.navy, valign: "top" });
     });
   };
   const insight = (s: PptxGenJS.Slide, text: string, y: number, h = 0.8, x = 0.35, w = 12.6) => {
@@ -140,7 +148,7 @@ export async function exportPptx(r: R): Promise<void> {
     card(s, o.x, o.y, o.w, o.h, o.title);
     const rev = o.dir === "bar";
     const L = rev ? [...labels].reverse() : labels;
-    s.addChart(p.ChartType.bar, series.map((x) => ({ name: x.name, labels: L, values: (rev ? [...x.values].reverse() : x.values).map((v) => (Number.isFinite(v) ? v : 0)) })), {
+    s.addChart(p.ChartType.bar, series.map((x) => ({ name: tl(x.name), labels: L.map(tl), values: (rev ? [...x.values].reverse() : x.values).map((v) => (Number.isFinite(v) ? v : 0)) })), {
       ...chartBase, x: o.x + 0.15, y: o.y + (o.title ? 0.5 : 0.15), w: o.w - 0.3, h: o.h - (o.title ? 0.62 : 0.3), barDir: o.dir ?? "col", barGrouping: o.stacked ? "stacked" : "clustered",
       // two series side by side: a visible gap between the two bars and smaller labels, so the values do not collide
       barGapWidthPct: o.stacked ? 50 : series.length > 1 ? 45 : 60, barOverlapPct: o.stacked ? 100 : series.length > 1 ? -18 : 0, ...(series.length > 1 && o.dir === "bar" ? { dataLabelFontSize: 8.5 } : {}),
@@ -151,7 +159,7 @@ export async function exportPptx(r: R): Promise<void> {
   const body = (rows: (string | number)[][], hl?: (ri: number, ci: number) => boolean) =>
     rows.map((row, ri) => row.map((v, ci) => ({ text: iso(String(v)), options: { fill: { color: ri % 2 ? C.card : C.white }, color: hl?.(ri, ci) ? C.above : C.navy, bold: !!hl?.(ri, ci) } })));
   const table = (s: PptxGenJS.Slide, header: string[], rows: (string | number)[][], o: { x: number; y: number; w: number; fontSize?: number; hl?: (ri: number, ci: number) => boolean }) =>
-    s.addTable(rtl([head(header), ...body(rows, o.hl)]), { x: o.x, y: o.y, w: o.w, fontFace: FONT, fontSize: o.fontSize ?? 11, align: "right", valign: "middle", border: { type: "solid", pt: 0.5, color: C.line }, autoPage: false, margin: 0.05 });
+    s.addTable(rtl([head(header), ...body(rows, o.hl)]), { x: o.x, y: o.y, w: o.w, fontFace: FONT, fontSize: o.fontSize ?? 11, align: AL(), valign: "middle", border: { type: "solid", pt: 0.5, color: C.line }, autoPage: false, margin: 0.05 });
   const note = (s: PptxGenJS.Slide, text: string) => s.addText(iso(text), { ...T, lineSpacingMultiple: 1.15, x: 0.35, y: 7.08, w: 12.6, h: 0.3, fontSize: 8.5, color: C.muted });
 
   // ---------- cover ----------
@@ -177,7 +185,7 @@ export async function exportPptx(r: R): Promise<void> {
   const basisW = ruler.measureText(basis).width / 96; // inches at 16 pt
   cover.addText(basis, { ...T, fontFace: MED, x: 4.4, y: 5.1, w: 8.5, h: 0.45, fontSize: 16, color: C.white });
   // gap: PowerPoint lays the sentence out about 0.14 in short of the box edge, so the nominal gap is generous (0.45 in)
-  cover.addText(`${y0} - ${y1}`, { ...T, fontFace: MED, rtlMode: false, align: "right", x: 12.9 - basisW - 0.45 - 2.2, y: 5.1, w: 2.2, h: 0.45, fontSize: 16, color: C.white });
+  cover.addText(`${y0} - ${y1}`, { ...T, fontFace: MED, rtlMode: false, align: AL(), x: 12.9 - basisW - 0.45 - 2.2, y: 5.1, w: 2.2, h: 0.45, fontSize: 16, color: C.white });
   fit(cover, ralbad, 0.6, 6.0, 2.8, 1.1, "left");
   fit(cover, mot, 3.7, 6.0, 2.8, 1.1, "left");
 
@@ -205,7 +213,7 @@ export async function exportPptx(r: R): Promise<void> {
       [c.vsNationalPct === null ? "—" : `${c.vsNationalPct >= 0 ? "+" : ""}${fmt(c.vsNationalPct)}%`, "מול השיעור הארצי", "chart"]]);
     bar(s, r.meta.years.map(String), [{ name: "פצועים קשה", values: c.byYear.map((x: R) => x.severeInjured), color: C.blue }, { name: "הרוגים", values: c.byYear.map((x: R) => x.killed), color: C.tile }], { x: 6.75, y: 2.8, w: 6.2, h: 3.25, title: "הרוגים ופצועים קשה לפי שנה", stacked: true });
     card(s, 0.35, 2.8, 6.25, 3.25, "הרוגים ופצועים קשה ל־10,000 תושבים");
-    s.addChart(p.ChartType.line, [{ name: r.meta.name, labels: r.meta.years.map(String), values: c.rate.map((x: R) => x.authority ?? 0) }, { name: "ארצי", labels: r.meta.years.map(String), values: c.rate.map((x: R) => x.national ?? 0) }],
+    s.addChart(p.ChartType.line, [{ name: r.meta.name, labels: r.meta.years.map(String), values: c.rate.map((x: R) => x.authority ?? 0) }, { name: tl("ארצי"), labels: r.meta.years.map(String), values: c.rate.map((x: R) => x.national ?? 0) }],
       { ...chartBase, x: 0.5, y: 3.3, w: 5.95, h: 2.65, chartColors: [C.blue, C.navy], showValue: true, dataLabelFormatCode: "0.00", showLegend: true, legendPos: "b", lineDataSymbolSize: 8, lineSize: 3 });
     insight(s, `בממוצע נהרגו או נפצעו קשה ${fmt(c.avgRate, 2)} בני אדם ל־10,000 תושבים בשנה${c.vsNationalPct !== null ? ` – ${c.vsNationalPct >= 0 ? "גבוה" : "נמוך"} בכ־${fmt(Math.abs(c.vsNationalPct))}% מהשיעור הארצי (${fmt(c.nationalAvgRate, 2)})` : ""}.`, 6.2, 0.78);
   }
@@ -318,8 +326,8 @@ export async function exportPptx(r: R): Promise<void> {
     card(s, 0.35, 1.45, 12.6, 4.65, `הרוגים ופצועים קשה ל־10,000 תושבים בשנה · ממוצע הקבוצה ${fmt(pe.groupAvg, 2)}`);
     s.addChart(p.ChartType.bar, [
       { name: r.meta.name, labels, values: m.map((x: R) => (me(x) ? x.rate : 0)) },
-      { name: "מעל ממוצע הקבוצה", labels, values: m.map((x: R) => (above(x) ? x.rate : 0)) },
-      { name: "מתחת לממוצע", labels, values: m.map((x: R) => (!me(x) && !above(x) ? x.rate : 0)) }], {
+      { name: tl("מעל ממוצע הקבוצה"), labels, values: m.map((x: R) => (above(x) ? x.rate : 0)) },
+      { name: tl("מתחת לממוצע"), labels, values: m.map((x: R) => (!me(x) && !above(x) ? x.rate : 0)) }], {
       ...chartBase, x: 0.5, y: 1.95, w: 12.3, h: 4.05, barDir: "bar", barGrouping: "stacked", barGapWidthPct: 45, showValue: true, dataLabelFormatCode: "0.00;;;",
       chartColors: [C.tile, C.above, C.blue], showLegend: true, legendPos: "b",
     });
