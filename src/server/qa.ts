@@ -20,7 +20,7 @@ export function runQa(opts: { full?: boolean } = {}): { checks: QaCheck[]; gener
 
   // ---- sources loaded ----
   for (const [id, label, required] of [["authorities", "קובץ הרשויות", true], ["accidents", "טבלת התאונות", true], ["hatzav", "נפגעים לפי רשות", true], ["gis", "רשת הרחובות", false],
-    ["taz_zones", "אזורי תנועה – גבולות", false], ["taz_data", "אזורי תנועה – נתונים", false], ["roundabouts", "מעגלי תנועה", false], ["signals", "צמתים מרומזרים", false], ["superfile", "קובץ העל (מעורבים)", false]] as const) {
+    ["taz_zones", "אזורי תנועה – גבולות", false], ["taz_data", "אזורי תנועה – נתונים", false], ["roundabouts", "מעגלי תנועה", false], ["signals", "צמתים מרומזרים", false], ["superfile", "קובץ העל (מעורבים)", false], ["authority_master", "קובץ הרשויות הארצי (RASHUYOT_PR)", false]] as const) {
     const s = sources.get(id);
     add("מקורות", `${label} נטען`, s ? "ok" : required ? "fail" : "warn", s ? `${s.filename} · ${fmt(num(s.row_count))} שורות` : "לא נטען", "נטען", s ? `נטען ${String(s.uploaded_at).slice(0, 10)}` : "");
   }

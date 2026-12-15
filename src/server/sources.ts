@@ -4,6 +4,7 @@ import { importAuthorities } from "./importers/authorities.ts";
 import { importHatzav } from "./importers/hatzav.ts";
 import { importStreets } from "./importers/streets.ts";
 import { importPopulation } from "./importers/population.ts";
+import { importAuthorityMaster } from "./importers/rashuyot.ts";
 import { importGis } from "./importers/gis.ts";
 import { importTazData, importTazZones } from "./importers/taz.ts";
 import { importRoundabouts, importSignals } from "./importers/infra.ts";
@@ -96,6 +97,17 @@ export const SOURCES: SourceDef[] = [
     usedFor: "שיעורים ל־10,000 תושבים לפי שנה (עמודים 4, 9, 10)",
     cadence: "שנתי",
     run: importPopulation,
+  },
+  {
+    id: "authority_master",
+    label: "קובץ הרשויות הארצי (RASHUYOT_PR)",
+    owner: "הרלב״ד, חטיבת המידע והמחקר",
+    description: "CSV של 257 הרשויות המקומיות: אוכלוסייה 2021-2025, אוכלוסייה לחישוב שיעור ל־10,000 (ממוצע חמש שנים) וקבוצת השוואה לפי צורת יישוב. קובץ העבודה המרכזי לעמודי ההשוואה.",
+    accept: ".csv",
+    required: false,
+    usedFor: "קבוצות השוואה ושיעורים ל־10,000 בעמודי ההשוואה",
+    cadence: "שנתי",
+    run: importAuthorityMaster,
   },
   {
     id: "taz_zones",
