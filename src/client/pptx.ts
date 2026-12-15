@@ -327,7 +327,7 @@ export async function exportPptx(r: R): Promise<void> {
   }
   const k = r.ranking;
   if (k && !k.missing) {
-    const s = slide("דירוג ארצי", `${r.meta.name} מול עיריות ומועצות מקומיות · מקום 1 = השיעור הנמוך ביותר`);
+    const s = slide("דירוג ארצי", `${r.meta.name} מול ${(r.ranking?.nationalSetSize ?? 0) > 230 ? "הרשויות המקומיות" : "עיריות ומועצות מקומיות"} · מקום 1 = השיעור הנמוך ביותר`);
     const rows = k.severity.map((x: R) => [x.label, fmt(x.value, 2), fmt(x.groupAvg, 2), `${x.groupRank ?? "—"}/${x.groupOf ?? "—"}`, `${x.nationalRank ?? "—"}/${x.nationalOf ?? "—"}`]);
     card(s, 0.35, 1.45, 12.6, 0.5 + rows.length * 0.55 + 0.3, `מדדי חומרה · ${years} · דרכים עירוניות`);
     table(s, ["מדד", r.meta.name, "ממוצע הקבוצה", "מקום בקבוצה", "מקום בארץ"], rows, { x: 0.5, y: 1.95, w: 12.3, fontSize: 13, hl: (ri, ci) => ci === 1 && k.severity[ri].value > k.severity[ri].groupAvg });

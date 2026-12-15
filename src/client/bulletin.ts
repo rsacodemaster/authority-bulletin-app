@@ -26,6 +26,21 @@ function page(title: string, sub: string, body: string, r: R, extraClass = ""): 
   const logo = n === 2 ? `<img class="alogo" src="/api/logo/${r.meta.code}" alt="" onerror="this.remove()"/>` : "";
   return `<section class="page ${extraClass}"><header class="ph"><div class="n">${String(n - 1).padStart(2, "0")}</div><div class="tt"><h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div></div>${logo}</header>${body}</section>`;
 }
+/** Boxed notes of the comparison pages: how the groups are formed, the population basis and municipal changes that affect the series. */
+function notesBox(r: R): string {
+  const n = r.comparisonNotes;
+  if (!n) return "";
+  const li: string[] = [
+    `קבוצת ההשוואה נקבעת לפי ״צורת רשות״ של הלמ״ס (מגזר וגודל). ${esc(n.sizeAnchor)}`,
+    `השיעורים ל־10,000 תושבים מחושבים לפי ממוצע האוכלוסייה בשנים ${yrs(r)} (בשנות הפעילות בלבד ברשות שהוקמה באמצע התקופה).`,
+    ...n.own.map((x: R) => `<b>${esc(x.name)}:</b> ${esc(x.text)}`),
+    ...(n.inGroup.length ? [`ברשויות אחרות בקבוצה יש שינויים מוניציפליים או שברי סדרה באוכלוסייה: ${n.inGroup.map((x: R) => `<b>${esc(x.name)}</b> (${esc(x.kind)})`).join(", ")}. השיעור בהן מושפע מכך.`] : []),
+    `ברשויות קטנות מקרה אחד משנה את השיעור משמעותית, ולכן יש להתייחס לדירוג בזהירות.`,
+  ];
+  return `<div class="card tint notesbox"><h3>חשוב לדעת: איך מחושבת ההשוואה</h3><ul class="sm">${li.map((x) => `<li>${x}</li>`).join("")}</ul>
+    <div class="hint">מקור: ${esc(n.source)}.</div></div>`;
+}
+
 /** Page footnote: only page-specific remarks. The general source credit appears once, on the closing page (team review 13.12.2026). */
 const srcNote = (_r: R, extra = "") => (extra.trim() ? `<div class="note">${extra.trim()}</div>` : "");
 const kpi = (v: string, l: string, cls = "") => `<div class="kpi${cls === "red" ? " dark" : ""}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
@@ -305,7 +320,7 @@ function pPeersR(r: R): string {
   const me = sortedM.findIndex((x: R) => x.code === r.meta.code);
   const shownMembers = sortedM.length <= 12 ? sortedM : sortedM.filter((_: R, i: number) => i < 3 || i >= sortedM.length - 3 || Math.abs(i - me) <= 2);
   const row = r.ranking && !r.ranking.missing ? r.ranking.severity?.[0] : null;
-  const rankbox = row ? `<div class="sumcard dark rankbox"><div class="stt">בדירוג הארצי – כל ${row.nationalOf} ${r.regional ? "המועצות האזוריות" : "העיריות והמועצות המקומיות"} · ממוצע שנתי ${yrs(r)}</div>
+  const rankbox = row ? `<div class="sumcard dark rankbox"><div class="stt">בדירוג הארצי – כל ${row.nationalOf} ${row.nationalOf > 230 ? "הרשויות המקומיות" : r.regional ? "המועצות האזוריות" : "העיריות והמועצות המקומיות"} · ממוצע שנתי ${yrs(r)}</div>
     <div class="rb"><div><div class="ssub">${esc(r.meta.name)}</div><div class="sbig">${row.nationalRank}<small> מתוך ${row.nationalOf}</small></div>${quartileLight(row.quartile, "v")}</div>
     <div><div class="ssub">ממוצע הקבוצה</div><div class="sbig">${fmt(row.groupAvg, 2)}</div></div></div><div class="sfoot">${fmt(row.value, 2)} הרוגים ופצועים קשה ל־10,000 תושבים בשנה</div></div>` : "";
   const body = `
@@ -320,7 +335,8 @@ function pPeersR(r: R): string {
     `${esc(r.meta.name)} במקום <b>${p.rank}</b> מתוך <b>${p.rankOf}</b> בקבוצת ההשוואה${row ? ` ובמקום <b>${row.nationalRank}</b> מתוך ${row.nationalOf} בדירוג הארצי` : ""}.`,
     `המקום הראשון בקבוצה: ${esc(sortedM[sortedM.length - 1]?.name ?? "—")} (${fmt(sortedM[sortedM.length - 1]?.rate, 2)}); המקום האחרון: ${esc(sortedM[0]?.name ?? "—")} (${fmt(sortedM[0]?.rate, 2)}).`,
     `${p.pctVsGroup !== null ? `השיעור ב${esc(r.meta.name)} (${fmt(p.value, 2)}) ${p.pctVsGroup >= 0 ? "גבוה" : "נמוך"} בכ־${fmt(Math.abs(p.pctVsGroup))}% מממוצע הקבוצה (${fmt(p.groupAvg, 2)}).` : ""}`])}
-  ${srcNote(r, `קבוצות ההשוואה לפי ״צורת יישוב״ של הלמ״ס (קובץ היישובים). השיעור = סך ההרוגים והפצועים קשה בדרכים העירוניות ${yrs(r)} חלקי האוכלוסייה בכל שנה, כפול 10,000. ברשויות קטנות השיעור תנודתי, כי מקרה אחד משנה אותו הרבה.`)}`;
+  ${notesBox(r)}
+  ${r.comparisonNotes ? "" : srcNote(r, `קבוצות ההשוואה לפי ״צורת יישוב״ של הלמ״ס (קובץ היישובים). השיעור = סך ההרוגים והפצועים קשה בדרכים העירוניות ${yrs(r)} חלקי האוכלוסייה בכל שנה, כפול 10,000. ברשויות קטנות השיעור תנודתי, כי מקרה אחד משנה אותו הרבה.`)}`;
   return page("השוואה בין רשויות", esc(p.groupLabel), body, r);
 }
 
@@ -569,8 +585,9 @@ function pRanking(r: R): string {
   ${risk ? `<div class="card"><h3>קבוצות סיכון · ${rng("01/2021", esc(h.updated))} · כל הנפגעים בשטח השיפוט</h3><table class="t sm">${head}<tbody>${risk}</tbody></table>${fineAge ? `<div class="note">גיל: נפגעים ל־10,000 תושבים בקבוצת הגיל בשנה, כל הנפגעים בדרכים עירוניות ${yrs(r)} (נתוני המעורבים).</div>` : ""}</div>` : ""}
   <div class="legend"><span>${quartileLight("green")} העיגול הגדול מסמן את רבעון הרשות: ירוק = רבע נמוך (טוב), אדום = רבע גבוה</span></div>
   <div class="legend"><span><i style="background:${COLORS.avg}"></i>קו: ממוצע הקבוצה</span><span><i style="background:${COLORS.above}"></i>מעל הממוצע (▲)</span><span><i style="background:${COLORS.primary}"></i>מתחת לממוצע</span></div>
-  ${srcNote(r, `${esc(k.note)} הדירוג ב־${k.nationalSetSize} עיריות ומועצות מקומיות; מועצות אזוריות אינן מדורגות כי תאונות משויכות לפי היישוב.`)}`;
-  return page("דירוג ארצי", `${r.meta.name} מול עיריות ומועצות מקומיות`, body, r);
+  ${notesBox(r)}
+  ${srcNote(r, `${esc(k.note)}${k.nationalSetSize > 230 ? "" : ` הדירוג ב־${k.nationalSetSize} עיריות ומועצות מקומיות; מועצות אזוריות אינן מדורגות כי תאונות משויכות לפי היישוב.`}`)}`;
+  return page("דירוג ארצי", `${r.meta.name} מול ${k.nationalSetSize > 230 ? "הרשויות המקומיות" : "עיריות ומועצות מקומיות"}`, body, r);
 }
 
 

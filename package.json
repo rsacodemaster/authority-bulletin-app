@@ -15,7 +15,8 @@
     "logos": "tsx src/tools/logos.ts",
     "data:install": "tsx src/tools/data-pack.ts install",
     "data:unpack": "tsx src/tools/data-pack.ts unpack",
-    "data:pack": "tsx src/tools/data-pack.ts pack"
+    "data:pack": "tsx src/tools/data-pack.ts pack",
+    "i18n:extract": "tsx src/tools/i18n-extract.ts"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",

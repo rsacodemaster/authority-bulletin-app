@@ -3,6 +3,7 @@ import { renderQa } from "./qa.ts";
 import { exportPptx } from "./pptx.ts";
 import { renderSettings } from "./settings.ts";
 import { esc } from "./charts.ts";
+import { LANGS, currentLang, langDir, localize, setLang, type Lang } from "./i18n.ts";
 
 interface Authority { code: number; name: string; status: string; district: string }
 
@@ -61,6 +62,19 @@ function highlight(i: number) {
   list.querySelector(`#opt-${active}`)?.scrollIntoView({ block: "nearest" });
 }
 
+/** Render the current report in the selected document language. */
+async function paint() {
+  const lang = currentLang();
+  bulletin.innerHTML = await localize(renderBulletin(report), lang);
+  bulletin.lang = lang;
+  bulletin.classList.toggle("ltr", langDir(lang) === "ltr");
+  bulletin.classList.toggle("lang-ar", lang === "ar");
+}
+const langSel = $<HTMLSelectElement>("lang");
+langSel.innerHTML = LANGS.map((l) => `<option value="${l.code}">${l.label}</option>`).join("");
+langSel.value = currentLang();
+langSel.addEventListener("change", () => { setLang(langSel.value as Lang); if (report) void paint(); });
+
 async function choose(a: Authority) {
   current = a;
   input.value = a.name;
@@ -71,7 +85,7 @@ async function choose(a: Authority) {
   const r = await fetch(`/api/report/${a.code}`);
   if (!r.ok) { statusEl.textContent = (await r.json()).error ?? "שגיאה"; return; }
   report = await r.json();
-  bulletin.innerHTML = renderBulletin(report);
+  await paint();
   if (PDF_MODE) {
     await Promise.all([...bulletin.querySelectorAll("img")].map((im) => (im.complete ? null : new Promise((ok) => { im.onload = im.onerror = ok; }))));
     (window as unknown as { __bulletinReady: boolean }).__bulletinReady = true;
@@ -101,7 +115,7 @@ pdfBtn.addEventListener("click", async () => {
   if (!current) return;
   pdfBtn.disabled = true; const t = pdfBtn.textContent; pdfBtn.textContent = "מכין PDF…";
   try {
-    const r = await fetch(`/api/report/${current.code}/pdf`);
+    const r = await fetch(`/api/report/${current.code}/pdf?lang=${currentLang()}`);
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? r.statusText);
     const blob = await r.blob();
     const cd = r.headers.get("Content-Disposition") ?? "";

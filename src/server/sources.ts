@@ -5,6 +5,7 @@ import { importHatzav } from "./importers/hatzav.ts";
 import { importStreets } from "./importers/streets.ts";
 import { importPopulation } from "./importers/population.ts";
 import { importAuthorityMaster } from "./importers/rashuyot.ts";
+import { importAuthorityNotes } from "./importers/rashuyot-notes.ts";
 import { importGis } from "./importers/gis.ts";
 import { importTazData, importTazZones } from "./importers/taz.ts";
 import { importRoundabouts, importSignals } from "./importers/infra.ts";
@@ -108,6 +109,17 @@ export const SOURCES: SourceDef[] = [
     usedFor: "קבוצות השוואה ושיעורים ל־10,000 בעמודי ההשוואה",
     cadence: "שנתי",
     run: importAuthorityMaster,
+  },
+  {
+    id: "authority_notes",
+    label: "הערות ושיטת הסיווג של קובץ הרשויות הארצי",
+    owner: "הרלב״ד, חטיבת המידע והמחקר",
+    description: "CSV שיוצא מגיליונות הסיכום והמתודולוגיה של RASHUYOT_PR: שמות קבוצות ההשוואה (עברית ואנגלית), כללי השיוך וחריגים מוניציפליים. נטען אחרי קובץ הרשויות הארצי.",
+    accept: ".csv",
+    required: false,
+    usedFor: "שמות הקבוצות והערות החריגים בעמודי ההשוואה",
+    cadence: "שנתי",
+    run: importAuthorityNotes,
   },
   {
     id: "taz_zones",

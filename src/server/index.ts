@@ -40,8 +40,9 @@ app.get("/api/report/:code/pdf", async (req, res) => {
   const a = listAuthorities().find((x) => x.code === code);
   if (!a) return void res.status(404).json({ error: "הרשות לא נמצאה." });
   try {
-    const pdf = await bulletinPdf(PORT, code);
-    const name = `עלון_מגמות_${a.name.replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, "_")}_${new Date().getFullYear()}.pdf`;
+    const lang = ["he", "en", "ar", "ru"].includes(String(req.query.lang)) ? String(req.query.lang) : "he";
+    const pdf = await bulletinPdf(PORT, code, lang);
+    const name = `עלון_מגמות_${a.name.replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, "_")}_${new Date().getFullYear()}${lang === "he" ? "" : "_" + lang}.pdf`;
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `attachment; filename="bulletin_${code}.pdf"; filename*=UTF-8''${encodeURIComponent(name)}`);
     res.send(pdf);

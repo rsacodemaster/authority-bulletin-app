@@ -296,6 +296,7 @@ export function buildReport(code: number) {
   let pedestrians: unknown = { missing: ["accidents"] };
   let peers: unknown = { missing: ["accidents"] };
   let ranking: unknown = { missing: ["accidents"] };
+  let comparisonNotes: unknown = null;
   let map: unknown = { missing: ["accidents"] };
 
   const avgPopAll = years.reduce((t, y) => t + pop(code, y), 0);
@@ -487,12 +488,17 @@ export function buildReport(code: number) {
 
     // peers + ranking
     const councils = auths.filter((a) => isRegional(a.status));
-    const rates: Rates = regional ? memo(`crates:${years.join(",")}`, () => councilRates(councils, years, zoneIndex()))
+    const useMaster = masterMap().size > 0;
+    // With the central authority file the national ranking covers all 257 authorities (cities, local councils and regional councils together)
+    // and comparison groups come from the file; without it: local authorities and regional councils are ranked separately as before.
+    const rates: Rates = useMaster
+      ? memo(`arates:${years.join(",")}`, () => ({ ...computeRates(years), ...councilRates(councils.map((c) => ({ code: c.code, pop: masterMap().get(c.code)?.pop10k ?? c.pop })), years, zoneIndex()) }))
+      : regional ? memo(`crates:${years.join(",")}`, () => councilRates(councils, years, zoneIndex()))
       : memo(`rates:${years.join(",")}`, () => computeRates(years));
-    const peer = regional ? { key: "regional", label: "מועצות אזוריות" } : peerKey(au);
-    const peerAuths = regional ? councils.filter((a) => rates[a.code]) : auths.filter((a) => isLocalOrCity(a) && peerKey(a).key === peer.key && rates[a.code]);
+    const peer = !useMaster && regional ? { key: "regional", label: "מועצות אזוריות" } : peerKey(au);
+    const peerAuths = !useMaster && regional ? councils.filter((a) => rates[a.code]) : auths.filter((a) => (useMaster || isLocalOrCity(a)) && peerKey(a).key === peer.key && rates[a.code]);
     const metric = (f: (r: Rates[number]) => number, set: AuthorityRow[]) => new Map(set.map((a) => [a.code, f(rates[a.code]!)]));
-    const allAuths = regional ? peerAuths : auths.filter((a) => isLocalOrCity(a) && rates[a.code]);
+    const allAuths = useMaster ? auths.filter((a) => rates[a.code]) : regional ? peerAuths : auths.filter((a) => isLocalOrCity(a) && rates[a.code]);
     const sevMap = metric((r) => r.sevCasualty, peerAuths);
     const members = peerAuths.map((a) => ({ code: a.code, name: a.name, population: a.pop, rate: rates[a.code]!.sevCasualty })).sort((a, b) => a.rate - b.rate);
     const groupAvg = (f: (r: Rates[number]) => number) => peerAuths.reduce((t, a) => t + f(rates[a.code]!), 0) / Math.max(1, peerAuths.length);
@@ -501,9 +507,26 @@ export function buildReport(code: number) {
       groupLabel: peer.label, size: peerAuths.length, members, rank: rk?.rank ?? null, rankOf: rk?.of ?? null,
       groupAvg: groupAvg((r) => r.sevCasualty), value: rates[code]?.sevCasualty ?? null,
       pctVsGroup: rates[code] ? (rates[code]!.sevCasualty / groupAvg((r) => r.sevCasualty) - 1) * 100 : null,
-      note: regional ? "קבוצת ההשוואה: כל המועצות האזוריות. התאונות ביישובי המועצה ובדרכים הבין־עירוניות שבשטחה (לפי אזורי התנועה)."
+      note: useMaster ? "קבוצת ההשוואה: צורת הרשות לפי קובץ הרשויות הארצי (מגזר וגודל, לפי חלוקת הלמ״ס; הגודל לפי אוכלוסיית סוף 2025)."
+        + (regional ? " במועצות אזוריות נספרות התאונות ביישובי המועצה ובדרכים הבין־עירוניות שבשטחה (לפי אזורי התנועה)." : "")
+        : regional ? "קבוצת ההשוואה: כל המועצות האזוריות. התאונות ביישובי המועצה ובדרכים הבין־עירוניות שבשטחה (לפי אזורי התנועה)."
         : "קבוצת ההשוואה: אותו מגזר (יהודי / לא יהודי) ואותה קבוצת גודל, לפי חלוקת הלמ״ס. ללא מועצות אזוריות.",
     };
+
+    // Notes shown in boxes on the comparison pages (from the central authority file's methodology sheet)
+    if (useMaster && tableExists("authority_notes")) {
+      const NOTES = q("SELECT kind, key, name_he, category, text FROM authority_notes WHERE kind IN ('method','exception')");
+      const memberCodes = new Set(peerAuths.map((a) => a.code));
+      const exc = NOTES.filter((x) => x.kind === "exception").map((x) => ({ code: Number(x.key), name: String(x.name_he), kind: String(x.category), text: String(x.text) }));
+      const method = (k: number) => String(NOTES.find((x) => x.kind === "method" && Number(x.key) === k)?.text ?? "");
+      comparisonNotes = {
+        groupLabel: peer.label,
+        own: exc.filter((x) => x.code === code),
+        inGroup: exc.filter((x) => x.code !== code && memberCodes.has(x.code)),
+        sizeAnchor: method(2), tenK: method(7),
+        source: "הלמ״ס, קובץ היישובים 2025 (bycode2025) ומפתח הסמלים (index2025)",
+      };
+    }
 
     const quartile = (rank: number, of: number) => { const p = rank / of; return p <= 0.25 ? "green" : p <= 0.5 ? "lightgreen" : p <= 0.75 ? "orange" : "red"; };
     const row = (id: string, label: string, unit: string, f: (r: Rates[number]) => number) => {
@@ -523,7 +546,8 @@ export function buildReport(code: number) {
         row("ped", "הרוגים ופצועים קשה בפגיעה בהולכי רגל", "ל־10,000 תושבים בשנה", (r) => r.ped),
       ],
       nationalSetSize: allAuths.length,
-      note: regional ? "הדירוג בין המועצות האזוריות. 1 = השיעור הנמוך ביותר." : "הדירוג כולל עיריות ומועצות מקומיות בלבד. 1 = השיעור הנמוך ביותר.",
+      note: useMaster ? "הדירוג כולל את 257 הרשויות המקומיות: עיריות, מועצות מקומיות ומועצות אזוריות. 1 = השיעור הנמוך ביותר. במועצות אזוריות נכללות גם תאונות בדרכים בין־עירוניות בשטחן, ולכן ההשוואה בינן לבין ערים היא לכיוון בלבד."
+        : regional ? "הדירוג בין המועצות האזוריות. 1 = השיעור הנמוך ביותר." : "הדירוג כולל עיריות ומועצות מקומיות בלבד. 1 = השיעור הנמוך ביותר.",
     };
   }
 
@@ -714,7 +738,7 @@ export function buildReport(code: number) {
       sources: q("SELECT source_id id, filename, uploaded_at, row_count rows, detail FROM data_sources"),
       missing, warnings,
     },
-    profile, accidents, casualties, hotspots, road, pedestrians, risk, peers, ranking, map, zones, sourceNote: SOURCE_NOTE,
+    profile, accidents, casualties, hotspots, road, pedestrians, risk, peers, ranking, comparisonNotes, map, zones, sourceNote: SOURCE_NOTE,
     regional, matrix: regional && hasAcc ? settlementMatrix(code, years) : null,
     scopeLabel: regional ? "יישובי המועצה והדרכים הבין־עירוניות בשטחה" : "דרכים עירוניות",
   };

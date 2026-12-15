@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] - 2026-12-15
+
+### Added
+- Document language picker (Hebrew, English, Arabic, Russian) next to the authority picker; the PDF export follows it (`/api/report/:code/pdf?lang=xx`). Translations are fragment catalogues in `public/i18n/<lang>.json` (list of fragments: `npm run i18n:extract`). English, Arabic and Russian are machine first drafts: Arabic is meant to be reviewed by the professional translator. Names that come from the data (authorities, streets) stay in Hebrew; PPTX export is Hebrew only.
+- Source `authority_notes`: comparison-group names (Hebrew and English), classification rules and municipal exceptions from the authority file's methodology sheets (`source-data/דמוגרפיה/RASHUYOT_PR_notes.csv`).
+- Boxed "good to know" notes on the comparison and national ranking pages: how groups are formed, the population basis and municipal changes that affect the authority or its group.
+
+### Changed
+- The national ranking now covers all 257 authorities (cities, local councils and regional councils), and regional councils are compared within their own groups from the file instead of one regional group. Regional councils also count interurban crashes in their area.
+
 ## [1.4.1] - 2026-12-15
 
 ### Added

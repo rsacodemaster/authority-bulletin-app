@@ -40,11 +40,11 @@ function getBrowser(): Promise<Browser> {
   return browser;
 }
 
-export async function bulletinPdf(port: number, code: number): Promise<Buffer> {
+export async function bulletinPdf(port: number, code: number, lang = "he"): Promise<Buffer> {
   const b = await getBrowser();
   const page = await b.newPage();
   try {
-    await page.goto(`http://localhost:${port}/?pdf=1#${code}`, { waitUntil: "networkidle0", timeout: 120_000 });
+    await page.goto(`http://localhost:${port}/?pdf=1&lang=${lang}#${code}`, { waitUntil: "networkidle0", timeout: 120_000 });
     await page.waitForFunction("window.__bulletinReady === true", { timeout: 120_000 });
     await page.evaluate("document.fonts.ready");
     const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, width: "130mm", height: "210mm", margin: { top: 0, right: 0, bottom: 0, left: 0 } });
