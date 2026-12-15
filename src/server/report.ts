@@ -103,7 +103,20 @@ const BANDS: [number, number, string][] = [
   [50000, 99999, "50,000–99,999"], [20000, 49999, "20,000–49,999"], [10000, 19999, "10,000–19,999"],
   [5000, 9999, "5,000–9,999"], [2000, 4999, "2,000–4,999"], [0, 1999, "עד 2,000"],
 ];
+/** Central authority file (RASHUYOT_PR): yearly population, population for per-10,000 rates and the comparison group. */
+interface MasterRow { pops: (number | null)[]; pop10k: number; groupCode: number; groupName: string }
+function masterMap(): Map<number, MasterRow> {
+  return memo("authority_master", () => {
+    const m = new Map<number, MasterRow>();
+    if (!tableExists("authority_master")) return m;
+    for (const r of q("SELECT * FROM authority_master"))
+      m.set(Number(r.authority_code), { pops: [2021, 2022, 2023, 2024, 2025].map((y) => n(r[`pop_${y}`])), pop10k: Number(r.pop_10k), groupCode: Number(r.group_code), groupName: String(r.group_name) });
+    return m;
+  });
+}
 function peerKey(a: AuthorityRow): { key: string; label: string } {
+  const mg = masterMap().get(a.code);
+  if (mg) return { key: `G${mg.groupCode}`, label: mg.groupName };
   const jewish = (a.jewsOthersPct ?? 100) >= 50;
   const band = BANDS.find(([lo, hi]) => a.pop >= lo && a.pop <= hi) ?? BANDS[BANDS.length - 1]!;
   return { key: `${jewish ? "J" : "A"}${band[0]}`, label: `יישובים ${jewish ? "יהודיים" : "לא יהודיים"} ${band[2]} תושבים` };
@@ -126,7 +139,9 @@ function computeRates(years: number[]): Rates {
   const out: Rates = {};
   for (const au of listAuthorities()) {
     if (!isLocalOrCity(au)) continue;
-    const popSum = years.reduce((t, y) => t + pop(au.code, y), 0);
+    const mr = masterMap().get(au.code);
+    // With the central file the denominator is its 5-year average (or the active years) times the number of years the rate covers.
+    const popSum = mr ? mr.pop10k * years.filter((y) => { const v = mr.pops[y - 2021]; return v !== undefined ? v !== null : true; }).length : years.reduce((t, y) => t + pop(au.code, y), 0);
     if (!popSum) continue;
     const a = acc.get(au.code) ?? { k: 0, s: 0, fs: 0, ped: 0, popSum: 0 };
     out[au.code] = {

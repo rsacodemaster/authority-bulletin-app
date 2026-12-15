@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.4.1] - 2026-12-15
+
+### Added
+- Central authority file RASHUYOT_PR (257 authorities) loaded as source `authority_master` (+ `authority_groups`), with the source files kept in `source-data/דמוגרפיה`.
+
+### Changed
+- Comparison groups for local authorities and cities come from the file's CBS settlement-form groups; per-10,000 rates use its 5-year average population (active years for authorities founded mid-period). Holon severe rate is now 2.29, as in the baseline.
+
 ## [1.4.0] - 2026-12-13
 
 Changes from the team review of the bulletin (13.12.2026).
