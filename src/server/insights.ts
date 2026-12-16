@@ -17,7 +17,27 @@ const FS = "severity_code IN (811,812)";
 /** Ralbad's official abridged age groups ("תצורה מקוצרת", 7 groups) for the bulletins, Aluma and concise infographics.
  *  Every group is a whole number of the 5-year bins of the CBS single-age file and of the Superfile, so all sources line up.
  *  The 12-group detailed layout (15-17 / 18-24, 75-84 / 85+) cannot be built from 5-year age bins, so it is not used here. */
-export const AGE_BANDS: [number, number, string][] = [[0, 14, "0–14"], [15, 24, "15–24"], [25, 34, "25–34"], [35, 54, "35–54"], [55, 64, "55–64"], [65, 74, "65–74"], [75, 200, "75+"]];
+/** Ralbad's detailed age groups: 12 groups (the last, 85+, is open-ended). */
+export const AGE_BANDS: [number, number, string][] = [[0, 4, "0–4"], [5, 9, "5–9"], [10, 14, "10–14"], [15, 17, "15–17"], [18, 24, "18–24"], [25, 34, "25–34"], [35, 44, "35–44"], [45, 54, "45–54"], [55, 64, "55–64"], [65, 74, "65–74"], [75, 84, "75–84"], [85, 200, "85+"]];
+/** Short descriptive name of each group (same order as AGE_BANDS). */
+export const AGE_NAMES = ["פעוטות וגיל רך", "ילדי גן וראשית יסודי", "ילדים בוגרים", "נוער ותיכון", "צעירים ונהגים חדשים", "בוגרים צעירים", "גילאי משפחה ויוממות", "בוגרים ותיקים בנהיגה", "טרום פרישה", "זקנים צעירים", "זקנים", "זקנים מבוגרים מאוד"];
+/**
+ * Counts per age group from person-level ages. The accident files give age in 5-year groups keyed by their lower bound
+ * (0, 5, ..., 85), so the group 15-19 straddles the bands 15-17 and 18-24: it is split 3/5 and 2/5 (even spread over the years of age).
+ */
+export function bandCounts(rows: { age: unknown; c: number }[]): number[] {
+  const out = AGE_BANDS.map(() => 0);
+  for (const { age, c } of rows) {
+    const lo = Number(age);
+    if (!Number.isFinite(lo)) continue;
+    const hi = lo >= 85 ? 89 : lo + 4;
+    AGE_BANDS.forEach(([a, b], i) => {
+      const ov = Math.min(b, hi) - Math.max(a, lo) + 1;
+      if (ov > 0) out[i]! += (c * ov) / (hi - lo + 1);
+    });
+  }
+  return out.map((v) => Math.round(v));
+}
 
 function candidates(r: R): Candidate[] {
   const c: Candidate[] = [];
@@ -80,7 +100,7 @@ function deepDive(t: Candidate, r: R, code: number, L: string, years: number[]) 
   let ages: { label: string; n: number }[] | null = null;
   if (tableExists("injured")) {
     const rows = q(`SELECT i.age age, COUNT(*) c FROM injured i JOIN accidents a ON i.arow = a.rowid WHERE ${W} AND i.sev IN (1,2) AND i.age IS NOT NULL GROUP BY 1`, code);
-    ages = AGE_BANDS.map(([lo, hi, label]) => ({ label, n: rows.filter((x) => Number(x.age) >= lo && Number(x.age) <= hi).reduce((s, x) => s + Number(x.c), 0) }));
+    { const bc = bandCounts(rows.map((x) => ({ age: x.age, c: Number(x.c) }))); ages = AGE_BANDS.map(([, , label], i) => ({ label, n: bc[i]! })); }
   }
   // proximity to points of interest (150 m)
   const near = poiProximity(`${W}`, code, tot);

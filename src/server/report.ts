@@ -4,7 +4,7 @@ import { db, ident, q, q1, tableExists } from "./db.ts";
 import { buildMap } from "./map.ts";
 import { buildZoneIndex, mainSector, SECTOR_LABEL, type ZoneIndex } from "./zones.ts";
 import { itmToWgs84 } from "./geo.ts";
-import { AGE_BANDS, microAnalysis, recommendations } from "./insights.ts";
+import { AGE_BANDS, bandCounts, microAnalysis, recommendations } from "./insights.ts";
 import { linkPersons, personsSection } from "./persons.ts";
 import { sfSection } from "./superfile.ts";
 import { councilLocalities, councilRates, councilRowids, fillScope, isRegional, roadHotspots, SCOPE_SQL, settlementMatrix } from "./regional.ts";
@@ -630,7 +630,7 @@ export function buildReport(code: number) {
     ];
     // Ralbad's official abridged age groups (AGE_BANDS, 7 groups) from the person-level data (all injured people on urban roads):
     // injured per 10,000 residents of the age group per year. Age-group populations come from the CBS single-age file (pop_bands).
-    const FINE_AGE = AGE_BANDS.map(([lo, hi], i) => ({ key: ["a0_14", "a15_24", "a25_34", "a35_54", "a55_64", "a65_74", "a75p"][i]!, lo, hi, band: i }));
+    const FINE_AGE = AGE_BANDS.map(([lo, hi], i) => ({ key: hi >= 200 ? `a${lo}p` : `a${lo}_${hi}`, lo, hi, band: i }));
     const bandPop = tableExists("pop_bands") ? memo("bandPopByCode", () => {
       const byLoc = new Map<number, number[]>();
       for (const r of q(`SELECT locality, ${AGE_BANDS.map((_, i) => `b${i}`).join(", ")} FROM pop_bands WHERE sa='סה"כ'`)) byLoc.set(Number(r.locality), AGE_BANDS.map((_, i) => Number(r[`b${i}`]) || 0));
@@ -645,13 +645,13 @@ export function buildReport(code: number) {
     }) : null;
     const fine = tableExists("sf_persons") && bandPop ? memo("sfFineAge", () => {
       const m = new Map<number, number[]>();
+      const byLoc = new Map<number, { age: number; c: number }[]>();
       for (const x of q("SELECT loc, age_lo a, COUNT(*) c FROM sf_persons WHERE age_lo IS NOT NULL AND inj_sev IN ('הרוג','פצוע קשה','פצוע קל') GROUP BY loc, age_lo")) {
-        const k = FINE_AGE.findIndex((g) => Number(x.a) >= g.lo && Number(x.a) <= g.hi);
-        if (k < 0) continue;
-        const arr = m.get(Number(x.loc)) ?? FINE_AGE.map(() => 0);
-        arr[k] = (arr[k] ?? 0) + Number(x.c);
-        m.set(Number(x.loc), arr);
+        const l = Number(x.loc);
+        (byLoc.get(l) ?? byLoc.set(l, []).get(l)!).push({ age: Number(x.a), c: Number(x.c) });
       }
+      // person-level ages are 5-year groups: 15-19 is split between 15-17 and 18-24 (see bandCounts)
+      for (const [l, rows] of byLoc) m.set(l, bandCounts(rows));
       return { m, years: Number(q1("SELECT COUNT(DISTINCT year) c FROM sf_persons")?.c ?? 0) };
     }) : null;
     if (fine) FINE_AGE.forEach((g, k) => metrics.push({ key: g.key, f: (_r, a) => {

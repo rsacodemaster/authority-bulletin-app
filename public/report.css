@@ -281,3 +281,18 @@ body.pdf #bulletin .page { margin: 0; box-shadow: none; }
 
 #bulletin .rmed { position: relative; height: 0; border-top: .35mm dashed #293272; margin: .9mm 0; }
 #bulletin .rmed span { position: absolute; inset-inline-end: 0; top: -2.1mm; background: #fff; padding: 0 1.2mm; font-size: 5.8pt; font-weight: 700; color: #293272; }
+
+#bulletin table.t.tight td, #bulletin table.t.tight th { padding-top: .35mm; padding-bottom: .35mm; }
+#bulletin table.t.tight .hint { display: none; }
+#bulletin table.t.tight td:first-child { white-space: nowrap; }
+#bulletin table.t.tight td { padding-top: .2mm; padding-bottom: .2mm; }
+#bulletin table.t.tight.wrapok td:first-child { white-space: normal; }
+#bulletin table.t.tight .qlight svg { height: 3.3mm; width: 10.8mm; }
+#bulletin table.t.tight td { padding-top: .1mm; padding-bottom: .1mm; }
+#bulletin table.t.tight td.num { white-space: nowrap; }
+#bulletin table.t.tight svg { max-height: 4mm; }
+#bulletin table.t.tight td { padding-top: 0; padding-bottom: 0; line-height: 1.05; }
+#bulletin table.t.tight svg { max-height: 3.3mm; }
+#bulletin table.t.tight .qlight svg { height: 2.9mm; width: 9.4mm; }
+#bulletin.ltr table.t.tight td:first-child { white-space: normal; min-width: 22mm; }
+#bulletin.ltr table.t.tight td, #bulletin.ltr table.t.tight th { font-size: 6pt; }

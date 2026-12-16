@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] - 2026-12-16
+
+### Changed
+- Detailed age groups throughout the report (12 groups: 0-4, 5-9, 10-14, 15-17, 18-24, 25-34, 35-44, 45-54, 55-64, 65-74, 75-84, 85+) replace the 7 abridged groups: profile age chart, casualty ages, pedestrians, risk groups and the national-ranking age table (`AGE_BANDS` in `insights.ts`; population `pop_bands` re-imported from the CBS single-age file).
+- Person-level crash files give age in 5-year groups, so casualties aged 15-19 are split between 15-17 and 18-24 (3/5 and 2/5); noted on the ranking page. Group names (descriptive) added there, with "young elderly / elderly / very old" for 65+ as suggested.
+- Ranking page: age table compacted so the notes box fits; pedestrians page 65+ and children (0-14) KPIs recomputed from the new groups.
+
 ## [1.6.2] - 2026-12-16
 
 ### Added

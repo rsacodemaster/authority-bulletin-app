@@ -1,7 +1,7 @@
 // Sections built from the person-level files (injured / involved), once they are loaded:
 //   residents vs non-residents, casualty ages in the unified bands (incl. 75+), young drivers.
 import { db, q, q1, tableExists } from "./db.ts";
-import { AGE_BANDS } from "./insights.ts";
+import { AGE_BANDS, bandCounts } from "./insights.ts";
 
 let sfLinkKey = "";
 /** Person-level file -> accident table. The file's accident number is a fictitious id and its coordinates are shifted by a few
@@ -83,10 +83,8 @@ export function linkPersons(table: "injured" | "involved"): { linked: number; to
 
 const bandsOf = (rows: Record<string, unknown>[]) => {
   const tot = rows.reduce((s, r) => s + Number(r.c), 0);
-  return AGE_BANDS.map(([lo, hi, label]) => {
-    const n = rows.filter((r) => Number(r.age) >= lo && Number(r.age) <= hi).reduce((s, r) => s + Number(r.c), 0);
-    return { label, n, pct: tot ? (n / tot) * 100 : null };
-  });
+  const bc = bandCounts(rows.map((r) => ({ age: r.age, c: Number(r.c) })));
+  return AGE_BANDS.map(([, , label], i) => ({ label, n: bc[i]!, pct: tot ? (bc[i]! / tot) * 100 : null }));
 };
 
 /** `L` is the authority's accident filter (with one `?`), `residentCodes` the settlement codes counted as "residents". */

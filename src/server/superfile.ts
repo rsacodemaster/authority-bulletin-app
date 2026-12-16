@@ -2,7 +2,7 @@
 // Everything is computed from one in-memory pass over the rows of the scope, so the authority and the national
 // baseline use exactly the same code. "KSI" = killed or severely injured persons.
 import { q, tableExists } from "./db.ts";
-import { AGE_BANDS } from "./insights.ts";
+import { AGE_BANDS, bandCounts } from "./insights.ts";
 
 const KSI_LABELS = new Set(["הרוג", "פצוע קשה"]);
 
@@ -67,10 +67,10 @@ function aggregate(rows: P[], years: number[], locs: number[] | null) {
 
   // age and gender (known only)
   const ageKnown = ksi.filter((r) => r.age !== null);
-  out.ages = { labels: AGE_BINS.map((b) => b[2]), counts: AGE_BINS.map((_, k) => ageKnown.filter((r) => bin(AGE_BINS, r.age) === k).length), known: ageKnown.length };
+  out.ages = { labels: AGE_BINS.map((b) => b[2]), counts: bandCounts(ageKnown.map((r) => ({ age: r.age, c: 1 }))), known: ageKnown.length };
   // all injured people (killed, severe and light) by age band: the risk-groups page shows it in ten-year groups
   const injuredAge = rows.filter((r) => r.age !== null && r.sev && (KSI_LABELS.has(r.sev) || r.sev === "פצוע קל"));
-  out.agesAll = { labels: AGE_BINS.map((b) => b[2]), counts: AGE_BINS.map((_, k) => injuredAge.filter((r) => bin(AGE_BINS, r.age) === k).length), known: injuredAge.length };
+  out.agesAll = { labels: AGE_BINS.map((b) => b[2]), counts: bandCounts(injuredAge.map((r) => ({ age: r.age, c: 1 }))), known: injuredAge.length };
   const gk = ksi.filter((r) => r.g === "זכר" || r.g === "נקבה");
   out.gender = { male: gk.filter((r) => r.g === "זכר").length, female: gk.filter((r) => r.g === "נקבה").length };
   const sk = ksi.filter((r) => r.s === "יהודים" || r.s === "ערבים" || r.s === "אחרים" || r.s === "זרים");
@@ -88,7 +88,7 @@ function aggregate(rows: P[], years: number[], locs: number[] | null) {
   const pAge = ped.filter((r) => r.age !== null);
   out.ped = {
     total: ped.length, killed: ped.filter((r) => r.sev === "הרוג").length, byYear: years.map((y) => ped.filter((r) => r.year === y).length),
-    ages: { labels: PED_AGE_BINS.map((b) => b[2]), counts: PED_AGE_BINS.map((_, k) => pAge.filter((r) => bin(PED_AGE_BINS, r.age) === k).length), known: pAge.length },
+    ages: { labels: PED_AGE_BINS.map((b) => b[2]), counts: bandCounts(pAge.map((r) => ({ age: r.age, c: 1 }))), known: pAge.length },
     place: bucketCount(PED_PLACE, ped.map((r) => r.pp)), way: bucketCount(PED_WAY, ped.map((r) => r.pw)),
     female: ped.filter((r) => r.g === "נקבה").length, genderKnown: ped.filter((r) => r.g === "זכר" || r.g === "נקבה").length,
   };
