@@ -7,7 +7,7 @@ export const pct = (v: number | null | undefined, d = 0) => (v === null || v ===
 // Wider palette (feedback: "mostly shades of blue"): authority = blue, comparison = teal, severity = red/orange,
 // categorical series cycle through PALETTE.
 export const COLORS = {
-  primary: "#369fd9", accent: "#105194", nat: "#293272", mark: "#f08a1c", fatal: "#105194", severe: "#369fd9", light: "#cfe6f6",
+  primary: "#369fd9", accent: "#105194", nat: "#293272", mark: "#000000", fatal: "#105194", severe: "#369fd9", light: "#cfe6f6",
   grid: "#c9dcee", ink: "#293272", avg: "#293272", above: "#e0604e",
 };
 export const PALETTE = ["#369fd9", "#105194", "#9acae8", "#293272", "#5fb3e6", "#1d6fb8", "#cfe6f6", "#7f8fb3"];
@@ -82,23 +82,26 @@ export function lineChart(labels: (string | number)[], a: (number | null)[], b: 
 }
 
 type PairRow = { label: string; a: number | null; b: number | null };
-/** Horizontal paired bars: authority vs comparison (percentages). `sort` orders categories high → low by the authority value. */
+/** Horizontal paired bars: authority vs comparison (percentages). `sort` orders categories high → low by the authority value.
+ *  The category label is centred vertically between the two bars of its group and a thin light-grey rule separates the groups. */
 export function pairBars(rows: PairRow[], unit = "%", sort = false, width = 360, rowH = 46): string {
   if (sort) rows = [...rows].sort((p, q) => (q.a ?? -1) - (p.a ?? -1));
   const W = width, rh = rowH, H = rows.length * rh + 6;
   // label column: 150 units, wider when the longest label needs it (about 7.4 units per character) plus a gap before the bars
   const lw = Math.min(W * 0.62, Math.max(150, Math.max(0, ...rows.map((r) => r.label.length)) * 7.4 + 14));
   const max = Math.max(1, ...rows.flatMap((r) => [r.a ?? 0, r.b ?? 0])) * 1.05;
+  const bh = Math.min(13, (rh - 9) / 2), gap = 2; // bar height; the two bars + gap are centred in the row
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">`;
   rows.forEach((r, i) => {
-    const top = i * rh + 2, bw = W - lw - 46;
-    s += `<text x="${W - 2}" y="${top + 17}" text-anchor="end" font-size="13.7" fill="${COLORS.ink}">${esc(r.label)}</text>`;
+    const top = i * rh + 3, bw = W - lw - 46, mid = top + rh / 2 - 0.5, y1 = mid - gap / 2 - bh, y2 = mid + gap / 2;
+    if (i > 0) s += `<line x1="2" x2="${W - 2}" y1="${top - 0.5}" y2="${top - 0.5}" stroke="#dde3ea" stroke-width="0.8"/>`;
+    s += `<text x="${W - 2}" y="${mid + 5}" text-anchor="end" font-size="13.7" fill="${COLORS.ink}">${esc(r.label)}</text>`;
     const draw = (v: number | null, yy: number, c: string) => {
       if (v === null) return "";
       const w = (v / max) * bw;
-      return `<rect x="${W - lw - w}" y="${yy}" width="${w}" height="13" rx="3" fill="${c}"/><text x="${W - lw - w - 4}" y="${yy + 11}" text-anchor="end" font-size="14.3" font-weight="700" fill="${c}">${fmt(v, 0)}${unit}</text>`;
+      return `<rect x="${W - lw - w}" y="${yy}" width="${w}" height="${bh}" rx="3" fill="${c}"/><text x="${W - lw - w - 4}" y="${yy + bh - 2}" text-anchor="end" font-size="14.3" font-weight="700" fill="${c}">${fmt(v, 0)}${unit}</text>`;
     };
-    s += draw(r.a, top + 4, COLORS.primary) + draw(r.b, top + 21, COLORS.nat);
+    s += draw(r.a, y1, COLORS.primary) + draw(r.b, y2, COLORS.nat);
   });
   return s + "</svg>";
 }
@@ -151,20 +154,14 @@ export function quartileLight(q: string | null, dir: "h" | "v" = "h"): string {
   return `<span class="qlight ${dir}" title="רבעון בדירוג הארצי"><svg viewBox="0 0 ${w} ${h}" width="${dir === "v" ? 6.5 : 14}mm" height="${dir === "v" ? 17 : 4.3}mm" role="img"><rect width="${w}" height="${h}" rx="${short / 2}" fill="#293272"/>${dots}</svg></span>`;
 }
 
-export const legendAuth = (name: string, nat = "ארצי") =>
-  `<div class="legend"><span><i style="background:${COLORS.primary}"></i>${esc(name)}</span><span><i style="background:${COLORS.nat}"></i>${esc(nat)}</span></div>`;
+/** Legend for authority vs national. `line` = the national value is drawn as a marker line (black), not as a bar. */
+export const legendAuth = (name: string, nat = "ארצי", line = false) =>
+  `<div class="legend"><span><i style="background:${COLORS.primary}"></i>${esc(name)}</span><span><i ${line ? `class="ln"` : `style="background:${COLORS.nat}"`}></i>${esc(nat)}${line ? " (קו)" : ""}</span></div>`;
 
 // ---------------------------------------------------------------------------------------------------------------
-// Charts of the reference bulletin: stacked columns with a dashed trend, columns with national marker lines
+// Charts of the reference bulletin: stacked columns, columns with national marker lines
 // (value label above the bar, small national label beside the line), and plain trend columns.
 // ---------------------------------------------------------------------------------------------------------------
-const trendLine = (xs: number[], ys: number[]) => {
-  const n = xs.length, mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
-  const den = xs.reduce((a, x) => a + (x - mx) ** 2, 0) || 1;
-  const sl = xs.reduce((a, x, i) => a + (x - mx) * (ys[i]! - my), 0) / den;
-  return (x: number) => my + sl * (x - mx);
-};
-
 /** Columns, value label above each bar, national value as a marker line with its own small label to the right of the bar. */
 export function marksChart(labels: (string | number)[], values: (number | null)[], marks: (number | null)[] | null, o: { width?: number; height?: number; unit?: string; decimals?: number; valueColor?: string } = {}): string {
   const W = o.width ?? 470, H = o.height ?? 170, pl = 6, pr = 6, pt = 24, pb = 24, dec = o.decimals ?? 0;
@@ -190,7 +187,7 @@ export function marksChart(labels: (string | number)[], values: (number | null)[
   return s + top + "</svg>";
 }
 
-/** Stacked columns (severe below, fatal as the dark cap), total above each column, dashed linear trend over the totals. */
+/** Stacked columns (severe below, fatal as the dark cap), total above each column. */
 /** Corner badge: arrow + % change of the last year against the average of the previous years (decrease = green, increase = red). */
 function changeBadge(values: number[], W: number): string {
   const prev = values.slice(0, -1), last = values[values.length - 1];
@@ -204,11 +201,10 @@ function changeBadge(values: number[], W: number): string {
 }
 
 export function stackedYears(labels: (string | number)[], bottom: number[], cap: number[], o: { width?: number; height?: number } = {}): string {
-  const W = o.width ?? 470, H = o.height ?? 170, pl = 8, pr = 8, pt = 24, pb = 24;
+  const W = o.width ?? 470, H = o.height ?? 170, pl = 8, pr = 8, pt = 34, pb = 24; // pt leaves a band at the top for the change badge, clear of the bar labels
   const tot = bottom.map((b, i) => b + cap[i]!);
   const max = Math.max(1, ...tot) * 1.12, bw = (W - pl - pr) / labels.length, wBar = bw * 0.5;
   const y = (v: number) => pt + (H - pt - pb) * (1 - v / max);
-  const tr = trendLine(tot.map((_, i) => i), tot);
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img"><line x1="${pl}" x2="${W - pr}" y1="${y(0)}" y2="${y(0)}" stroke="${COLORS.grid}" stroke-width="1.4"/>`;
   let top = "";
   labels.forEach((l, i) => {
@@ -218,17 +214,14 @@ export function stackedYears(labels: (string | number)[], bottom: number[], cap:
     top += `<text x="${x0 + wBar / 2}" y="${y(tot[i]!) - 5}" text-anchor="middle" font-size="13.5" font-weight="700" fill="${COLORS.ink}" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${tot[i]}</text>`;
     s += `<text x="${x0 + wBar / 2}" y="${H - 6}" text-anchor="middle" font-size="12.5" font-weight="500" fill="#4a5578">${esc(l)}</text>`;
   });
-  const x1 = pl + bw / 2, x2 = W - pr - bw / 2;
-  s += `<line x1="${x1}" x2="${x2}" y1="${y(tr(0))}" y2="${y(tr(labels.length - 1))}" stroke="#5b6b84" stroke-width="1.6" stroke-dasharray="5 4"/>`;
   return s + top + changeBadge(tot, W) + "</svg>";
 }
 
-/** Plain columns with the value above and a dashed linear trend. */
+/** Plain columns with the value above. */
 export function trendColumns(labels: (string | number)[], values: number[], o: { width?: number; height?: number } = {}): string {
-  const W = o.width ?? 470, H = o.height ?? 150, pl = 8, pr = 8, pt = 24, pb = 24;
+  const W = o.width ?? 470, H = o.height ?? 150, pl = 8, pr = 8, pt = 34, pb = 24; // pt leaves a band at the top for the change badge, clear of the bar labels
   const max = Math.max(1, ...values) * 1.15, bw = (W - pl - pr) / labels.length, wBar = bw * 0.42;
   const y = (v: number) => pt + (H - pt - pb) * (1 - v / max);
-  const tr = trendLine(values.map((_, i) => i), values);
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img"><line x1="${pl}" x2="${W - pr}" y1="${y(0)}" y2="${y(0)}" stroke="${COLORS.grid}" stroke-width="1.4"/>`;
   let top = "";
   labels.forEach((l, i) => {
@@ -237,6 +230,5 @@ export function trendColumns(labels: (string | number)[], values: number[], o: {
     top += `<text x="${x0 + wBar / 2}" y="${y(values[i]!) - 5}" text-anchor="middle" font-size="13.5" font-weight="700" fill="${COLORS.ink}" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${values[i]}</text>`;
     s += `<text x="${x0 + wBar / 2}" y="${H - 6}" text-anchor="middle" font-size="12.5" font-weight="500" fill="#4a5578">${esc(l)}</text>`;
   });
-  s += `<line x1="${pl + bw / 2}" x2="${W - pr - bw / 2}" y1="${y(tr(0))}" y2="${y(tr(labels.length - 1))}" stroke="#5b6b84" stroke-width="1.6" stroke-dasharray="5 4"/>`;
   return s + top + changeBadge(values, W) + "</svg>";
 }

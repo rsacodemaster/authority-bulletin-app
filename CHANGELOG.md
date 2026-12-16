@@ -3,6 +3,27 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.8.0] - 2026-12-16
+
+QA review notes and the 16 December 2026 design meeting with the regional safety managers (issues #26-#132).
+
+### Fixed
+- Risk-groups page (#101, #102, #105, #106, #113, #115): totals, 65+, 0-19, pedestrians, e-bikes and age shares now come from the person-level file, killed and severely injured only, urban roads, 2021 - 2025 (Yavne: 51 casualties, 14 aged 65+, 48 with known age; date range ends 12/2025). The national ranking counts all 257 authorities (it counted 232), and regional councils no longer get value 0 and rank 1 in the age rankings (they now sum their settlements).
+- National rate per 10,000 residents (#42, partly): the denominator is now that year's population sum from `authority_master` instead of a fixed 2024 figure (2025: 1.640). The numerator difference between the accidents table, the injured table and the person-level file is still open.
+- Legends now match what is drawn in the age, weekday and hour charts (#56, #110, #111).
+- Percentage badge no longer overlaps the 2025 label (#33, #44); intersection-type bars use the same colour per type for the authority and the country and each row sums to exactly 100 (#73, #112).
+
+### Changed
+- National-average marker lines are black instead of orange, in charts and legends (#81).
+- Trend lines removed from the yearly charts; the percentage-change badge stays (#32, #43).
+- Grouped bar charts: category label centred between the two bars and a light-grey separator between categories (#51, #58).
+- Wording: no "urban roads" in locality page subtitles (#29, #38); "ההקטלניות" typo (#31); "גבוה מממוצע" with the size of the gap (#36, #46); intersection statement and severe-casualty-rate wording (#37, #47); "קבוצת גיל", "משתמש דרך", severe casualties spelled out, "(מגזר)" removed, two-wheeler list spelled out, residents card scope (#48, #49, #53-#55, #57, #59, #62-#64); "קטלניות וקשות" on the road page (#74); lighting statement (#76); neutral pedestrian titles (#78, #97, #98); "מאפייני התאונה" (#107). Definition of "נפגעים חמור" and "תאונות חמורות" added to the back page. Translations (en, ru, ar) extended to 1,057 fragments, 0 missing.
+
+### Known / open
+- `src/client/pptx.ts` still has some of the old titles.
+- Lane data (#114): parsing is correct; lanes are recorded for only 15.5% of Yavne's network and the share is mostly junction approaches. A coverage note is still to be added.
+- Speed "up to 30" (#23, #75): the accident table has no value below 50; the street-network chart already has the category.
+
 ## [1.7.1] - 2026-12-16
 
 ### Added

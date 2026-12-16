@@ -48,15 +48,23 @@ export function stackRows(rows: { label: string; segs: Seg[]; muted?: boolean }[
   const body = rows.map((r) => {
     const pal = r.muted ? mutedPalette : palette;
     const total = r.segs.reduce((t, s) => t + (s.v ?? 0), 0) || 1;
+    const shown = roundTo100(r.segs.map((s) => ((s.v ?? 0) / total) * 100)); // whole numbers that add up to exactly 100
     return `<div class="srow"><div class="slab">${esc(r.label)}</div><div class="sbar">${r.segs.map((s, i) => {
       const w = ((s.v ?? 0) / total) * 100;
       const light = i === 0 ? false : false;
       void light;
-      return w > 0 ? `<span style="flex:${w.toFixed(2)} 1 0;background:${pal[i]};color:${darkText(pal[i]!) ? "#293272" : "#fff"}">${w >= 7 ? `${Math.round(s.v ?? 0)}%` : ""}</span>` : "";
+      return w > 0 ? `<span style="flex:${w.toFixed(2)} 1 0;background:${pal[i]};color:${darkText(pal[i]!) ? "#293272" : "#fff"}">${w >= 4 ? `${shown[i]}%` : ""}</span>` : "";
     }).join("")}</div></div>`;
   }).join("");
   const leg = legend.length ? `<div class="slegend">${legend.map((l, i) => `<span><i style="background:${palette[i]}"></i>⁦${esc(l)}⁩</span>`).join("")}</div>` : "";
   return `<div class="stack">${body}${leg}</div>`;
+}
+/** Largest-remainder rounding: whole numbers that keep the ratios and sum to exactly 100 (all zeros stay zeros). */
+export function roundTo100(vals: number[]): number[] {
+  const fl = vals.map((v) => Math.floor(v + 1e-9));
+  let left = (vals.some((v) => v > 0) ? 100 : 0) - fl.reduce((a, b) => a + b, 0);
+  vals.map((v, i) => ({ i, f: v - fl[i]! })).sort((p, q) => q.f - p.f).forEach(({ i }) => { if (left > 0 && vals[i]! > 0) { fl[i]!++; left--; } });
+  return fl;
 }
 const darkText = (hex: string) => { const n = parseInt(hex.slice(1), 16); const l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)); return l > 150; };
 

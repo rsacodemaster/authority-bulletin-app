@@ -58,6 +58,7 @@ button.secondary { background: #fff; color: var(--primary); border: 1px solid va
 .missing { border: 2px dashed #e0a800; background: #fff9e6; padding: 16px; border-radius: 10px; color: #7a5b00; }
 .warnbar { background: #fff4d6; border: 1px solid #f0d37a; border-radius: 8px; padding: 8px 14px; margin-bottom: 14px; font-size: .88rem; }
 .legend { display: flex; gap: 14px; font-size: .8rem; color: var(--muted); margin: 4px 0; }
+.legend i.ln { width: 18px; height: 3px; border-radius: 0; background: #000; vertical-align: 3px; }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-left: 5px; vertical-align: -1px; }
 
 table.t { width: 100%; border-collapse: collapse; font-size: .88rem; }
