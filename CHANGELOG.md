@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.7.1] - 2026-12-16
+
+### Added
+- `CONTRIBUTING.md`: working agreement (every matter is a GitHub issue, the changelog is updated with every change). GitHub issues #1-#13 document the closed releases 1.0.0-1.7.0 and #14-#25 the open items.
+
 ## [1.7.0] - 2026-12-16
 
 ### Changed
