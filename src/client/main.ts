@@ -90,7 +90,7 @@ async function choose(a: Authority) {
     await Promise.all([...bulletin.querySelectorAll("img")].map((im) => (im.complete ? null : new Promise((ok) => { im.onload = im.onerror = ok; }))));
     (window as unknown as { __bulletinReady: boolean }).__bulletinReady = true;
   }
-  statusEl.textContent = `${a.name} · ${a.status}${a.district ? " · מחוז " + a.district : ""}`;
+  statusEl.textContent = `${a.name} · ${a.status}${a.district ? " · מחוז " + a.district : ""}${report.meta.arabicBulletin ? " · לרשות זו מיועד עלון גם בערבית" : ""}`;
   pdfBtn.hidden = false;
   pptBtn.hidden = false;
   document.title = `עלון מגמות · ${a.name}`;

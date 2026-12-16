@@ -104,13 +104,13 @@ const BANDS: [number, number, string][] = [
   [5000, 9999, "5,000–9,999"], [2000, 4999, "2,000–4,999"], [0, 1999, "עד 2,000"],
 ];
 /** Central authority file (RASHUYOT_PR): yearly population, population for per-10,000 rates and the comparison group. */
-interface MasterRow { pops: (number | null)[]; pop10k: number; groupCode: number; groupName: string }
+interface MasterRow { pops: (number | null)[]; pop10k: number; groupCode: number; groupName: string; arabic: boolean }
 function masterMap(): Map<number, MasterRow> {
   return memo("authority_master", () => {
     const m = new Map<number, MasterRow>();
     if (!tableExists("authority_master")) return m;
     for (const r of q("SELECT * FROM authority_master"))
-      m.set(Number(r.authority_code), { pops: [2021, 2022, 2023, 2024, 2025].map((y) => n(r[`pop_${y}`])), pop10k: Number(r.pop_10k), groupCode: Number(r.group_code), groupName: String(r.group_name) });
+      m.set(Number(r.authority_code), { pops: [2021, 2022, 2023, 2024, 2025].map((y) => n(r[`pop_${y}`])), pop10k: Number(r.pop_10k), groupCode: Number(r.group_code), groupName: String(r.group_name), arabic: Number(r.translate_ar) === 1 });
     return m;
   });
 }
@@ -734,6 +734,7 @@ export function buildReport(code: number) {
     sf: sfSection(regional ? councilLocalities(code).map((l) => l.code) : [code]),
     meta: {
       code, name: au.name, status: au.status, district: au.district, generatedAt: new Date().toISOString(),
+      arabicBulletin: masterMap().get(code)?.arabic ?? false,
       years, population: au.pop, populationPerYearLoaded: tableExists("population_by_year"),
       sources: q("SELECT source_id id, filename, uploaded_at, row_count rows, detail FROM data_sources"),
       missing, warnings,

@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.6.2] - 2026-12-16
+
+### Added
+- Authority file RASHUYOT_PR: new column "translate_ar" (1 = the authority gets a bulletin translated to Arabic; 101 of 257, agreed with the Arabic translator). Stored in `authority_master.translate_ar`, exposed as `meta.arabicBulletin` and shown in the status line of the picker. All other fields and the methodology sheets are unchanged from the previous version.
+
+### Changed
+- Arabic names of Tel Aviv-Yafo and Segev Shalom (Shaqib al-Salam) corrected.
+
 ## [1.6.1] - 2026-12-15
 
 ### Added
