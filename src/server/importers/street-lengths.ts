@@ -1,4 +1,4 @@
-// Street-length file (streets_final_for_city_sum.xlsx, sheet "Streets", prepared by the Ralbad GIS team on the Mapa street layer):
+// Street-length file (streets_by_code_for_city_sum.xlsx, sheet "Streets", prepared by the Ralbad GIS team on the Mapa street layer):
 // one row per street with its estimated length in metres (a divided road is counted once).
 //   street_lengths  (city, street) -> length_m. Rows with the same (city, street) key but different names are summed.
 // Used for street lengths and the "accidents per 1,000 m" hotspots; speed/lanes/road kind still come from the GIS layer.
@@ -20,7 +20,7 @@ export async function importStreetLengths(file: string, filename: string): Promi
   const col = (name: string) => idx.get(name) ?? -1;
   const c = { city: col("city_code"), street: col("street_code"), name: col("street_name"), len: col("estimated_length_m") };
   if (c.city < 0 || c.street < 0 || c.len < 0)
-    throw new Error("לא זוהו העמודות city_code, street_code ו־estimated_length_m. נדרש קובץ אורכי הרחובות (streets_final_for_city_sum.xlsx).");
+    throw new Error("לא זוהו העמודות city_code, street_code ו־estimated_length_m. נדרש קובץ אורכי הרחובות (streets_by_code_for_city_sum.xlsx).");
 
   const acc = new Map<string, { city: number; street: number; name: string; len: number; n: number }>();
   let rows = 0, skipped = 0;

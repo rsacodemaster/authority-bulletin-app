@@ -1406,5 +1406,12 @@
  "תאונות לפחות. אורך הרחוב: חישוב הרלב״ד על בסיס שכבת הרחובות של חברת מפה": "crashes at least. Street length: calculated by the National Road Safety Authority based on Mapa's street layer",
  "מאפייני הדרך (מהירות, נתיבים, ראשי/משני) לפי השכבה.": "Road attributes (speed, lanes, main/secondary) are taken from the layer.",
  "חישוב הרלב״ד על בסיס שכבת הרחובות של חברת מפה.": "calculated by the National Road Safety Authority based on Mapa's street layer.",
- "לרחובות שאינם בקובץ: לפי שכבת ה־": "for streets not in the file: from the "
+ "לרחובות שאינם בקובץ: לפי שכבת ה־": "for streets not in the file: from the ",
+ "עירייה": "Municipality",
+ "רוב התאונות הקטלניות": "Most of the fatal",
+ "רוב התאונות הקשות": "Most of the serious",
+ "ברלב״ד על בסיס שכבת הרחובות של חברת מפה; רחוב דו־מסלולי נספר פעם אחת.": " team at the National Road Safety Authority, based on Mapa's street layer; a divided (dual-carriageway) street is counted once.",
+ "ברלב״ד על בסיס שכבת הרחובות של חברת מפה; רחוב דו־מסלולי נספר פעם אחת": " team at the National Road Safety Authority, based on Mapa's street layer; a divided (dual-carriageway) street is counted once",
+ "תאונות לפחות. אורך הרחוב: חישוב צוות ה־": "crashes at least. Street length: calculated by the ",
+ "חישוב צוות ה־": "calculated by the "
 }

@@ -209,13 +209,15 @@ function changeBadge(values: number[], W: number, labels: (string | number)[] = 
   if (n >= 3) {
     const expl = `שינוי: ${labels[n - 1]} לעומת ממוצע \u2066${labels[0]}\u00a0-\u00a0${labels[n - 2]}\u2069`;
     let x = W - 94;
-    s += `<text x="${x}" y="16" text-anchor="end" font-size="10.5" fill="#4a5578">${rtlText(expl)}</text>`;
-    x -= expl.length * 5.1 + 16; // estimated width of the explanation
+    // Initial x positions are estimates from the Hebrew text; layoutBadges() (widgets.ts) re-measures them after translation.
+    s += `<g class="bx" data-x="${x}"><text x="${x}" y="16" text-anchor="end" font-size="10.5" fill="#4a5578">${rtlText(expl)}</text>`;
+    x -= expl.length * 5.1 + 16;
     for (const it of nums) {
       const t = `${it.value} ${it.name}`;
       s += `<text x="${x}" y="17" text-anchor="end" font-size="13" font-weight="700" fill="${it.color}">${rtlText(esc(t))}</text>`;
       x -= t.length * 6.6 + 12;
     }
+    s += `</g>`;
   }
   return s;
 }

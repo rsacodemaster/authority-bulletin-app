@@ -1,10 +1,10 @@
 import { mapLegend, mapSvg, renderBulletin } from "./bulletin.ts";
-import { fitPages } from "./widgets.ts";
+import { fitPages, layoutBadges } from "./widgets.ts";
 import { renderQa } from "./qa.ts";
 import { exportPptx } from "./pptx.ts";
 import { renderSettings } from "./settings.ts";
 import { esc } from "./charts.ts";
-import { LANGS, currentLang, langDir, localize, setLang, type Lang } from "./i18n.ts";
+import { LANGS, OWN, currentLang, langDir, localize, setLang, type Lang } from "./i18n.ts";
 import { exportFileName } from "../shared/filename.ts";
 
 interface Authority { code: number; name: string; status: string; district: string }
@@ -67,7 +67,10 @@ function highlight(i: number) {
 /** Render the current report in the selected document language. */
 async function paint() {
   const lang = currentLang();
-  let html = await localize(renderBulletin(report), lang);
+  // Outside Hebrew the report's own authority name is wrapped in an invisible marker so that it is translated as a name even where it is
+  // also an ordinary word (רחובות, אזור, שדרות...); the marker is removed by localize().
+  const shown = lang === "he" ? report : { ...report, meta: { ...report.meta, name: `${OWN}${report.meta.name}${OWN}` } };
+  let html = await localize(renderBulletin(shown), lang);
   // chart text uses RTL isolates (U+2067) around Hebrew labels; in left-to-right languages they become LTR isolates
   if (langDir(lang) === "ltr") html = html.replace(/\u2067/g, "\u2066");
   bulletin.innerHTML = html;
@@ -75,6 +78,7 @@ async function paint() {
   bulletin.classList.toggle("ltr", langDir(lang) === "ltr");
   bulletin.classList.toggle("lang-ar", lang === "ar");
   try { await document.fonts.ready; } catch { /* ignore */ }
+  layoutBadges(bulletin);
   fitPages(bulletin); // footnotes must stay inside the page (#35)
 }
 const langSel = $<HTMLSelectElement>("lang");

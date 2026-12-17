@@ -81,7 +81,7 @@ export const SOURCES: SourceDef[] = [
   },
   {
     id: "street_lengths",
-    label: "אורכי רחובות (streets_final_for_city_sum)",
+    label: "אורכי רחובות (streets_by_code_for_city_sum)",
     owner: "הרלב״ד, על בסיס שכבת הרחובות של חברת מפה",
     description: "קובץ Excel (גיליון Streets) עם אורך משוער במטרים לכל רחוב בכל יישוב: city_code, street_code, street_name, estimated_length_m. שורות עם אותו מפתח (יישוב, רחוב) מסוכמות. בלעדיו האורכים נלקחים משכבת ה־GIS.",
     accept: ".xlsx",

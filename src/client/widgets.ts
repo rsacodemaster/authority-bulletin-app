@@ -120,6 +120,25 @@ export function genderInfographic(rows: { label: string; male: number | null; co
 
 /** Fit-to-page: a page whose content is taller than the page (so the footnote would fall outside it) is compacted in small
  *  steps (CSS zoom of everything under the header, down to 80%) until it fits (#35). Call after the pages are in the DOM and fonts are loaded. */
+/** Re-lays out the explanation and the two absolute numbers next to each change badge using the measured text widths,
+ *  so they never overlap after translation (en/ru/ar text is longer or shorter than the Hebrew estimate). Call after localisation and fonts. */
+export function layoutBadges(root: HTMLElement): void {
+  root.querySelectorAll<SVGGElement>("g.bx").forEach((g) => {
+    const x0 = Number(g.dataset.x), texts = [...g.querySelectorAll<SVGTextElement>("text")];
+    const base = texts.map((t) => Number(t.getAttribute("font-size")));
+    // shrink the font in steps until the row fits to the left edge of the chart
+    for (const f of [1, 0.92, 0.85, 0.78, 0.7, 0.62]) {
+      let x = x0;
+      texts.forEach((t, i) => {
+        t.setAttribute("font-size", String(+(base[i]! * f).toFixed(2)));
+        t.setAttribute("x", String(x));
+        x -= t.getComputedTextLength() + (i === 0 ? 14 : 10);
+      });
+      if (x + (texts.length > 1 ? 10 : 14) >= 6) break;
+    }
+  });
+}
+
 export function fitPages(root: HTMLElement): void {
   root.querySelectorAll<HTMLElement>("section.page").forEach((p) => {
     if (p.classList.contains("cover")) return;
