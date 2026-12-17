@@ -4,6 +4,7 @@ import { exportPptx } from "./pptx.ts";
 import { renderSettings } from "./settings.ts";
 import { esc } from "./charts.ts";
 import { LANGS, currentLang, langDir, localize, setLang, type Lang } from "./i18n.ts";
+import { exportFileName } from "../shared/filename.ts";
 
 interface Authority { code: number; name: string; status: string; district: string }
 
@@ -122,7 +123,7 @@ pdfBtn.addEventListener("click", async () => {
     const m = /filename\*=UTF-8''([^;]+)/.exec(cd);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = m ? decodeURIComponent(m[1]!) : `עלון_מגמות_${current.name}.pdf`;
+    a.download = m ? decodeURIComponent(m[1]!) : exportFileName(current.name, currentLang(), "pdf");
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
   } catch (e) { alert(`הורדת ה־PDF נכשלה: ${e instanceof Error ? e.message : e}`); }

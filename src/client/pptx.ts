@@ -6,6 +6,7 @@ import PptxGenJS from "pptxgenjs";
 import { mapSvg } from "./bulletin.ts";
 import { ICON, type IconName } from "./widgets.ts";
 import { currentLang, ensureLang, langDir, localizeSync, type Lang } from "./i18n.ts";
+import { exportFileName } from "../shared/filename.ts";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type R = any;
@@ -378,5 +379,5 @@ export async function exportPptx(r: R): Promise<void> {
   fit(end, ralbad, 4.1, 5.7, 2.7, 1.1, "right");
   fit(end, mot, 7.0, 5.7, 2.2, 1.1, "left");
 
-  await p.writeFile({ fileName: `עלון_מגמות_${r.meta.name}_${y0}-${y1}.pptx` });
+  await p.writeFile({ fileName: exportFileName(r.meta.name, LANG, "pptx") });
 }

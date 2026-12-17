@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.9.0] - 2026-12-17
+
+### Added
+- Translation package for a professional translator (#135): `translation/he-ar.xlf` (XLIFF 1.2) and `translation/he-ar.csv` (Excel, UTF-8) with 1,026 Hebrew fragments, the current Arabic draft, the page section and a context sentence; `translation/glossary-he-ar.csv` (30 key terms); `translation/README.md` (Hebrew and Arabic instructions). `npm run i18n:export -- <ar|en|ru>` creates the files and `npm run i18n:import -- <lang> <file.csv|file.xlf> [--dry]` merges a translated file back into `public/i18n/<lang>.json` (keeps joining spaces, warns on leftover Hebrew letters).
+
+### Changed
+- Export file names carry the language: `עלון מגמות יבנה - עברית.pdf` (also `- אנגלית`, `- ערבית`, `- רוסית`), for both PDF and PPTX; the year is no longer in the name (#134). Shared helper in `src/shared/filename.ts`.
+
 ## [1.8.0] - 2026-12-16
 
 QA review notes and the 16 December 2026 design meeting with the regional safety managers (issues #26-#132).

@@ -16,7 +16,9 @@
     "data:install": "tsx src/tools/data-pack.ts install",
     "data:unpack": "tsx src/tools/data-pack.ts unpack",
     "data:pack": "tsx src/tools/data-pack.ts pack",
-    "i18n:extract": "tsx src/tools/i18n-extract.ts"
+    "i18n:extract": "tsx src/tools/i18n-extract.ts",
+    "i18n:export": "tsx src/tools/i18n-export.ts",
+    "i18n:import": "tsx src/tools/i18n-import.ts"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",

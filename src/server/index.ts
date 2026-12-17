@@ -7,6 +7,7 @@ import { SOURCES, byId } from "./sources.ts";
 import { buildReport, listAuthorities, resetReportCaches } from "./report.ts";
 import { qaCsv, runQa, saveQa } from "./qa.ts";
 import { bulletinPdf } from "./pdf.ts";
+import { exportFileName } from "../shared/filename.ts";
 
 const app = express();
 const PORT = Number(process.env.PORT ?? 3000);
@@ -46,7 +47,7 @@ app.get("/api/report/:code/pdf", async (req, res) => {
   try {
     const lang = ["he", "en", "ar", "ru"].includes(String(req.query.lang)) ? String(req.query.lang) : "he";
     const pdf = await bulletinPdf(PORT, code, lang);
-    const name = `עלון_מגמות_${a.name.replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, "_")}_${new Date().getFullYear()}${lang === "he" ? "" : "_" + lang}.pdf`;
+    const name = exportFileName(a.name, lang, "pdf");
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `attachment; filename="bulletin_${code}.pdf"; filename*=UTF-8''${encodeURIComponent(name)}`);
     res.send(pdf);
