@@ -1,19 +1,21 @@
 // Renders the bulletin (structure based on the Holon 2026 report, revised after the 11/2026 feedback round)
 // from /api/report/:code.
 import { COLORS, PALETTE, columnChart, esc, fmt, gauge, groupedColumns, hbars, legendAuth, lineChart, marksChart, pairBars, pct, quartileLight, stackedYears, trendColumns } from "./charts.ts";
-import { donut, hero, insights, keyvals, splitCols, stackRows, type IconName } from "./widgets.ts";
+import { donut, genderInfographic, hero, insights, keyvals, splitCols, stackRows, type IconName } from "./widgets.ts";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type R = any;
 
 const SOURCE_LABEL: Record<string, string> = {
-  authorities: "קובץ הרשויות המקומיות (למ״ס)", accidents: "טבלת אחוד התאונות", hatzav: "נפגעים לפי רשות (accid_muni)",
+  authorities: "קובץ הרשויות המקומיות (למ״ס)", accidents: "מאגר התאונות והנפגעים של הרלב״ד", hatzav: "נפגעים לפי רשות (accid_muni)",
   streets: "רשימת הרחובות", population: "אוכלוסייה לפי שנה", gis: "רשת הרחובות (GIS)",
   taz_zones: "אזורי תנועה – גבולות", taz_data: "אזורי תנועה – אוכלוסייה", roundabouts: "מעגלי תנועה", signals: "צמתים מרומזרים",
   injured: "קובץ נפגעים", involved: "קובץ מעורבים", superfile: "נתוני הרלב״ד – מעורבים בתאונות", localities: "קובץ היישובים", ages: "אוכלוסייה לפי גיל בודד",
   poi_schools: "מוסדות חינוך", poi_bus: "תחנות אוטובוס", poi_elderly: "מרכזים לגיל השלישי", poi_leisure: "מרכזי בילוי ומסחר",
 };
 
+/** Shared source credit (#66): Ralbad data incl. the quality work of its analytics team, partners and the regional safety managers' investigations. */
+const SRC_CREDIT = "מקור הנתונים: נתוני הרלב״ד (הרשות הלאומית לבטיחות בדרכים), לרבות עבודת שיפור איכות הנתונים של צוות האנליטיקה ברלב״ד; נתוני שותפים – משטרת ישראל, הלמ״ס, מכון גרטנר ומשרד התחבורה; ותחקירי מנהלי בטיחות אזוריים (מב״אים)";
 const missingBox = (ids: string[]) =>
   `<div class="missing"><b>אין נתונים להצגה.</b><br/>חסר מקור נתונים: ${ids.map((i) => esc(SOURCE_LABEL[i] ?? i)).join(", ")}. אפשר להעלות אותו בלשונית <b>הגדרות</b>.</div>`;
 
@@ -28,7 +30,12 @@ const vsAvg = (v: number | null, ref: number | null, unit: string, tail: string)
   return `${d}${p} (${Math.round(abs * 10) / 10} ${unit}) מממוצע ${tail}`;
 };
 /** Subtitle of the accident pages: the scope label is dropped for a locality, it is stated only for a regional council (#29, #38). */
-const scopeSub = (r: R) => (r.regional ? `${r.meta.name} · ${r.scopeLabel}` : r.meta.name);
+const star = (r: R) => (r.meta?.highCommuting ? "*" : "");
+const scopeSub = (r: R) => (r.regional ? `${r.meta.name} · ${r.scopeLabel}` : r.meta.name) + star(r);
+/** Footnote of a high-commuting authority (#126); the flag is set by the server. */
+const commNote = (r: R) => (r.meta?.highCommuting ? ` * רשות עם יוממות גבוהה: חלק ניכר מהנפגעים אינם תושבי הרשות${typeof r.meta.outsideCasualtiesPct === "number" ? ` (${Math.round(r.meta.outsideCasualtiesPct)}%)` : ""}.` : "");
+/** The same footnote as a stand-alone note, for pages without a source note. */
+const commBox = (r: R) => (r.meta?.highCommuting ? `<div class="note">${commNote(r).trim()}</div>` : "");
 const natAll = (r: R) => (r.regional ? "כלל הדרכים בישראל" : "כלל הדרכים העירוניות בישראל");
 
 let pageNo = 1;
@@ -63,6 +70,8 @@ function notesBox(r: R): string {
 
 /** Page footnote: only page-specific remarks. The general source credit appears once, on the closing page (team review 13.12.2026). */
 const srcNote = (_r: R, extra = "") => (extra.trim() ? `<div class="note">${extra.trim()}</div>` : "");
+/** General caution next to the percentage-change badges (#117). */
+const SMALL_NUMBERS = "אחוז שינוי גבוה ממספרים קטנים עלול להטעות: ברשות עם מעט תאונות, מקרה אחד משנה את האחוז משמעותית.";
 const kpi = (v: string, l: string, cls = "") => `<div class="kpi${cls === "red" ? " dark" : ""}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
 const natLabel = (r: R) => (r.regional ? "כלל הדרכים בישראל" : "דרכים עירוניות בישראל");
 /** Keeps an age range such as "0–14" in left-to-right order inside Hebrew text. */
@@ -103,7 +112,7 @@ function pProfile(r: R): string {
   <div class="kpis">${kpi(fmt(p.population), "תושבים")}${kpi(fmt(p.areaKm2, 1), 'שטח (קמ"ר)')}${kpi(fmt(p.density), 'נפשות לקמ"ר')}${kpi(fmt(p.vehicles), "כלי רכב מנועיים")}${kpi(fmt(p.vehiclesPer1000), "כלי רכב ל־1,000 תושבים")}</div>
   <div class="card"><h3>התפלגות גילאים (% מהאוכלוסייה)</h3>
     ${columnChart(p.ages.map((x: R) => x.label), p.ages.map((x: R) => x.authority), p.ages.map((x: R) => x.national), { unit: "%", height: 200, width: 470 })}
-    <div class="legend"><span><i style="background:${COLORS.primary}"></i>${esc(a)} (בר)</span><span><i class="ln"></i>ארצי (קו)</span></div></div>
+    <div class="legend"><span><i style="background:${COLORS.primary}"></i>${esc(a)} (עמודה)</span><span><i class="ln"></i>ארצי (קו)</span></div></div>
   <div class="card"><h3>מאפיינים</h3><table class="t"><tbody>
     <tr><td>מעמד מוניציפלי</td><td>${esc(r.meta.status)}</td></tr>
     <tr><td>מגזר</td><td>${rel.jewsOthers !== null ? (rel.jewsOthers >= 50 ? `יהודי: ${pct(rel.jewsOthers, 1)} יהודים ואחרים` : `ערבי: ${pct(100 - rel.jewsOthers, 1)} ערבים`) : "—"}</td></tr>
@@ -114,8 +123,8 @@ function pProfile(r: R): string {
     ${r.zones && !r.zones.missing && r.zones.count ? `<tr><td>אזורי תנועה (מודל ארצי)</td><td>${r.zones.count}</td></tr>` : ""}
     ${p.settlements ? `<tr><td>יישובים במועצה</td><td>${p.settlements}</td></tr>` : ""}</tbody></table>
     </div>
-  <div class="note">מקור: קובץ הרשויות המקומיות, הלמ״ס; התפלגות הגילאים: ${esc(p.agesSource)}. מפת הרשות מוצגת אחרי פרקי התאונות והנפגעים.</div>`;
-  return page("פרופיל הרשות", `${a} · תחילת ${new Date(r.meta.generatedAt).getFullYear()}`, body, r);
+  <div class="note">מקור: קובץ הרשויות המקומיות, הלמ״ס; התפלגות הגילאים: ${esc(p.agesSource)}. מפת הרשות מוצגת אחרי פרקי התאונות והנפגעים.</div>${commBox(r)}`;
+  return page("פרופיל הרשות", `${a}${star(r)} · תחילת ${new Date(r.meta.generatedAt).getFullYear()}`, body, r);
 }
 
 function pAccidents(r: R): string {
@@ -128,7 +137,7 @@ function pAccidents(r: R): string {
       { label: "לא מרומזר", a: jt.authority.pct.other, b: jt.national.pct.other }], "%", true, 560, 38)}${legendAuth(r.meta.name, natLabel(r))}
     </div>` : "";
   const body = `
-  <div class="kpis">${kpi(fmt(a.totals.fatal), `תאונות קטלניות (${a.years.length} שנים)`, "red")}${kpi(fmt(a.totals.severe), "תאונות קשות", "orange")}${kpi(fmt(a.totals.light), "תאונות קלות*")}
+  <div class="kpis">${kpi(fmt(a.totals.fatal), `תאונות קטלניות (${a.years.length} שנים)`, "red")}${kpi(fmt(a.totals.severe), "תאונות קשות", "orange")}${kpi(fmt(a.totals.fatal + a.totals.severe), "קטלניות וקשות בסך הכול")}
   ${kpi(fmt(last.fatal), `קטלניות ב־${last.year}`)}${kpi(fmt(last.severe), `קשות ב־${last.year}`)}</div>
   <div class="card"><h3>תאונות קטלניות ותאונות קשות לפי שנה</h3>${groupedColumns(a.years, [
     { name: "קטלניות", color: COLORS.fatal, values: a.byYear.map((x: R) => x.fatal) }, { name: "קשות", color: COLORS.severe, values: a.byYear.map((x: R) => x.severe) }], { width: 470, height: jt ? 170 : 320 })}
@@ -139,7 +148,7 @@ function pAccidents(r: R): string {
    <div class="card"><h3>תאונות קשות (${yrs(r)})</h3><div>${j.severe.notAt + j.severe.at} תאונות. <b>${j.severe.notAt}</b> לא בצומת, <b>${j.severe.at}</b> בצומת.</div></div></div>
   ${jtCard}
   <div class="insight">${pct(j.sharePct)} מהתאונות הקטלניות והקשות התרחשו בצמתים (${pct(j.nationalSharePct)} בדרכים העירוניות בישראל). כ־${pct(a.darkPct)} התרחשו בשעות החשיכה.</div>
-  ${srcNote(r, `* תאונות קלות מסוג ת״ד בלבד; מספרן מושפע משינויים בנוהלי הרישום במשטרה. דרכים עירוניות בלבד.${jt ? " מעגל תנועה – תאונה בצומת עד 35 מ׳ ממעגל תנועה בשכבת משרד התחבורה; מרומזר – לפי תיק התאונה או שכבת הצמתים המרומזרים." : ""}`)}`;
+  ${srcNote(r, `דרכים עירוניות בלבד.${jt ? " מעגל תנועה – תאונה בצומת עד 35 מ׳ ממעגל תנועה בשכבת משרד התחבורה; מרומזר – לפי תיק התאונה או שכבת הצמתים המרומזרים." : ""}${commNote(r)}`)}`;
   return page("תאונות דרכים", scopeSub(r), body, r);
 }
 
@@ -156,7 +165,7 @@ function pCasualties(r: R): string {
     <div class="legend"><span><i style="background:${COLORS.fatal}"></i>הרוגים</span><span><i style="background:${COLORS.severe}"></i>פצועים קשה</span></div></div>
   <div class="insight">ב־${lastY} נהרגו <b>${c.last.killed}</b> ונפצעו קשה <b>${c.last.severeInjured}</b> – ${compare(lastCas, c.prevYearsAvgCasualties)} לממוצע ב־${r.meta.years.length - 1} השנים הקודמות (${fmt(c.prevYearsAvgCasualties, 1)}).</div>
   <div class="insight">בממוצע נהרגו או נפצעו קשה <b>${fmt(c.avgRate, 2)}</b> בני אדם ל־10,000 תושבים בשנה – ${c.vsNationalPct !== null ? (c.vsNationalPct >= 0 ? "גבוה" : "נמוך") + ` בכ־${fmt(Math.abs(c.vsNationalPct))}% מהשיעור בדרכים העירוניות בישראל (${fmt(c.nationalAvgRate, 2)}).` : ""}</div>
-  ${srcNote(r, `${r.meta.populationPerYearLoaded ? "" : "השיעורים מחושבים לפי האוכלוסייה העדכנית של הרשות בכל השנים. "}הנפגעים אינם בהכרח תושבי הרשות. * פצועים קלים בתאונות ת״ד בלבד.`)}`;
+  ${srcNote(r, `${r.meta.populationPerYearLoaded ? "" : "השיעורים מחושבים לפי האוכלוסייה העדכנית של הרשות בכל השנים. "}הנפגעים אינם בהכרח תושבי הרשות. * פצועים קלים בתאונות ת״ד בלבד.${commNote(r)}`)}`;
   return page("נפגעים", scopeSub(r), body, r);
 }
 
@@ -184,7 +193,7 @@ function pProfileR(r: R): string {
     ${ld?.residentialKm2 != null || ld?.industryKm2 != null ? `<div class="hs">${ld.residentialKm2 != null ? `מגורים ${fmt(ld.residentialKm2, 1)} קמ״ר` : ""}${ld.residentialKm2 != null && ld.industryKm2 != null ? " · " : ""}${ld.industryKm2 != null ? `תעשייה ${fmt(ld.industryKm2, 1)} קמ״ר` : ""}</div>` : ""}
     <div class="hs">כלי רכב מנועיים: <b>${fmt(p.vehicles)}</b> (${fmt(p.vehiclesPer1000)} ל־1,000 תושבים)</div></div>
     ${ld?.builtPct != null ? donut(ld.builtPct, 22) : donut(p.socioCluster === null ? null : p.socioCluster * 10, 22, p.socioCluster === null ? "—" : `${p.socioCluster}/10`)}</div>`;
-  const agesCard = `<div class="card"><div class="chead"><h3>התפלגות גיל <span class="hint">(${esc(p.agesSource)})</span></h3>${chips([[COLORS.primary, `${a} (בר, % מהאוכלוסייה)`], [COLORS.mark, "ארצי (קו)"]])}</div>
+  const agesCard = `<div class="card"><div class="chead"><h3>התפלגות גיל <span class="hint">(${esc(p.agesSource)})</span></h3>${chips([[COLORS.primary, `${a} (עמודה, % מהאוכלוסייה)`], [COLORS.mark, "ארצי (קו)"]])}</div>
     ${marksChart(p.ages.map((x: R) => x.label), p.ages.map((x: R) => x.authority), p.ages.map((x: R) => x.national), { unit: "%", height: 112 })}</div>`;
   const sector = rel.jewsOthers !== null ? (rel.jewsOthers >= 50 ? `<b>יהודי</b>: יהודים ואחרים ${pct(rel.jewsOthers, 1)}` : `<b>ערבי</b>: ערבים ${pct(100 - rel.jewsOthers, 1)}`) : "—";
   const rs = p.relShares ?? {}, relParts = ([["יהודים", rs.jews], ["אחרים*", rs.others], ["מוסלמים", rs.muslims], ["נוצרים", rs.christians], ["דרוזים", rs.druze]] as [string, number | null][])
@@ -198,29 +207,29 @@ function pProfileR(r: R): string {
     { k: "גברים / נשים:", v: `${pct(p.malePct)} / ${p.malePct === null ? "—" : pct(100 - p.malePct)}`, cap: "(הלמ״ס, 2024)" },
     ...(p.settlements ? [{ k: "יישובים במועצה:", v: String(p.settlements) }] : r.zones && !r.zones.missing && r.zones.count ? [{ k: "אזורי תנועה (מודל ארצי):", v: String(r.zones.count) }] : []),
   ])}</div>`;
-  const mapCard = r.map && !r.map.missing ? `<div class="card mapcard pmap"><div class="chead"><h3>מפת תאונות קטלניות וקשות</h3><span class="hint">${yrs(r)} · ${r.map.pointsShown} תאונות עם מיקום מדויק</span></div>${mapSvg(r, "points")}${mapLegend(r, "points")}</div>` : "";
+  const mapCard = r.map && !r.map.missing ? `<div class="card mapcard pmap"><div class="chead"><h3>מפת תאונות קטלניות וקשות</h3><span class="hint">${yrs(r)} · ${mapCount(r.map)}</span></div>${mapSvg(r, "points")}${mapLegend(r, "points")}</div>` : "";
   const body = `<div class="heros" style="grid-template-columns:1fr 1.15fr">${popCard}${areaCard}</div>${agesCard}${kvCard}${mapCard}
-  <div class="note">* בסוף דצמבר ${gy - 1} היו ב${esc(a)} ${fmt(p.population)} תושבים (הלמ״ס, אומדן ארעי). המספר מעוגל כלפי מעלה: עד 2,000 תושבים ל־100 הקרובים, עד 20,000 ל־1,000, עד 100,000 ל־2,000, ומעל 100,000 ל־2,500.</div>`;
-  return page("פרופיל הרשות", `${a} · תחילת ${gy}`, body, r);
+  <div class="note">* בסוף דצמבר ${gy - 1} היו ב${esc(a)} ${fmt(p.population)} תושבים (הלמ״ס, אומדן ארעי). המספר מעוגל כלפי מעלה: עד 2,000 תושבים ל־100 הקרובים, עד 20,000 ל־1,000, עד 100,000 ל־2,000, ומעל 100,000 ל־2,500.</div>${commBox(r)}`;
+  return page("פרופיל הרשות", `${a}${star(r)} · תחילת ${gy}`, body, r);
 }
 
 function pAccidentsR(r: R): string {
   const a = r.accidents;
   if (a.missing) return page("תאונות דרכים", "דרכים עירוניות", missingBox(a.missing), r);
   const last = a.lastYear, fs = last.fatal + last.severe, j = a.junction;
-  const heros = `<div class="heros">${hero({ icon: "crash", value: fmt(last.fatal), label: "תאונות קטלניות", sub: `בהן נהרגו ${fmt(last.killed)} בני אדם`, dark: true })}${hero({ icon: "car", value: fmt(last.severe), label: "תאונות קשות", sub: `בשנת ${last.year}` })}${hero({ icon: "car", value: fmt(last.light), label: "תאונות קלות*", sub: `בשנת ${last.year}` })}</div>`;
+  const heros = `<div class="heros">${hero({ icon: "crash", value: fmt(last.fatal), label: "תאונות קטלניות", sub: `בהן נהרגו ${fmt(last.killed)} בני אדם`, dark: true })}${hero({ icon: "car", value: fmt(last.severe), label: "תאונות קשות", sub: `בשנת ${last.year}` })}${hero({ icon: "crash", value: fmt(fs), label: "קטלניות וקשות", sub: `בשנת ${last.year}` })}</div>`;
   const split = (kind: string, notAt: number, at: number) => {
     const t = notAt + at, pn = t ? (notAt / t) * 100 : null, pa = t ? (at / t) * 100 : null;
     return `<div class="card"><h3>רוב התאונות ה${kind}</h3>${csub(`מתרחשות ${notAt >= at ? "לאורך הרחוב" : "בצמתים"} (${yrs(r)})`)}${splitCols([
       { pct: pn, icon: "alongRoad", label: "לא בצומת", count: notAt, dark: true }, { pct: pa, icon: "light", label: "בצומת", count: at }])}</div>`;
   };
-  const trend = `<div class="card"><h3>תאונות קטלניות וקשות לפי שנה</h3>${stackedYears(a.years, a.byYear.map((x: R) => x.severe), a.byYear.map((x: R) => x.fatal), { height: 128 })}${chips([[COLORS.fatal, "קטלניות"], [COLORS.severe, "קשות"]])}</div>`;
+  const trend = `<div class="card"><h3>תאונות קטלניות וקשות לפי שנה</h3>${stackedYears(a.years, a.byYear.map((x: R) => x.severe), a.byYear.map((x: R) => x.fatal), { height: 128, names: ["קשות", "קטלניות"] })}${chips([[COLORS.fatal, "קטלניות"], [COLORS.severe, "קשות"]])}</div>`;
   const ins = insights("bulb", [
     `בשנת <b>${last.year}</b> אירעו ב${esc(r.meta.name)} <b>${fs}</b> תאונות קטלניות וקשות – ${vsAvg(fs, a.prevYearsAvgFS, "תאונות", `השנים ${rng(a.years[0], a.years[a.years.length - 2])} (${fmt(a.prevYearsAvgFS, 1)} בשנה)`)}.`,
     `${pct(j.sharePct)} מהתאונות הקטלניות והקשות בשנים ${yrs(r)} התרחשו בצמתים ו־${pct(100 - (j.sharePct ?? 0))} לאורך הרחוב. ב${natAll(r)}, ${pct(j.nationalSharePct)} מהתאונות הקטלניות והקשות מתרחשות בצמתים.`,
     `כ־${pct(a.darkPct)} מהתאונות הקטלניות והקשות בשנים ${yrs(r)} התרחשו בשעות החשכה.`]);
   const body = `${sect(`תמונת מצב ${last.year}`)}${heros}${sect(`מגמות ${yrs(r)}`)}<div class="cols">${split("קטלניות", j.fatal.notAt, j.fatal.at)}${split("קשות", j.severe.notAt, j.severe.at)}</div>${trend}${ins}
-  ${srcNote(r, "* תאונות קלות מסוג ת״ד בלבד; מספרן מושפע משינויים בנוהלי הרישום במשטרה. דרכים עירוניות בלבד.")}`;
+  ${srcNote(r, `דרכים עירוניות בלבד. ${SMALL_NUMBERS}${commNote(r)}`)}`;
   return page("תאונות דרכים", scopeSub(r), body, r);
 }
 
@@ -232,13 +241,13 @@ function pCasualtiesR(r: R): string {
   const heros = `<div class="heros" style="--n:2">${hero({ icon: "medical", value: fmt(c.last.killed), label: "הרוגים", sub: `בשנת ${lastY}`, dark: true, layout: "h" })}${hero({ icon: "wheelchair", value: fmt(c.last.severeInjured), label: "פצועים קשה", sub: `בשנת ${lastY}`, layout: "h" })}</div>`;
   const five = `<div class="sumcard dark five"><div class="stt">בחמש השנים<br/>${yrs(r)}</div><div class="sbig">${fmt(c.totals.killed)}</div><div class="ssub b">הרוגים</div><div class="sbig">${fmt(c.totals.severeInjured)}</div><div class="ssub b">פצועים קשה</div><div class="sfoot">ו־${fmt(c.light5 ?? c.last.lightInjured)} פצועים קל*</div></div>`;
   const rate = `<div class="card"><h3>הרוגים ופצועים קשה ל־<span class="bl">10,000 תושבים</span>, לפי שנה</h3>${marksChart(r.meta.years, c.rate.map((x: R) => x.authority), c.rate.map((x: R) => x.national), { decimals: 2, height: 150, valueColor: COLORS.primary })}
-    ${chips([[COLORS.primary, `${r.meta.name} (בר)`], [COLORS.mark, `${natLabel(r)} (קו)`]])}</div>`;
-  const stacked = `<div class="card"><h3>הרוגים ופצועים קשה לפי שנה</h3>${stackedYears(r.meta.years, c.byYear.map((x: R) => x.severeInjured), c.byYear.map((x: R) => x.killed), { height: 140 })}${chips([[COLORS.fatal, "הרוגים"], [COLORS.severe, "פצועים קשה"]])}</div>`;
+    ${chips([[COLORS.primary, `${r.meta.name} (עמודה)`], [COLORS.mark, `${natLabel(r)} (קו)`]])}</div>`;
+  const stacked = `<div class="card"><h3>הרוגים ופצועים קשה לפי שנה</h3>${stackedYears(r.meta.years, c.byYear.map((x: R) => x.severeInjured), c.byYear.map((x: R) => x.killed), { height: 140, names: ["פצועים קשה", "הרוגים"] })}${chips([[COLORS.fatal, "הרוגים"], [COLORS.severe, "פצועים קשה"]])}</div>`;
   const ins = insights("bulb", [
     `בשנת <b>${lastY}</b> נהרגו <b>${c.last.killed}</b> בני אדם ב${esc(r.meta.name)} ונפצעו קשה <b>${c.last.severeInjured}</b> – ${vsAvg(lastCas, c.prevYearsAvgCasualties, "נפגעים", `השנים ${rng(r.meta.years[0], r.meta.years[n - 2])} (${fmt(c.prevYearsAvgCasualties, 1)} בשנה)`)}.`,
     `שיעור ההיפגעות החמורה (הרוגים ופצועים קשה) הממוצע הוא <b>${fmt(c.avgRate, 2)}</b> ל־10,000 תושבים בשנה${c.vsNationalPct !== null ? ` – ${c.vsNationalPct >= 0 ? "גבוה" : "נמוך"} בכ־${fmt(Math.abs(c.vsNationalPct))}% מהשיעור ב${natAll(r)} (${fmt(c.nationalAvgRate, 2)})` : ""}.`]);
   const body = `${sect(`תמונת מצב ${lastY}`)}${heros}${sect(`מגמות ${yrs(r)}`)}<div class="r3">${five}${rate}</div>${stacked}${ins}
-  ${srcNote(r, `${r.meta.populationPerYearLoaded ? "" : "השיעורים מחושבים לפי האוכלוסייה העדכנית של הרשות בכל השנים. "}הנפגעים אינם בהכרח תושבי הרשות. * פצועים קלים בתאונות ת״ד בלבד.`)}`;
+  ${srcNote(r, `${r.meta.populationPerYearLoaded ? "" : "השיעורים מחושבים לפי האוכלוסייה העדכנית של הרשות בכל השנים. "}הנפגעים אינם בהכרח תושבי הרשות. * פצועים קלים בתאונות ת״ד בלבד. ${SMALL_NUMBERS}${commNote(r)}`)}`;
   return page("נפגעים", scopeSub(r), body, r);
 }
 
@@ -262,7 +271,7 @@ function pRoadR(r: R): string {
     `${pct(d.speed.upTo50Pct)} מהתאונות הקטלניות והקשות (שהמהירות המותרת בהן ידועה) אירעו בדרכים עד 50 קמ״ש; ${pct(d.speed.over60Pct)} בדרכים של 60 קמ״ש ומעלה (${pct(d.speed.nationalOver60Pct)} בדרכים העירוניות בישראל).`,
     `${pct(rt.multiPct)} מהתאונות הקטלניות והקשות אירעו בדרכים מרובות מסלולים עם מפרדה (${pct(rt.national.multiPct)} בדרכים העירוניות בישראל).`,
     d.dark.count ? `בתאונות הקטלניות והקשות בשעות החשכה שבהן מצב התאורה ידוע, התאורה במקום פעלה ב־${pct(d.dark.lightingWorked + (d.dark.count - d.dark.lightingWorked - d.dark.lightingUnknown) ? (d.dark.lightingWorked / (d.dark.count - d.dark.lightingUnknown)) * 100 : 100)} (${d.dark.lightingWorked} מתוך ${d.dark.count - d.dark.lightingUnknown}). על ${d.dark.lightingUnknown} תאונות קטלניות וקשות בחשכה אין מידע על התאורה.` : ""]);
-  const body = `${speedCard}${typeCard}${dark}${netCards}${ins}${srcNote(r, `שדות הדרך בתיק התאונה, דרכים עירוניות בלבד. בכל שורה מוצגת התפלגות התאונות הקטלניות והקשות שבהן הנתון ידוע (${d.total} תאונות).${nw ? " רשת הרחובות: GISrael." : ""}`)}`;
+  const body = `${speedCard}${typeCard}${dark}${netCards}${ins}${srcNote(r, `שדות הדרך בתיק התאונה, דרכים עירוניות בלבד. בכל שורה מוצגת התפלגות התאונות הקטלניות והקשות שבהן הנתון ידוע (${d.total} תאונות).${nw ? " רשת הרחובות: חברת מפה." : ""}`)}`;
   return page("מאפייני הדרך", `${r.meta.name} · תאונות קטלניות וקשות · ${yrs(r)}`, body, r);
 }
 
@@ -285,7 +294,7 @@ function pPedestriansR(r: R): string {
     `${pct(p.crossing.atPct)} מתאונות אלה (שמקום החצייה בהן ידוע) אירעו במעבר חצייה (בדרכים העירוניות בישראל: ${pct(p.crossing.nationalAtPct)}).`,
     `${pct(p.junctionPct)} מתאונות פגיעה בהולכי רגל התרחשו בצמתים, ו־${pct(100 - (p.junctionPct ?? 0))} לאורך הרחוב.`,
     `בכ־${pct(p.dartedPct)} מהמקרים הולך הרגל התפרץ אל הכביש או חצה כשהוא מוסתר.`]);
-  const body = `${sect(`תמונת מצב ${last.year}`)}${heros}${sect(`מגמות ${yrs(r)}`)}<div class="cols">${dn32}${yearly}</div>${where}${extra}${ins}${srcNote(r, "פגיעה בהולך רגל לפי סוג התאונה; מיקום ההיפגעות לפי שדה מקום החצייה; התאורה לפי שדה התאורה בתיק.")}`;
+  const body = `${sect(`תמונת מצב ${last.year}`)}${heros}${sect(`מגמות ${yrs(r)}`)}<div class="cols">${dn32}${yearly}</div>${where}${extra}${ins}${srcNote(r, `פגיעה בהולך רגל לפי סוג התאונה; מיקום ההיפגעות לפי שדה מקום החצייה; התאורה לפי שדה התאורה בתיק. ${SMALL_NUMBERS}`)}`;
   return page("הולכי רגל", `תאונות פגיעה בהולכי רגל · ${name}`, body, r);
 }
 
@@ -362,7 +371,7 @@ function pPeersR(r: R): string {
     `${p.pctVsGroup !== null ? `השיעור ב${esc(r.meta.name)} (${fmt(p.value, 2)}) ${p.pctVsGroup >= 0 ? "גבוה" : "נמוך"} בכ־${fmt(Math.abs(p.pctVsGroup))}% מממוצע הקבוצה (${fmt(p.groupAvg, 2)}).` : ""}`])}
   ${notesBox(r)}
   ${r.comparisonNotes ? "" : srcNote(r, `קבוצות ההשוואה לפי ״צורת יישוב״ של הלמ״ס (קובץ היישובים). השיעור = סך ההרוגים והפצועים קשה בדרכים העירוניות ${yrs(r)} חלקי האוכלוסייה בכל שנה, כפול 10,000. ברשויות קטנות השיעור תנודתי, כי מקרה אחד משנה אותו הרבה.`)}`;
-  return page("השוואה בין רשויות", esc(p.groupLabel), body, r);
+  return page("השוואה בין רשויות", esc(p.groupLabel) + star(r), body, r);
 }
 
 // ---------- map (moved after the accident & casualty chapters; enlargeable, heat map, traffic zones) ----------
@@ -415,10 +424,19 @@ export function mapSvg(r: R, mode: "points" | "heat" | "rate" | "sector" | "emp"
   <path d="${m.major}" fill="none" stroke="${mode === "points" ? "#5f7f9f" : "#8b99a8"}" stroke-width="3" stroke-linecap="round"/>${zonesOn ? "" : zones}${heat}${dots}${js}${furniture}</svg>`;
 }
 
-export function mapLegend(r: R, mode: string): string {
+/** Background-layer credit shown under every map (#79, #80). */
+const MAP_CREDIT = `<div class="mapcredit" style="font-size:2.6mm;color:#5f7f9f;margin-top:.6mm">© שכבות רקע: חברת מפה</div>`;
+/** Accident count line of the maps: states the total and that all accidents with a known location are shown (#68). */
+const mapCount = (m: R, sentence = false) => {
+  const n = m.pointsShown, t = Math.max(m.fsTotal ?? m.pointsTotal, n);
+  const body = n >= t ? `כל ${t} התאונות הקטלניות והקשות מוצגות במפה` : `${t} תאונות קטלניות וקשות; ${n} מהן עם מיקום מוצגות במפה`;
+  return sentence ? `${body}.` : body;
+};
+export function mapLegend(r: R, mode: string): string { return mapLegendBase(r, mode) + MAP_CREDIT; }
+function mapLegendBase(r: R, mode: string): string {
   const base = `<span><i style="background:${COLORS.fatal};border-radius:50%"></i>תאונה קטלנית</span><span><i style="background:${COLORS.severe};border-radius:50%"></i>תאונה קשה</span><span><i style="background:${COLORS.ink};border-radius:50%"></i>צמתים מובילים (1–10)</span>`;
-  if (mode === "heat") return `<div class="legend"><span><i style="background:linear-gradient(90deg,#fde0dd,#e53935)"></i>ריכוז תאונות עם נפגעים (כל החומרות)</span><span><i style="background:${COLORS.ink};border-radius:50%"></i>צמתים מובילים</span></div>`;
-  if (mode === "rate") return `<div class="legend">${RATE_SCALE.map((c, i) => `<span><i style="background:${c}"></i>${["נמוך", "", "", "", "גבוה"][i]}</span>`).join("")}<span>תאונות עם נפגעים ל־1,000 תושבים בשנה, לפי אזור תנועה</span></div>`;
+  if (mode === "heat") return `<div class="legend"><span><i style="background:linear-gradient(90deg,#fde0dd,#e53935)"></i>ריכוז תאונות קטלניות וקשות</span><span><i style="background:${COLORS.ink};border-radius:50%"></i>צמתים מובילים</span></div>`;
+  if (mode === "rate") return `<div class="legend">${RATE_SCALE.map((c, i) => `<span><i style="background:${c}"></i>${["נמוך", "", "", "", "גבוה"][i]}</span>`).join("")}<span>תאונות קטלניות וקשות ל־1,000 תושבים בשנה, לפי אזור תנועה</span></div>`;
   if (mode === "sector") return `<div class="legend">${["general", "haredi", "arab", "mixed"].map((k) => `<span><i style="background:${SECTOR_COLOR[k]}"></i>${({ general: "חברה כללית", haredi: "חברה חרדית", arab: "חברה ערבית", mixed: "מעורב" } as Record<string, string>)[k]}</span>`).join("")}<span>אוכלוסייה עיקרית באזור התנועה</span></div>`;
   if (mode === "emp") return `<div class="legend"><span><i style="background:linear-gradient(90deg,#f3e5f5,#4a148c)"></i>מספר המועסקים באזור התנועה (מוקדי תעסוקה)</span></div>`;
   if (mode === "points") return `<div class="legend"><span>תאונות קטלניות וקשות באותו מקום:</span><span><i style="background:#43a047;border-radius:50%"></i>1</span><span><i style="background:#fbc02d;border-radius:50%"></i>2–4</span><span><i style="background:#e53935;border-radius:50%"></i>5 ומעלה</span><span><i style="background:#fff;border:.5mm solid #293272;border-radius:50%"></i>כולל קטלנית</span><span><i style="background:${COLORS.ink};border-radius:50%"></i>צמתים מובילים (1–10)</span><span><i style="background:#d3e6f6"></i>שטח בנוי (קירוב)</span></div>`;
@@ -433,7 +451,7 @@ function pMap(r: R): string {
   const body = `
   <div class="mapbar no-print">${modes.map(([k, l], i) => `<button class="mapmode${i === 0 ? " active" : ""}" data-mode="${k}">${l}</button>`).join("")}<button class="mapzoom secondary">⤢ הגדלה</button></div>
   <div class="card mapcard"><div class="mapholder" data-mode="points">${mapSvg(r, "points")}</div><div class="maplegend">${mapLegend(r, "points")}</div>
-  <div class="note">${m.pointsShown} מתוך ${m.pointsTotal} תאונות קטלניות וקשות עם מיקום מוצגות. מפת החום כוללת את כל התאונות עם נפגעים. רשת הרחובות: GISrael; אזורי תנועה: מודל ארצי, נתיבי ישראל. מפה סכמטית להמחשה בלבד.</div></div>
+  <div class="note">${mapCount(m, true)} מפת החום כוללת את התאונות הקטלניות והקשות בלבד. רשת הרחובות: חברת מפה; אזורי תנועה: מודל ארצי, נתיבי ישראל. מפה סכמטית להמחשה בלבד.</div></div>
   <div class="insight">המספרים על המפה הם הצמתים המובילים בעמוד הבא. ${hasZones ? "אפשר להחליף תצוגה: מפת חום, שיעור תאונות לפי אזור תנועה, אוכלוסייה עיקרית ומוקדי תעסוקה." : "אפשר לעבור למפת חום."} לחיצה על "הגדלה" פותחת את המפה במסך מלא עם זום.</div>`;
   return page("מפת הרשות", `${r.meta.name} · ${yrs(r)}`, body, r, "mappage");
 }
@@ -447,15 +465,15 @@ function pGeo(r: R): string {
   const mapCardHtml = `
   <div class="mapbar no-print">${modes.map(([k, l], i) => `<button class="mapmode${i === 0 ? " active" : ""}" data-mode="${k}">${l}</button>`).join("")}<button class="mapzoom secondary">⤢ הגדלה</button></div>
   <div class="card mapcard geomap"><div class="mapholder" data-mode="points">${mapSvg(r, "points")}</div><div class="maplegend">${mapLegend(r, "points")}</div>
-  <div class="note">${m.pointsShown} מתוך ${m.pointsTotal} תאונות קטלניות וקשות עם מיקום מוצגות. המספרים על המפה הם הצמתים המובילים בעמוד הבא. רשת הרחובות: GISrael. מפה סכמטית להמחשה בלבד.</div></div>`;
+  <div class="note">${mapCount(m, true)} המספרים על המפה הם הצמתים המובילים בעמוד הבא. רשת הרחובות: חברת מפה. מפה סכמטית להמחשה בלבד.</div></div>`;
   let zonesHtml = "";
   if (hasZones) {
-    const top = [...z.rows].sort((a: R, b: R) => b.injuryAccidents - a.injuryAccidents).slice(0, 10);
+    const top = [...z.rows].sort((a: R, b: R) => b.fsAccidents - a.fsAccidents).slice(0, 10);
     const zn = (x: R) => esc(String(x.name).replace(/^[^:]*:\s*/, ""));
     zonesHtml = `<div class="cols geozones">
     <div class="card"><h3>10 אזורי התנועה עם מספר התאונות הגבוה ביותר</h3>
-      <table class="t sm"><thead><tr><th>#</th><th>אזור</th><th class="num">תאונות עם נפגעים</th><th class="num">קטלניות וקשות</th><th class="num">ל־1,000 תושבים</th></tr></thead><tbody>
-      ${top.map((x: R, i: number) => `<tr><td class="rk">${i + 1}</td><td>${zn(x)}</td><td class="num">${x.injuryAccidents}</td><td class="num">${x.fsAccidents}</td><td class="num">${x.injPer1000 === null ? "—" : fmt(x.injPer1000, 1)}</td></tr>`).join("")}
+      <table class="t sm"><thead><tr><th>#</th><th>אזור תנועה</th><th class="num">תאונות קטלניות וקשות</th><th class="num">תאונות קטלניות וקשות ל־1,000 תושבים בשנה</th></tr></thead><tbody>
+      ${top.map((x: R, i: number) => `<tr><td class="rk">${i + 1}</td><td>${zn(x)}</td><td class="num">${x.fsAccidents}</td><td class="num">${x.injPer1000 === null ? "—" : fmt(x.injPer1000, 2)}</td></tr>`).join("")}
       </tbody></table></div>
     <div class="card mapinset"><h3>שיעור תאונות לפי אזור תנועה</h3>${mapSvg(r, "rate")}<div class="maplegend">${mapLegend(r, "rate")}</div><div class="note">אזור תנועה הוא יחידת תכנון של משרד התחבורה ונתיבי ישראל (${z.count} אזורים ב${esc(r.meta.name)}). השיעורים לפי אוכלוסיית האזור, ולכן באזורים קטנים הם תנודתיים.</div></div></div>`;
   }
@@ -474,12 +492,12 @@ function pHotspots(r: R): string {
   <table class="t sm"><thead><tr><th>#</th><th>רחוב</th><th class="num">תאונות</th>${per ? `<th class="num">אורך (ק״מ)</th><th class="num">ל־1,000 מ׳</th>` : `<th class="num">% מהתאונות</th>`}<th>מהירות מותרת</th><th>נתיבים</th><th>סוג רחוב</th></tr></thead><tbody>
   ${sRows}
   <tr class="me"><td></td><td>סה״כ לאורך רחובות (${st.candidates} רחובות)</td><td class="num">${st.total}</td><td colspan="${per ? 5 : 4}"></td></tr></tbody></table>
-  ${per ? `<div class="note">דירוג לפי תאונות קטלניות וקשות ל־1,000 מ׳ אורך רחוב, ברחובות עם ${st.minAccidents} תאונות לפחות. אורך הרחוב לפי שכבת הרחובות (GISrael); רחוב המשורטט בקו כפול נספר כחצי מסכום האורכים. מאפייני הדרך (מהירות, נתיבים, ראשי/משני) לפי השכבה.</div>`
+  ${per ? `<div class="note">דירוג לפי תאונות קטלניות וקשות ל־1,000 מ׳ אורך רחוב, ברחובות עם ${st.minAccidents} תאונות לפחות. אורך הרחוב לפי נתוני חברת מפה; רחוב המשורטט בקו כפול נספר כחצי מסכום האורכים. מאפייני הדרך (מהירות, נתיבים, ראשי/משני) לפי השכבה.</div>`
     : `<div class="note no-print">⚠ לא נטענו אורכי רחובות (טענו מחדש את שכבת הרחובות בלשונית הגדרות), ולכן הדירוג לפי מספר התאונות.</div>`}</div>
-  <div class="card"><h3>צמתים מובילים – כל התאונות עם נפגעים</h3>
-  <table class="t sm"><thead><tr><th>#</th><th>צומת</th><th>סוג</th><th class="num">תאונות עם נפגעים</th><th class="num">מהן קטלניות וקשות</th></tr></thead><tbody>
-  ${jn.top.slice(0, 7).map((x: R) => `<tr><td class="rk">${x.rank}</td><td>${esc(x.name)}</td><td>${esc(x.type ?? "—")}</td><td class="num">${x.injuryAccidents}</td><td class="num">${x.fatalSevere}</td></tr>`).join("")}
-  <tr class="me"><td></td><td>סה״כ בצמתים (${jn.count} צמתים)</td><td></td><td class="num">${jn.total}</td><td class="num"></td></tr></tbody></table></div>
+  <div class="card"><h3>צמתים מובילים – תאונות קטלניות וקשות</h3>
+  <table class="t sm"><thead><tr><th>#</th><th>צומת</th><th>סוג</th><th class="num">קטלניות וקשות</th></tr></thead><tbody>
+  ${jn.top.slice(0, 7).map((x: R) => `<tr><td class="rk">${x.rank}</td><td>${esc(x.name)}</td><td>${esc(x.type ?? "—")}</td><td class="num">${x.fatalSevere}</td></tr>`).join("")}
+  <tr class="me"><td></td><td>סה״כ בצמתים (${jn.count} צמתים)</td><td></td><td class="num">${jn.total}</td></tr></tbody></table></div>
   ${(() => {
     const jt = r.accidents?.junctionTypes;
     const jcard = jt ? `<div class="card white"><div class="chead"><h3>תאונות קטלניות וקשות בצמתים, לפי סוג הצומת <span class="hint">${jt.authority.total} תאונות</span></h3></div>${stackRows([
@@ -489,7 +507,7 @@ function pHotspots(r: R): string {
     const j0 = jn.top[0], s0 = st.top[0];
     return jcard + insights("pin", [
       s0 ? `הרחוב עם מספר התאונות הקטלניות והקשות הגבוה ביותר: <b>${esc(s0.name)}</b> – ${s0.count} תאונות${per ? ` (${fmt(s0.per1000m, 1)} ל־1,000 מ׳)` : ""}.` : "",
-      j0 ? `הצומת המוביל: <b>${esc(j0.name)}</b>${j0.type ? ` (${esc(j0.type)})` : ""} – ${j0.injuryAccidents} תאונות עם נפגעים, ${j0.fatalSevere} מהן קטלניות או קשות.` : "",
+      j0 ? `הצומת המוביל: <b>${esc(j0.name)}</b>${j0.type ? ` (${esc(j0.type)})` : ""} – ${j0.fatalSevere} תאונות קטלניות וקשות.` : "",
       "מוצגים 10 המוקדים המובילים; הרשימה המלאה נמצאת ברלב״ד."]);
   })()}
   ${h.streetNamesLoaded ? "" : `<div class="note no-print">⚠ שמות הרחובות מוצגים כקודים כי לא נטענה רשימת הרחובות.</div>`}
@@ -508,7 +526,7 @@ function pRoad(r: R): string {
   ${pairBars([{ label: "חד־סטרית", a: d.roadType.oneWayPct, b: d.roadType.national.oneWayPct }, { label: "דו־סטרית", a: d.roadType.twoWayPct, b: d.roadType.national.twoWayPct }, { label: "מרובת מסלולים עם מפרדה", a: d.roadType.multiPct, b: d.roadType.national.multiPct }], "%", true)}${legendAuth(r.meta.name, natLabel(r))}</div></div>
   ${nw ? `<div class="cols"><div class="card"><h3>רשת הרחובות לפי מהירות מותרת (${fmt(nw.totalKm)} ק״מ)</h3>
     ${hbars([{ label: "עד 30 קמ״ש", v: nw.speedPct.s30 }, { label: "40 קמ״ש", v: nw.speedPct.s40 }, { label: "50 קמ״ש", v: nw.speedPct.s50 }, { label: "60 קמ״ש ומעלה", v: nw.speedPct.s60 }], { unit: "%", decimals: 0 })}
-    <div class="note">% מאורך הרחובות שהמהירות בהם ידועה (${pct(nw.knownPct)}). מקור: שכבת הרחובות GISrael (IS_STR).</div></div>
+    <div class="note">% מאורך הרחובות שהמהירות בהם ידועה (${pct(nw.knownPct)}). מקור: חברת מפה (שכבת הרחובות).</div></div>
     ${nw.lanesPct ? `<div class="card"><h3>רשת הרחובות לפי מספר נתיבים</h3>${hbars([{ label: "נתיב אחד", v: nw.lanesPct.l1 }, { label: "2 נתיבים", v: nw.lanesPct.l2 }, { label: "3 נתיבים ומעלה", v: nw.lanesPct.l3 }], { unit: "%", decimals: 0 })}
     <div class="note">% מאורך הרחובות שמספר הנתיבים בהם ידוע (לפי סימון הנתיבים בשכבה).</div></div>` : ""}</div>` : ""}
   <div class="card"><h3>שעות החשכה</h3><div class="kpis">${kpi(pct(d.dark.pct), "מהתאונות הקטלניות והקשות בחשכה")}${kpi(pct(d.dark.nationalPct), "ארצי (עירוני)")}${kpi(fmt(d.dark.count), "תאונות בחשכה")}${kpi(fmt(d.dark.lightingWorked), "התאורה פעלה")}${kpi(fmt(d.dark.lightingUnknown), "אין מידע על התאורה")}</div></div>
@@ -542,13 +560,13 @@ function pZones(r: R): string {
   const sec = z.bySector.filter((s: R) => s.sector !== "none");
   const body = `
   <div class="card"><h3>מה זה אזור תנועה?</h3><div>משרד התחבורה ונתיבי ישראל חילקו את המדינה ל־1,381 אזורי תנועה לצורכי תכנון. ב${esc(r.meta.name)} ${z.count} אזורים. כל תאונה עם מיקום שויכה לאזור שבו אירעה, והשיעורים מחושבים לפי אוכלוסיית האזור.</div></div>
-  ${sec.length > 1 ? `<div class="card"><h3>תאונות עם נפגעים ל־1,000 תושבים בשנה, לפי אוכלוסייה עיקרית באזור</h3>
+  ${sec.length > 1 ? `<div class="card"><h3>תאונות קטלניות וקשות ל־1,000 תושבים בשנה, לפי אוכלוסייה עיקרית באזור</h3>
     ${hbars(sec.map((s: R) => ({ label: `${s.label} (${s.zones} אזורים)`, v: s.injPer1000 })), { decimals: 2, avg: z.totalInjury && r.meta.population ? z.totalInjury / r.meta.population / r.meta.years.length * 1000 : null, avgLabel: "כלל הרשות", width: 480 })}</div>` : ""}
   <div class="card"><h3>אזורי התנועה עם מספר התאונות הגבוה ביותר</h3>
-  <table class="t sm"><thead><tr><th>אזור</th><th>אוכלוסייה עיקרית</th><th class="num">תושבים</th><th class="num">מועסקים</th><th class="num">תאונות עם נפגעים</th><th class="num">קטלניות וקשות</th><th class="num">ל־1,000 תושבים בשנה</th></tr></thead><tbody>
-  ${top.map((x: R) => `<tr><td>${esc(x.name.replace(/^[^:]*:\s*/, ""))}</td><td>${esc(x.sectorLabel)}</td><td class="num">${fmt(x.pop)}</td><td class="num">${fmt(x.emp)}</td><td class="num">${x.injuryAccidents}</td><td class="num">${x.fsAccidents}</td><td class="num">${fmt(x.injPer1000, 2)}</td></tr>`).join("")}
+  <table class="t sm"><thead><tr><th>אזור</th><th>אוכלוסייה עיקרית</th><th class="num">מספר התושבים באזור</th><th class="num">מספר המועסקים באזור</th><th class="num">תאונות קטלניות וקשות</th><th class="num">תאונות קטלניות וקשות ל־1,000 תושבים בשנה</th></tr></thead><tbody>
+  ${top.map((x: R) => `<tr><td>${esc(x.name.replace(/^[^:]*:\s*/, ""))}</td><td>${esc(x.sectorLabel)}</td><td class="num">${fmt(x.pop)}</td><td class="num">${fmt(x.emp)}</td><td class="num">${x.fsAccidents}</td><td class="num">${fmt(x.injPer1000, 2)}</td></tr>`).join("")}
   </tbody></table></div>
-  <div class="insight">באזור <b>${esc(top[0]?.name.replace(/^[^:]*:\s*/, "") ?? "—")}</b> אירעו ${top[0]?.injuryAccidents ?? 0} תאונות עם נפגעים – הגבוה ברשות. אזורים עם שיעור גבוה ומעט תושבים הם לרוב מוקדי תעסוקה ומסחר: מבקרים רבים, תושבים מעטים.</div>
+  <div class="insight">באזור <b>${esc(top[0]?.name.replace(/^[^:]*:\s*/, "") ?? "—")}</b> אירעו ${top[0]?.fsAccidents ?? 0} תאונות קטלניות וקשות –הגבוה ברשות. אזורים עם שיעור גבוה ומעט תושבים הם לרוב מוקדי תעסוקה ומסחר: מבקרים רבים, תושבים מעטים.</div>
   ${z.calibrationWarning ? `<div class="note">⚠ סך אוכלוסיית אזורי התנועה שונה במידה ניכרת מאוכלוסיית הרשות לפי הלמ״ס (מקדם ${fmt(z.factor, 2)}); יש לפרש את השיעורים בזהירות.</div>` : ""}
   ${srcNote(r, `${z.note} ${z.outside ? `${z.outside} תאונות ברשות מוקמו מחוץ לאזורים המשויכים לה ואינן נכללות בעמוד זה.` : ""}`)}`;
   return page("אזורי תנועה", `${r.meta.name} · היכן יש יותר ופחות תאונות`, body, r);
@@ -613,8 +631,8 @@ function pPeers(r: R): string {
   <div class="legend"><span><i style="background:${COLORS.accent}"></i>${esc(r.meta.name)}</span><span><i style="background:${COLORS.above}"></i>מעל ממוצע הקבוצה</span><span><i style="background:${COLORS.primary}"></i>מתחת לממוצע</span><span><i style="background:${COLORS.avg}"></i>קו הממוצע</span></div></div>
   ${ageRows ? `<div class="card"><h3>${h.rankings.a0_4 ? `נפגעים לפי גיל – ל־10,000 בקבוצת הגיל בשנה, ${yrs(r)}` : `נפגעים לפי גיל – מול ממוצע הקבוצה (${rng("01/2021", esc(h.updated))})`}</h3><table class="t sm"><thead><tr><th>מדד</th><th class="num">${esc(r.meta.name)}</th><th class="num">ממוצע הקבוצה</th><th>מול הממוצע</th><th class="num">מקום בקבוצה</th></tr></thead><tbody>${ageRows}</tbody></table></div>` : ""}
   <div class="insight">${esc(r.meta.name)} במקום <b>${p.rank}</b> מתוך <b>${p.rankOf}</b> בקבוצת ההשוואה (מקום 1 = השיעור הנמוך ביותר). השיעור (${fmt(p.value, 2)}) ${p.pctVsGroup !== null ? (p.pctVsGroup >= 0 ? "גבוה" : "נמוך") + ` בכ־${fmt(Math.abs(p.pctVsGroup))}% מממוצע הקבוצה (${fmt(p.groupAvg, 2)}).` : ""}</div>
-  ${srcNote(r, `${esc(p.note)} דרכים עירוניות; הנפגעים אינם בהכרח תושבי הרשות. ברשויות קטנות השיעור תנודתי.`)}`;
-  return page("השוואה בין רשויות", p.groupLabel, body, r);
+  ${srcNote(r, `${esc(p.note)} דרכים עירוניות; הנפגעים אינם בהכרח תושבי הרשות. ברשויות קטנות השיעור תנודתי.${commNote(r)}`)}`;
+  return page("השוואה בין רשויות", p.groupLabel + star(r), body, r);
 }
 
 function pRanking(r: R): string {
@@ -638,8 +656,8 @@ function pRanking(r: R): string {
   <div class="legend"><span>${quartileLight("green")} העיגול הגדול מסמן את רבעון הרשות: ירוק = רבע נמוך (טוב), אדום = רבע גבוה</span></div>
   <div class="legend"><span><i style="background:${COLORS.avg}"></i>קו: ממוצע הקבוצה</span><span><i style="background:${COLORS.above}"></i>מעל הממוצע (▲)</span><span><i style="background:${COLORS.primary}"></i>מתחת לממוצע</span></div>
   ${notesBox(r)}
-  ${srcNote(r, `${esc(k.note)}${k.nationalSetSize > 230 ? "" : ` הדירוג ב־${k.nationalSetSize} עיריות ומועצות מקומיות; מועצות אזוריות אינן מדורגות כי תאונות משויכות לפי היישוב.`}`)}`;
-  return page("דירוג ארצי", `${r.meta.name} מול ${k.nationalSetSize > 230 ? "הרשויות המקומיות" : "עיריות ומועצות מקומיות"}`, body, r);
+  ${srcNote(r, `${esc(k.note)}${k.nationalSetSize > 230 ? "" : ` הדירוג ב־${k.nationalSetSize} עיריות ומועצות מקומיות; מועצות אזוריות אינן מדורגות כי תאונות משויכות לפי היישוב.`}${commNote(r)}`)}`;
+  return page("דירוג ארצי", `${r.meta.name} מול ${k.nationalSetSize > 230 ? "הרשויות המקומיות" : "עיריות ומועצות מקומיות"}${star(r)}`, body, r);
 }
 
 
@@ -651,13 +669,13 @@ function pPersons(r: R): string {
       { name: "תושבי חוץ", color: COLORS.nat, values: [res.killed.outside, res.severe.outside, res.light.outside] }], { width: 480, height: 130 })}
     <div class="legend"><span><i style="background:${COLORS.primary}"></i>תושבי הרשות</span><span><i style="background:${COLORS.nat}"></i>תושבי חוץ</span></div>
     ${(() => { const t = res.killed.resident + res.severe.resident, o = res.killed.outside + res.severe.outside; return t + o ? `<div class="insight"><b>${pct((t / (t + o)) * 100)}</b> מההרוגים והפצועים קשה בשטח הרשות הם תושבי הרשות, ו־${pct((o / (t + o)) * 100)} תושבי חוץ.</div>` : ""; })()}</div>` : "";
-  const ydCard = yd ? `<div class="cols"><div class="card"><h3>נהגים צעירים (17–24) – תאונות קטלניות וקשות</h3><div class="kpis">${kpi(fmt(yd.young), "תאונות עם נהג צעיר")}${kpi(pct(yd.pct), "מהתאונות הקטלניות והקשות")}${kpi(pct(yd.national.pct), "ארצי")}${yd.newDrivers ? kpi(fmt(yd.newDrivers), "נהגים חדשים (פחות משנתיים)") : ""}</div></div>
+  const ydCard = yd ? `<div class="cols"><div class="card"><h3>מעורבות נהג צעיר (עד גיל 24) – תאונות קטלניות וקשות</h3><div class="kpis">${kpi(`${fmt(yd.young)}<div style="font-size:.5em;font-weight:400">(${pct(yd.pct)})</div>`, "מספר התאונות הקטלניות והקשות שבהן היה מעורב נהג צעיר")}${yd.newDrivers ? kpi(fmt(yd.newDrivers), "נהגים חדשים (פחות משנתיים)") : ""}</div></div>
     <div class="card"><h3>לפי שנה</h3>${columnChart(yd.byYear.map((x: R) => String(x.year)), yd.byYear.map((x: R) => x.young), undefined, { height: 170 })}</div></div>` : "";
   const agesCard = pr.ages ? `<div class="card"><h3>הרוגים ופצועים קשה לפי גיל (${yrs(r)})</h3>${columnChart(pr.ages.severe.map((x: R) => x.label), pr.ages.severe.map((x: R) => x.pct), pr.ages.national.map((x: R) => x.pct), { unit: "%", width: 480, height: 150 })}
     <div class="legend"><span><i style="background:${COLORS.primary}"></i>${esc(r.meta.name)}</span><span><i class="ln"></i>${esc(natLabel(r))} (קו)</span></div></div>` : "";
   const body = `${resCard}${agesCard}${ydCard}
   ${!res ? `<div class="note no-print">פילוח תושבים / תושבי חוץ יוצג כשנטען קובץ הנפגעים.</div>` : ""}${!yd ? `<div class="note no-print">ניתוח נהגים צעירים יוצג כשנטען קובץ המעורבים.</div>` : ""}
-  ${srcNote(r, "תושב – יישוב המגורים של הנפגע בתחום הרשות. נהג צעיר – נהג מעורב בגיל 17–24.")}`;
+  ${srcNote(r, "תושב – יישוב המגורים של הנפגע בתחום הרשות. נהג צעיר – נהג עד גיל 24.")}`;
   return page("תושבים, תושבי חוץ ונהגים צעירים", scopeSub(r), body, r);
 }
 
@@ -665,7 +683,7 @@ function pPersons(r: R): string {
 // Pages built from the Superfile (person level): road users, pedestrians in depth, drivers / time / junctions.
 // ---------------------------------------------------------------------------------------------------------------
 const sh = (c: number, t: number): number | null => (t > 0 ? (c / t) * 100 : null);
-const sfNote = (r: R, extra = "") => `<div class="note">מקור: נתוני הרלב״ד – כל המעורבים בתאונות בדרכים עירוניות, ${yrs(r)}. הרוגים ופצועים קשה לפי חומרת הפגיעה של המעורב.${extra ? " " + extra : ""}</div>`;
+const sfNote = (r: R, extra = "") => `<div class="note">${SRC_CREDIT}. הנתונים: כל המעורבים בתאונות בדרכים עירוניות, ${yrs(r)}; הרוגים ופצועים קשה לפי חומרת הפגיעה של המעורב.${extra ? " " + extra : ""}</div>`;
 
 /** Rows for pairBars from two count arrays (authority vs national), shares of each total. */
 function shareRows(labels: string[], a: number[], n: number[], ta?: number, tn?: number): { label: string; a: number | null; b: number | null }[] {
@@ -689,12 +707,18 @@ function pUsers(r: R): string {
   const resPop = rel?.jewsOthers ?? null;
   const SNk = SN.jews + SN.arabs + SN.others;
   const genderSectorRows = [
-    { label: "גברים", a: sh(g.male, g.male + g.female), b: sh(gn.male, gn.male + gn.female) },
-    { label: "נשים", a: sh(g.female, g.male + g.female), b: sh(gn.female, gn.male + gn.female) },
     ...(sectorKnown >= 10 ? [{ label: "יהודים ואחרים", a: sh(S.jews + S.others, sectorKnown), b: sh(SN.jews + SN.others, SNk) }, { label: "ערבים", a: sh(S.arabs, sectorKnown), b: sh(SN.arabs, SNk) }] : []),
   ];
   const sectorNote = sectorKnown >= 10 && resPop !== null && resPop < 99 ? `<div class="note">ערבים הם ${pct(100 - resPop, 1)} מתושבי הרשות ו־${pct(sh(S.arabs, sectorKnown), 1)} מהנפגעים חמור.</div>` : "";
-  const sectorCard = `<div class="card"><h3>מגדר וחברה <span class="hint">נפגעים חמור: הרוגים ופצועים קשה</span></h3>${pairBars(genderSectorRows, "%", false, 360, 33)}${legendAuth(r.meta.name, natLabel(r))}${sectorNote}</div>`;
+  const sForeign = S.foreigners ?? 0, sUnknown = S.unknown ?? 0;
+  const sectorExcl = sForeign > 0 || sUnknown > 0 ? `<div class="note">בגרף אינם נכללים זרים (${fmt(sForeign)}) ומי שהחברה שלו אינה ידועה (${fmt(sUnknown)}).</div>` : "";
+  // two separate widgets (#118): society as grouped bars, gender as a small infographic (man and woman figures filled in proportion)
+  const societyCard = genderSectorRows.length ? `<div class="card"><h3>חברה <span class="hint">נפגעים חמור: הרוגים ופצועים קשה, מתוך ${fmt(sectorKnown)} נפגעים חמור שהחברה שלהם ידועה</span></h3>${pairBars(genderSectorRows, "%", false, 360, 33)}${legendAuth(r.meta.name, natLabel(r))}${sectorNote}${sectorExcl}</div>` : "";
+  const genderCard = g.male + g.female > 0 ? `<div class="card"><h3>מגדר <span class="hint">נפגעים חמור: הרוגים ופצועים קשה</span></h3>${genderInfographic([
+    { label: r.meta.name, male: sh(g.male, g.male + g.female), color: COLORS.primary },
+    ...(gn.male + gn.female > 0 ? [{ label: natLabel(r), male: sh(gn.male, gn.male + gn.female), color: COLORS.nat }] : []),
+  ], { male: "גברים", female: "נשים" })}</div>` : "";
+  const sectorCard = `<div>${societyCard}${genderCard}</div>`;
   const rs = a.residents, away = a.residentsAway;
   const resKnown = rs ? rs.resident + rs.outside : 0;
   const resCard = rs && resKnown ? `<div class="card"><h3>תושבים ותושבי חוץ <span class="hint">נפגעים חמור בדרכים עירוניות בלבד</span></h3>
@@ -711,7 +735,7 @@ function pUsers(r: R): string {
   ${sectorCard}</div>
   ${resCard || `<div class="note">אין נתוני יישוב מגורים.</div>`}
   <div class="insight">${top ? `קבוצת המשתמשים הגדולה בנפגעים חמור: <b>${esc(top.label)}</b> (${pct(top.a)}; ${pct(top.b)} ארצי). ` : ""}משתמשי הדרך הפגיעים (הולכי רגל, אופנוע, אופניים וקורקינט) הם <b>${pct(vA)}</b> מהנפגעים חמור${vN !== null ? ` לעומת ${pct(vN)} ארצית` : ""}.</div>
-  ${sfNote(r, "קבוצת ״אופניים וקורקינט חשמליים״ נפרדת מאופניים רגילים.")}`;
+  ${sfNote(r)}`;
   return page("משתמשי דרך נפגעים", `${r.meta.name} · נפגעים חמור לפי סוג משתמש דרך, קבוצת גיל, מגדר וחברה`, body, r);
 }
 
@@ -724,7 +748,7 @@ function pPedDeep(r: R): string {
   const old = sumFrom(p.ages.counts, 9), oldN = sumFrom(pn.ages.counts, 9);
   const child = sumFrom(p.ages.counts, 0, 3), childN = sumFrom(pn.ages.counts, 0, 3);
   const placeRows = shareRows(p.place.labels, p.place.counts, pn.place.counts);
-  const wayRows = shareRows(p.way.labels, p.way.counts, pn.way.counts);
+  const wayRows = shareRows(p.way.labels, p.way.counts, pn.way.counts).filter((x) => x.label !== "אחר"); // "אחר" cannot be explained from the field values (#124)
   const ageRows = shareRows(p.ages.labels, p.ages.counts, pn.ages.counts, p.ages.known, pn.ages.known);
   const atCross = p.place.counts[0] + p.place.counts[1], atCrossN = pn.place.counts[0] + pn.place.counts[1];
   const V = sf.victims, H = sf.hitters, M: number[][] = a.matrix, MN: number[][] = n.matrix;
@@ -738,7 +762,7 @@ function pPedDeep(r: R): string {
   <div class="kpis five">${kpi(fmt(p.total), "הולכי רגל שנהרגו או נפצעו קשה")}${kpi(fmt(p.killed), "מהם הרוגים", "red")}${kpi(fmt(old), "מהם בני 65+")}${kpi(fmt(child), "מהם ילדים עד גיל 14")}${kpi(pct(sh(ped.total, a.ksi)), `מכלל הנפגעים הקשים (${pct(sh(pedN.total, n.ksi))} ארצי)`)}</div>
   <div class="cols"><div class="card"><h3>גיל הולכי הרגל (${p.ages.known} שגילם ידוע${p.total > p.ages.known ? ` · ${p.total - p.ages.known} לא ידוע` : ""})</h3>${pairBars(ageRows, "%", false, 360, 38)}${legendAuth(r.meta.name, natLabel(r))}</div>
   <div class="card"><h3>מקום החצייה (${p.place.known} שהמקום ידוע · ${p.total - p.place.known} לא ידוע)</h3>${pairBars(placeRows, "%", false, 360, 38)}${legendAuth(r.meta.name, natLabel(r))}</div></div>
-  <div class="cols"><div class="card"><h3>אופן החצייה (${p.way.known} שהאופן ידוע · ${p.total - p.way.known} לא ידוע)</h3>${pairBars(wayRows, "%", false, 360, 38)}</div>
+  <div class="cols"><div class="card"><h3>אופן החצייה (${p.way.known} שהאופן ידוע · ${p.total - p.way.known} לא ידוע)</h3>${pairBars(wayRows, "%", false, 360, 38)}<div class="note">הקטגוריה ״אחר״ אינה מוצגת. האחוזים הם מכלל הולכי הרגל שאופן החצייה שלהם ידוע.</div></div>
   <div class="card"><h3>עיקרי הממצאים</h3><div>${p.place.known ? `<b>${pct(sh(atCross, p.place.known))}</b> מהולכי הרגל נפגעו במעבר חצייה (${pct(sh(atCrossN, pn.place.known))} ארצי)${atCross ? `, מהם ${p.place.counts[1]} במעבר ללא רמזור` : ""}. ` : ""}<b>${pct(sh(old, p.ages.known))}</b> הם בני 65+ (${pct(sh(oldN, pn.ages.known))} ארצי) ו־<b>${pct(sh(child, p.ages.known))}</b> ילדים עד גיל 14 (${pct(sh(childN, pn.ages.known))} ארצי).${heavyShare !== null ? ` ${pct(heavyShare)} מהפגיעות בהולכי רגל היו בידי משאית, רכב מסחרי או אוטובוס (${pct(heavyShareN)} ארצי).` : ""}</div></div></div>
   <div class="card"><h3>הולכי רגל הרוגים ופצועים קשה, לפי הצד השני בתאונה</h3>${matrix}
     <div class="note">הצד השני = הנהג או הרוכב האחר המעורב בתאונה; כשיש כמה צדדים נבחר הכבד ביותר. ״ללא צד שני״ – תאונה עצמית או נפגע בכלי הרכב היחיד.</div></div>
@@ -751,20 +775,21 @@ function pDrivers(r: R): string {
   const hours = t.hours.map((v: number) => sh(v, d.accidents)), hoursN = tn.hours.map((v: number) => sh(v, dn.accidents));
   const hourLabels = t.hours.map((_: number, i: number) => (i % 3 === 0 ? String(i) : ""));
   const wdRows = t.weekdayLabels.map((l: string, i: number) => ({ label: l, a: sh(t.weekdays[i], d.accidents), b: sh(tn.weekdays[i], dn.accidents) }));
-  const ctrlRows = shareRows(j.control.labels, j.control.counts, jn.control.counts).filter((x) => (x.a ?? 0) > 0 || (x.b ?? 0) >= 2);
+  // "אחר" is dropped (cannot be explained from the field values); "ללא בקרה" is explained in the card note (#124).
+  const ctrlRows = shareRows(j.control.labels, j.control.counts, jn.control.counts).filter((x) => x.label !== "אחר" && ((x.a ?? 0) > 0 || (x.b ?? 0) >= 2));
   const night = sh(t.night, d.accidents), nightN = sh(tn.night, dn.accidents);
   const body = `
-  <div class="kpis">${kpi(fmt(d.accidents), "תאונות קטלניות וקשות")}${kpi(fmt(d.young), "מהן עם נהג צעיר (17–24)")}${kpi(pct(sh(d.young, d.accidents)), "מהתאונות")}${kpi(pct(sh(dn.young, dn.accidents)), natLabel(r))}${kpi(fmt(d.newDrivers), "עם נהג חדש (פחות משנתיים)")}</div>
-  <div class="cols"><div class="card"><h3>תאונות קטלניות וקשות עם נהג צעיר, לפי שנה</h3>${columnChart(sf.years.map(String), d.youngByYear, undefined, { height: 120 })}
-    <div class="note">${fmt(d.youngDrivers)} נהגים צעירים מתוך ${fmt(d.drivers)} נהגים שהסטטוס שלהם ידוע (${pct(sh(d.youngDrivers, d.drivers))}; ${pct(sh(dn.youngDrivers, dn.drivers))} ארצי).</div></div>
+  <div class="kpis">${kpi(fmt(d.accidents), "תאונות קטלניות וקשות")}${kpi(`${fmt(d.young)}<div style="font-size:.5em;font-weight:400">(${pct(d.youngPct)})</div>`, "מעורבות נהג צעיר (עד גיל 24): מספר התאונות הקטלניות והקשות שבהן היה מעורב נהג צעיר")}${kpi(fmt(d.newDrivers), "תאונות עם נהג חדש (פחות משנתיים)")}</div>
+  <div class="cols"><div class="card"><h3>תאונות קטלניות וקשות עם נהג צעיר (עד גיל 24), לפי שנה</h3>${columnChart(sf.years.map(String), d.youngByYear, undefined, { height: 120 })}
+    <div class="note">בתאונות אלה היו מעורבים ${fmt(d.youngDrivers)} נהגים צעירים (תאונה אחת יכולה לכלול יותר מנהג צעיר אחד).</div></div>
   <div class="card"><h3>ימות השבוע – % מהתאונות הקטלניות והקשות</h3>${columnChart(t.weekdayLabels, wdRows.map((x: R) => x.a), wdRows.map((x: R) => x.b), { unit: "%", height: 120 })}${legendAuth(r.meta.name, natLabel(r), true)}</div></div>
   <div class="card"><h3>שעת התאונה – אחוז מהתאונות הקטלניות והקשות בכל שעה</h3>${columnChart(hourLabels, hours, hoursN, { unit: "%", width: 760, height: 105 })}
     <div class="legend"><span><i style="background:${COLORS.primary}"></i>${esc(r.meta.name)}</span><span><i class="ln"></i>${esc(natLabel(r))} (קו)</span></div></div>
-  <div class="cols"><div class="card"><h3>בקרה בצומת – ${j.atJunction} תאונות בצמתים (${j.control.known} שהבקרה ידועה)</h3>${ctrlRows.length ? pairBars(ctrlRows, "%", true, 360, 38) : `<div class="note">אין נתוני בקרה.</div>`}${legendAuth(r.meta.name, natLabel(r))}</div>
+  <div class="cols"><div class="card"><h3>בקרה בצומת – ${j.atJunction} תאונות בצמתים (${j.control.known} שהבקרה ידועה)</h3>${ctrlRows.length ? pairBars(ctrlRows, "%", true, 360, 38) : `<div class="note">אין נתוני בקרה.</div>`}${legendAuth(r.meta.name, natLabel(r))}<div class="note">ללא בקרה – צומת שאין בו רמזור ואין בו תמרור עצור או זכות קדימה. הקטגוריה ״אחר״ אינה מוצגת, והאחוזים הם מכלל התאונות בצמתים שהבקרה בהן ידועה.</div></div>
   <div class="card"><h3>סוג התשתית במקום התאונה</h3>${a.infra.length ? hbars(a.infra.map((x: R) => ({ label: x.label, v: x.n })), { decimals: 0, width: 360 }) : `<div class="note">אין נתוני תשתית.</div>`}
     <div class="note">מוצגים סוגי תשתית מוגדרים בלבד (ללא ״אחר״ ו״לא ידוע״).</div></div></div>
-  <div class="insight">${pct(sh(d.young, d.accidents))} מהתאונות הקטלניות והקשות כללו נהג צעיר (${pct(sh(dn.young, dn.accidents))} ארצי). ${pct(night)} אירעו בלילה (${pct(nightN)} ארצי), ו־${pct(sh(j.atJunction, j.accidents))} בצמתים (${pct(sh(jn.atJunction, jn.accidents))} ארצי).</div>
-  ${sfNote(r, "נהג צעיר ונהג חדש לפי שדות מחושבים בקובץ; מי שלא היה הנהג בתאונה אינו נספר.")}`;
+  <div class="insight">${pct(d.youngPct)} מהתאונות הקטלניות והקשות כללו נהג צעיר, עד גיל 24 (${pct(dn.youngPct)} ארצי). ${pct(night)} אירעו בלילה (${pct(nightN)} ארצי), ו־${pct(sh(j.atJunction, j.accidents))} בצמתים (${pct(sh(jn.atJunction, jn.accidents))} ארצי).</div>
+  ${sfNote(r, "נהג צעיר – נהג עד גיל 24; נהג חדש – נהג שסומן בנתוני הרלב״ד כנהג חדש. מי שלא היה הנהג בתאונה אינו נספר.")}`;
   return page("נהגים, שעות ומאפייני התאונה", `${r.meta.name} · תאונות קטלניות וקשות · ${yrs(r)}`, body, r);
 }
 
@@ -773,13 +798,13 @@ function pMatrix(r: R): string {
   if (!m) return page("מטריצת יישובים", "", missingBox(["localities"]), r);
   const maxFs = Math.max(1, ...m.rows.map((x: R) => x.fsAccidents)), maxRate = Math.max(1e-9, ...m.rows.map((x: R) => x.injPer1000 ?? 0));
   const heat = (v: number, max: number) => `background:rgba(216,67,21,${Math.min(0.85, (v / max) * 0.85).toFixed(2)})`;
-  const rows = m.rows.slice(0, 22).map((x: R) => `<tr><td>${esc(x.name)}</td><td class="num">${fmt(x.pop)}</td><td class="num">${x.injuryAccidents}</td><td class="num hm" style="${heat(x.fsAccidents, maxFs)}">${x.fsAccidents}</td>
+  const rows = m.rows.slice(0, 22).map((x: R) => `<tr><td>${esc(x.name)}</td><td class="num">${fmt(x.pop)}</td><td class="num hm" style="${heat(x.fsAccidents, maxFs)}">${x.fsAccidents}</td>
     <td class="num">${x.casualties}</td><td class="num">${x.pedFs}</td><td class="num">${x.nightFs}</td><td class="num hm" style="${heat(x.injPer1000 ?? 0, maxRate)}">${fmt(x.injPer1000, 2)}</td><td><span class="prio ${x.priority === "גבוהה" ? "hi" : x.priority === "בינונית" ? "mid" : "lo"}">${x.priority}</span></td></tr>`).join("");
   const iu = m.interurban;
   const body = `
   <div class="insight">המועצה כוללת <b>${m.settlements}</b> יישובים. במטריצה כל יישוב מדורג לפי היקף התאונות ולפי שיעורן ביחס לאוכלוסייה; עדיפות גבוהה = מעל החציון בשני הצירים ויש תאונות קטלניות או קשות.</div>
-  <div class="card"><h3>מטריצת יישובים · ${yrs(r)}</h3><table class="t xs"><thead><tr><th>יישוב</th><th class="num">תושבים</th><th class="num">תאונות עם נפגעים</th><th class="num">קטלניות וקשות</th><th class="num">הרוגים ופצועים קשה</th><th class="num">הולכי רגל</th><th class="num">בלילה</th><th class="num">ל־1,000 תושבים בשנה</th><th>עדיפות</th></tr></thead>
-  <tbody>${rows}<tr class="me"><td>דרכים בין־עירוניות בשטח המועצה</td><td></td><td class="num">${iu.injuryAccidents}</td><td class="num">${iu.fsAccidents}</td><td class="num">${iu.casualties}</td><td class="num">${iu.pedFs}</td><td class="num">${iu.nightFs}</td><td></td><td></td></tr></tbody></table>
+  <div class="card"><h3>מטריצת יישובים · ${yrs(r)}</h3><table class="t xs"><thead><tr><th>יישוב</th><th class="num">תושבים</th><th class="num">קטלניות וקשות</th><th class="num">הרוגים ופצועים קשה</th><th class="num">הולכי רגל</th><th class="num">בלילה</th><th class="num">ל־1,000 תושבים בשנה</th><th>עדיפות</th></tr></thead>
+  <tbody>${rows}<tr class="me"><td>דרכים בין־עירוניות בשטח המועצה</td><td></td><td class="num">${iu.fsAccidents}</td><td class="num">${iu.casualties}</td><td class="num">${iu.pedFs}</td><td class="num">${iu.nightFs}</td><td></td><td></td></tr></tbody></table>
   ${m.rows.length > 22 ? `<div class="note">מוצגים 22 היישובים המובילים מתוך ${m.rows.length}.</div>` : ""}</div>
   <div class="insight">${iu.fsAccidents ? `<b>${pct((iu.fsAccidents / Math.max(1, iu.fsAccidents + m.rows.reduce((s: number, x: R) => s + x.fsAccidents, 0))) * 100)}</b> מהתאונות הקטלניות והקשות בשטח המועצה אירעו בדרכים הבין־עירוניות – ` : ""}היישובים בעדיפות גבוהה: <b>${esc(m.rows.filter((x: R) => x.priority === "גבוהה").slice(0, 5).map((x: R) => x.name).join(", ") || "—")}</b>.</div>
   ${srcNote(r, "תאונות ביישובים לפי סמל היישוב; דרכים בין־עירוניות – תאונות מחוץ ליישובים בשטח אזורי התנועה של המועצה. אוכלוסייה: קובץ היישובים של הלמ״ס.")}`;
@@ -790,11 +815,11 @@ function pRoadHotspots(r: R): string {
   const h = r.hotspots?.roads;
   if (!h) return page("מוקדים בדרכים", "", missingBox(["accidents"]), r);
   const body = `
-  <div class="card"><h3>דרכים בין־עירוניות מובילות בשטח המועצה</h3><table class="t sm"><thead><tr><th>#</th><th>כביש</th><th class="num">קטלניות וקשות</th><th class="num">מהן קטלניות</th><th class="num">תאונות עם נפגעים</th></tr></thead><tbody>
-  ${h.roads.map((x: R) => `<tr><td>${x.rank}</td><td>כביש ${x.road}</td><td class="num">${x.fsAccidents}</td><td class="num">${x.fatal}</td><td class="num">${x.injuryAccidents}</td></tr>`).join("")}
-  <tr class="me"><td></td><td>סה״כ בדרכים הבין־עירוניות</td><td class="num">${h.totalFs}</td><td></td><td class="num">${h.totalInjury}</td></tr></tbody></table></div>
-  ${h.junctions.length ? `<div class="card"><h3>צמתים בין־עירוניים מובילים</h3><table class="t sm"><thead><tr><th>#</th><th>צומת</th><th class="num">תאונות עם נפגעים</th><th class="num">מהן קטלניות וקשות</th></tr></thead><tbody>
-  ${h.junctions.map((x: R) => `<tr><td>${x.rank}</td><td>${esc(x.name)}</td><td class="num">${x.injuryAccidents}</td><td class="num">${x.fatalSevere}</td></tr>`).join("")}</tbody></table></div>` : ""}
+  <div class="card"><h3>דרכים בין־עירוניות מובילות בשטח המועצה</h3><table class="t sm"><thead><tr><th>#</th><th>כביש</th><th class="num">קטלניות וקשות</th><th class="num">מהן קטלניות</th></tr></thead><tbody>
+  ${h.roads.map((x: R) => `<tr><td>${x.rank}</td><td>כביש ${x.road}</td><td class="num">${x.fsAccidents}</td><td class="num">${x.fatal}</td></tr>`).join("")}
+  <tr class="me"><td></td><td>סה״כ בדרכים הבין־עירוניות</td><td class="num">${h.totalFs}</td><td class="num">${h.roads.reduce((t: number, x: R) => t + x.fatal, 0)}</td></tr></tbody></table></div>
+  ${h.junctions.length ? `<div class="card"><h3>צמתים בין־עירוניים מובילים</h3><table class="t sm"><thead><tr><th>#</th><th>צומת</th><th class="num">קטלניות וקשות</th></tr></thead><tbody>
+  ${h.junctions.map((x: R) => `<tr><td>${x.rank}</td><td>${esc(x.name)}</td><td class="num">${x.fatalSevere}</td></tr>`).join("")}</tbody></table></div>` : ""}
   <div class="insight">מוצגים 10 המוקדים המובילים; <b>הרשימה המלאה נמצאת ברלב״ד.</b> ${h.roads[0] ? `הדרך המובילה: <b>כביש ${h.roads[0].road}</b> – ${h.roads[0].fsAccidents} תאונות קטלניות וקשות.` : ""}</div>
   ${srcNote(r, "דרך לפי מספר הכביש בתיק התאונה. השיוך לשטח המועצה לפי אזורי התנועה של המודל הארצי.")}`;
   return page("מוקדים בדרכים הבין־עירוניות", `${r.meta.name} · ${yrs(r)}`, body, r);
@@ -834,12 +859,27 @@ function pAbout(r: R): string {
   return `<section class="page back">
   <div><h3>על העלון</h3><p>בעלון מוצגים עיקרי המגמות בבטיחות בדרכים ב${esc(r.meta.name)} בשנים ${yrs(r)}, לצד השוואה לרשויות דומות, כדי לזהות מוקדי סיכון, לעקוב אחר שינויים ולתעדף פעולות.</p></div>
   <div><h3>הגדרות</h3><ul>
-   <li><b>תאונה קטלנית</b> – נהרג לפחות אדם אחד, או נפטר תוך 30 יום. <b>תאונה קשה</b> – לפחות פצוע קשה אחד, ללא הרוגים. <b>תאונה קלה</b> – נפצעו קל בלבד. <b>נפגעים חמור</b> – הרוגים ופצועים קשה; <b>תאונות חמורות</b> – תאונות קטלניות וקשות.</li>
-   <li><b>צומת</b> – כולל תאונות סמוכות לצומת; <b>לא בצומת</b> – לאורך הרחוב. <b>מעגל תנועה</b> – תאונה בצומת עד 35 מ׳ ממעגל תנועה.</li>
-   <li><b>אורך רחוב</b> – לפי שכבת הרחובות; רחוב בקו כפול נספר כחצי. <b>אזור תנועה</b> – יחידה מרחבית של המודל הארצי (נתיבי ישראל).</li></ul></div>
-  <div><h3>שיטה</h3><ul><li>שיוך תאונה לרשות לפי סמל היישוב שבו אירעה.</li><li>שיעורים ל־10,000 תושבים לפי האוכלוסייה ${r.meta.populationPerYearLoaded ? "בכל שנה" : "העדכנית ברשות"}.</li><li>קבוצת ההשוואה: מגזר וגודל אוכלוסייה. מקום 1 = השיעור הנמוך ביותר.</li><li>מוקדים: 10 המובילים; הרשימה המלאה ברלב״ד.</li></ul></div>
+   <li><b>תאונה קטלנית:</b> תאונה שבה נהרג לפחות אדם אחד.</li>
+   <li><b>תאונה קשה:</b> תאונה שבה נפצע קשה לפחות אדם אחד ולא נהרג איש.</li>
+   <li><b>תאונה חמורה:</b> תאונה קטלנית או קשה.</li>
+   <li><b>נפגע חמור:</b> הרוג או פצוע קשה.</li>
+   <li><b>תאונה קלה:</b> תאונה שבה נפצעו קל בלבד. תאונות קלות אינן חלק מהניתוח בעלון; ככל שהן מוזכרות, הדבר נעשה להקשר בלבד.</li>
+   <li><b>נהג צעיר:</b> נהג עד גיל 24. <b>נהג חדש:</b> נהג שסומן בנתוני הרלב״ד כנהג חדש (ותק רישיון קצר).</li>
+   <li><b>תאונה בצומת:</b> תאונה שאירעה בצומת או סמוך לו. <b>תאונה לא בצומת:</b> תאונה שאירעה לאורך הרחוב.</li>
+   <li><b>תאונה במעגל תנועה:</b> תאונה בצומת, במרחק של עד 35 מ׳ ממעגל תנועה בשכבת משרד התחבורה.</li>
+   <li><b>אורך רחוב:</b> לפי נתוני חברת מפה; רחוב המשורטט בקו כפול נספר כחצי מסכום האורכים.</li>
+   <li><b>אזור תנועה:</b> יחידה מרחבית של המודל הארצי של משרד התחבורה ונתיבי ישראל.</li>
+   <li><b>מב״א:</b> מנהל בטיחות אזורי.</li></ul></div>
+  <div><h3>שיטה</h3><ul>
+   <li><b>מקורות:</b> נתוני הרלב״ד, הלמ״ס, משטרת ישראל, מכון גרטנר ומשרד התחבורה, ותחקירי מב״אים (פירוט ברשימת מקורות הנתונים להלן).</li>
+   <li><b>תקופה:</b> ${yrs(r)}.</li>
+   <li><b>היקף:</b> ${r.regional ? "כלל הדרכים בשטח המועצה (עירוניות ובין־עירוניות)" : "דרכים עירוניות"}. תאונה משויכת לרשות לפי סמל היישוב שבו אירעה.</li>
+   <li><b>קבוצות השוואה:</b> לפי סיווג הלמ״ס, לפי מגזר וגודל אוכלוסייה. מקום 1 = השיעור הנמוך ביותר.</li>
+   <li><b>נרמול:</b> שיעורי הנפגעים והתאונות מחושבים ל־10,000 תושבים בשנה, לפי האוכלוסייה ${r.meta.populationPerYearLoaded ? "בכל שנה" : "העדכנית ברשות"}; שיעורי אזורי תנועה ויישובים מחושבים ל־1,000 תושבים בשנה; שיעורים ברחובות מחושבים ל־1,000 מ׳ אורך רחוב.</li>
+   <li><b>רמזור הרבעונים:</b> הרשויות בארץ מדורגות לארבעה רבעונים לפי השיעור. ירוק – הרבע בעל השיעור הנמוך ביותר, אדום – הרבע בעל השיעור הגבוה ביותר; העיגול הגדול מציין את רבעון הרשות.</li>
+   <li><b>מוקדים:</b> מוצגים 10 המוקדים המובילים; הרשימה המלאה נמצאת ברלב״ד.</li></ul></div>
   <div class="boxed"><h3>מקורות הנתונים</h3><ul class="srcs">${srcItems}</ul></div>
-  <div class="made">מקור הנתונים: מאגר נתוני הרלב״ד, המבוסס בין היתר על נתוני הלמ״ס, משטרת ישראל, מכון גרטנר ומשרד התחבורה, ועל תחקירי מנהלי אזור בטיחות (מב״אים). רשת הרחובות: חברת מפה. הופק ב־${new Date(r.meta.generatedAt).toLocaleDateString("he-IL")}.</div>
+  <div class="made">${SRC_CREDIT}. רשת הרחובות ושכבות הרקע: חברת מפה. הופק ב־${new Date(r.meta.generatedAt).toLocaleDateString("he-IL")}.</div>
   <div class="credit">מוגש על ידי חטיבת המידע והמחקר, הרשות הלאומית לבטיחות בדרכים</div>
   <div class="logos"><img class="mot" src="assets/mot.png" alt=""/><img src="assets/ralbad.png" alt=""/></div></section>`;
 }

@@ -195,7 +195,7 @@ export async function exportPptx(r: R): Promise<void> {
   if (a && !a.missing) {
     const s = slide("תאונות דרכים", `${r.meta.name} · ${r.scopeLabel}`);
     const last = a.lastYear;
-    kpis(s, [[fmt(last.fatal), `תאונות קטלניות ב־${last.year} (נהרגו ${fmt(last.killed)})`, "crash"], [fmt(last.severe), `תאונות קשות ב־${last.year}`, "car"], [fmt(last.light), `תאונות קלות ב־${last.year}`, "car"], [pct(a.junction.sharePct), "מהקטלניות והקשות בצמתים", "junction"], [pct(a.darkPct), "בשעות החשכה", "moon"]]);
+    kpis(s, [[fmt(last.fatal), `תאונות קטלניות ב־${last.year} (נהרגו ${fmt(last.killed)})`, "crash"], [fmt(last.severe), `תאונות קשות ב־${last.year}`, "car"], [fmt(last.fatal + last.severe), `קטלניות וקשות ב־${last.year}`, "crash"], [pct(a.junction.sharePct), "מהקטלניות והקשות בצמתים", "junction"], [pct(a.darkPct), "בשעות החשכה", "moon"]]);
     bar(s, a.years.map(String), [{ name: "קשות", values: a.byYear.map((x: R) => x.severe), color: C.blue }, { name: "קטלניות", values: a.byYear.map((x: R) => x.fatal), color: C.tile }], { x: 5.15, y: 2.8, w: 7.8, h: 3.25, title: "תאונות קטלניות וקשות לפי שנה", stacked: true });
     const jt = a.junctionTypes;
     if (jt) bar(s, ["מרומזר", "מעגל תנועה", "לא מרומזר"], [{ name: r.meta.name, values: [jt.authority.pct.signal, jt.authority.pct.roundabout, jt.authority.pct.other], color: C.blue },
@@ -232,21 +232,21 @@ export async function exportPptx(r: R): Promise<void> {
     const s = slide("מוקדי תאונות", `${r.meta.name} · 10 המוקדים המובילים · הרשימה המלאה ברלב״ד`);
     if (h.regional) {
       card(s, 6.75, 1.45, 6.2, 5.5, "דרכים בין־עירוניות מובילות");
-      table(s, ["#", "כביש", "קטלניות וקשות", "עם נפגעים"], h.roads.roads.map((x: R) => [x.rank, `כביש ${x.road}`, x.fsAccidents, x.injuryAccidents]), { x: 6.9, y: 1.95, w: 5.9 });
-      if (h.roads.junctions.length) { card(s, 0.35, 1.45, 6.25, 5.5, "צמתים בין־עירוניים מובילים"); table(s, ["#", "צומת", "עם נפגעים", "קטלניות וקשות"], h.roads.junctions.map((x: R) => [x.rank, x.name, x.injuryAccidents, x.fatalSevere]), { x: 0.5, y: 1.95, w: 5.95 }); }
+      table(s, ["#", "כביש", "קטלניות וקשות", "מהן קטלניות"], h.roads.roads.map((x: R) => [x.rank, `כביש ${x.road}`, x.fsAccidents, x.fatal]), { x: 6.9, y: 1.95, w: 5.9 });
+      if (h.roads.junctions.length) { card(s, 0.35, 1.45, 6.25, 5.5, "צמתים בין־עירוניים מובילים"); table(s, ["#", "צומת", "קטלניות וקשות"], h.roads.junctions.map((x: R) => [x.rank, x.name, x.fatalSevere]), { x: 0.5, y: 1.95, w: 5.95 }); }
     } else {
       const per = h.streets.rankedBy === "per1000m";
       card(s, 6.75, 1.45, 6.2, 5.5, "רחובות מובילים – קטלניות וקשות לאורך הרחוב");
       table(s, ["#", "רחוב", "תאונות", per ? "ל־1,000 מ׳" : "%", "מהירות"], h.streets.top.map((x: R) => [x.rank, x.name, x.count, per ? fmt(x.per1000m, 1) : pct(x.pct), x.speed ? `${x.speed}` : "—"]), { x: 6.9, y: 1.95, w: 5.9, fontSize: 10.5 });
-      card(s, 0.35, 1.45, 6.25, 5.5, "צמתים מובילים – כל התאונות עם נפגעים");
-      table(s, ["#", "צומת", "סוג", "עם נפגעים", "קטלניות וקשות"], h.junctions.top.map((x: R) => [x.rank, x.name, x.type ?? "—", x.injuryAccidents, x.fatalSevere]), { x: 0.5, y: 1.95, w: 5.95, fontSize: 10.5 });
+      card(s, 0.35, 1.45, 6.25, 5.5, "צמתים מובילים – תאונות קטלניות וקשות");
+      table(s, ["#", "צומת", "סוג", "קטלניות וקשות"], h.junctions.top.map((x: R) => [x.rank, x.name, x.type ?? "—", x.fatalSevere]), { x: 0.5, y: 1.95, w: 5.95, fontSize: 10.5 });
     }
   }
   if (r.matrix) {
     const s = slide("מטריצת יישובים", `${r.meta.name} · יישובי המועצה לפי היקף ושיעור התאונות`);
-    const rows = r.matrix.rows.slice(0, 14).map((x: R) => [x.name, fmt(x.pop), x.injuryAccidents, x.fsAccidents, fmt(x.injPer1000, 2), x.priority]);
+    const rows = r.matrix.rows.slice(0, 14).map((x: R) => [x.name, fmt(x.pop), x.fsAccidents, fmt(x.injPer1000, 2), x.priority]);
     card(s, 0.35, 1.45, 12.6, 5.55);
-    table(s, ["יישוב", "תושבים", "עם נפגעים", "קטלניות וקשות", "ל־1,000 בשנה", "עדיפות"], rows, { x: 0.5, y: 1.6, w: 12.3, fontSize: 10.5, hl: (ri, ci) => ci === 5 && rows[ri]![5] === "גבוהה" });
+    table(s, ["יישוב", "תושבים", "קטלניות וקשות", "קטלניות וקשות ל־1,000 בשנה", "עדיפות"], rows, { x: 0.5, y: 1.6, w: 12.3, fontSize: 10.5, hl: (ri, ci) => ci === 4 && rows[ri]![4] === "גבוהה" });
   }
   const pd = r.pedestrians;
   if (pd && !pd.missing) {
@@ -304,7 +304,7 @@ export async function exportPptx(r: R): Promise<void> {
     {
       const d = A.drivers, dn = N.drivers, t = A.time, tn = N.time, j = A.junction, jn = N.junction;
       const s = slide("נהגים, שעות ותנאי התאונה", `${nm} · תאונות קטלניות וקשות · ${years}`);
-      kpis(s, [[fmt(d.accidents), "תאונות קטלניות וקשות"], [fmt(d.young), "מהן עם נהג צעיר (17–24)"], [pct(sh(d.young, d.accidents)), "מהתאונות"], [pct(sh(dn.young, dn.accidents)), natName], [fmt(d.newDrivers), "עם נהג חדש (פחות משנתיים)"]], 1.4, 1.0);
+      kpis(s, [[fmt(d.accidents), "תאונות קטלניות וקשות"], [fmt(d.young), "מהן עם נהג צעיר (עד גיל 24)"], [pct(d.youngPct), "מהתאונות"], [pct(dn.youngPct), natName], [fmt(d.newDrivers), "עם נהג חדש (פחות משנתיים)"]], 1.4, 1.0);
       const hourLabels = t.hours.map((_: number, i: number) => String(i));
       bar(s, hourLabels, [{ name: nm, values: t.hours.map((v: number) => round1(sh(v, d.accidents))), color: C.blue }, { name: "ארצי", values: tn.hours.map((v: number) => round1(sh(v, dn.accidents))), color: C.navy }],
         { x: 0.35, y: 2.5, w: 12.6, h: 2.1, title: "שעת התאונה – אחוז מהתאונות הקטלניות והקשות בכל שעה", pct: true });

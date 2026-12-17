@@ -56,7 +56,9 @@ export function stackRows(rows: { label: string; segs: Seg[]; muted?: boolean }[
       return w > 0 ? `<span style="flex:${w.toFixed(2)} 1 0;background:${pal[i]};color:${darkText(pal[i]!) ? "#293272" : "#fff"}">${w >= 4 ? `${shown[i]}%` : ""}</span>` : "";
     }).join("")}</div></div>`;
   }).join("");
-  const leg = legend.length ? `<div class="slegend">${legend.map((l, i) => `<span><i style="background:${palette[i]}"></i>⁦${esc(l)}⁩</span>`).join("")}</div>` : "";
+  // a category that is 0 in every bar is neither drawn nor listed in the legend (#125)
+  const used = (i: number) => rows.some((r) => (r.segs[i]?.v ?? 0) > 0);
+  const leg = legend.length ? `<div class="slegend">${legend.map((l, i) => (used(i) ? `<span><i style="background:${palette[i]}"></i>⁦${esc(l)}⁩</span>` : "")).join("")}</div>` : "";
   return `<div class="stack">${body}${leg}</div>`;
 }
 /** Largest-remainder rounding: whole numbers that keep the ratios and sum to exactly 100 (all zeros stay zeros). */
@@ -91,4 +93,41 @@ export function keyvals(items: { k: string; v: string; cap?: string }[]): string
 /** Dark summary card: big number + caption (and an optional light card variant). */
 export function summary(o: { title: string; value: string; sub?: string; dark?: boolean; foot?: string }): string {
   return `<div class="sumcard${o.dark ? " dark" : ""}"><div class="stt">${o.title}</div><div class="sbig">${o.value}</div>${o.sub ? `<div class="ssub">${o.sub}</div>` : ""}${o.foot ? `<div class="sfoot">${o.foot}</div>` : ""}</div>`;
+}
+
+
+let genderUid = 0;
+/** Man / woman figure (viewBox 0 0 20 44), drawn in a pale tone and filled from the bottom up to `p` percent in `color`. */
+function figure(kind: "m" | "f", p: number | null, color: string): string {
+  const id = `gf${++genderUid}`;
+  const shape = kind === "m"
+    ? `<circle cx="10" cy="5" r="4.2"/><rect x="2.5" y="11" width="15" height="17" rx="5"/><rect x="4" y="26" width="5.2" height="17" rx="2.6"/><rect x="10.8" y="26" width="5.2" height="17" rx="2.6"/>`
+    : `<circle cx="10" cy="5" r="4.2"/><path d="M10 11 L17.5 31 Q18 32 17 32 H3 Q2 32 2.5 31 Z" stroke-linejoin="round"/><rect x="5.6" y="30" width="3.4" height="13" rx="1.7"/><rect x="11" y="30" width="3.4" height="13" rx="1.7"/>`;
+  const f = Math.max(0, Math.min(100, p ?? 0)) / 100;
+  return `<svg viewBox="0 0 20 44" width="5.6mm" height="12.3mm" role="img" aria-hidden="true"><defs><clipPath id="${id}"><rect x="0" y="${(44 * (1 - f)).toFixed(2)}" width="20" height="${(44 * f).toFixed(2)}"/></clipPath></defs>
+    <g fill="#e3e9f2">${shape}</g><g fill="${color}" clip-path="url(#${id})">${shape}</g></svg>`;
+}
+/** Gender infographic (#118): for each group a man and a woman figure, filled in proportion to the share, with the two percentages.
+ *  `rows` carry the male share (0-100) of the group; the female share is the rest. */
+export function genderInfographic(rows: { label: string; male: number | null; color: string }[], labels: { male: string; female: string }): string {
+  const body = rows.map((r) => {
+    const fem = r.male === null ? null : 100 - r.male;
+    const cell = (k: "m" | "f", v: number | null, cap: string) => `<div class="gcell">${figure(k, v, r.color)}<div class="gtx"><b style="color:${r.color}">${v === null ? "—" : `${Math.round(v)}%`}</b><span>${esc(cap)}</span></div></div>`;
+    return `<div class="grow"><div class="glab">${esc(r.label)}</div>${cell("m", r.male, labels.male)}${cell("f", fem, labels.female)}</div>`;
+  }).join("");
+  return `<div class="gender">${body}</div>`;
+}
+
+/** Fit-to-page: a page whose content is taller than the page (so the footnote would fall outside it) is compacted in small
+ *  steps (CSS zoom of everything under the header, down to 80%) until it fits (#35). Call after the pages are in the DOM and fonts are loaded. */
+export function fitPages(root: HTMLElement): void {
+  root.querySelectorAll<HTMLElement>("section.page").forEach((p) => {
+    if (p.classList.contains("cover")) return;
+    const body = [...p.children].filter((k) => k.tagName !== "HEADER") as HTMLElement[];
+    let z = 1;
+    for (let i = 0; i < 10 && p.scrollHeight > p.clientHeight + 1; i++) {
+      z = Math.round((z - 0.02) * 100) / 100;
+      body.forEach((k) => { k.style.zoom = String(z); });
+    }
+  });
 }

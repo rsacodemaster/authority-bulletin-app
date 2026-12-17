@@ -17,7 +17,7 @@
 @media screen { #bulletin .page { zoom: 1.45; } body.pdf #bulletin .page { zoom: 1; } }
 #bulletin .page {
   font-family: "Rubik", "Segoe UI", Arial, sans-serif; color: var(--navy);
-  width: 130mm; height: 210mm; min-height: 0; padding: 7mm 6mm 5mm; margin: 0 auto 6mm; overflow: hidden;
+  width: 130mm; height: 210mm; min-height: 0; padding: 7mm 6mm 7mm; margin: 0 auto 6mm; overflow: hidden;
   background: #fff url(assets/page-bg.jpg) top left / 100% 100% no-repeat; box-shadow: 0 1px 8px rgba(20, 40, 80, .18);
   font-size: 7.3pt; line-height: 1.38; display: flex; flex-direction: column; gap: 2.6mm;
 }
@@ -297,3 +297,18 @@ body.pdf #bulletin .page { margin: 0; box-shadow: none; }
 #bulletin table.t.tight .qlight svg { height: 2.9mm; width: 9.4mm; }
 #bulletin.ltr table.t.tight td:first-child { white-space: normal; min-width: 22mm; }
 #bulletin.ltr table.t.tight td, #bulletin.ltr table.t.tight th { font-size: 6pt; }
+
+
+/* ---- footnotes stay inside the page (#35): the footnote is never squeezed out of the flex column; main.ts fitPages() compacts a page that is too tall ---- */
+#bulletin .page > .note { flex: none; }
+
+/* ---- gender infographic (#118): man and woman figures filled in proportion, with the percentages ---- */
+#bulletin .gender { display: flex; flex-direction: column; gap: 1.6mm; }
+#bulletin .grow { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 3mm; padding: 1mm 0; }
+#bulletin .grow + .grow { border-top: .2mm solid #dde3ea; }
+#bulletin .glab { font-size: 6.8pt; font-weight: 700; color: var(--navy); }
+#bulletin .gcell { display: flex; align-items: center; gap: 1.2mm; }
+#bulletin .gcell svg { flex: none; display: block; }
+#bulletin .gtx { display: flex; flex-direction: column; line-height: 1.1; }
+#bulletin .gtx b { font-size: 11pt; font-weight: 800; }
+#bulletin .gtx span { font-size: 5.8pt; color: var(--muted2); }

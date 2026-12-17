@@ -70,7 +70,7 @@ export const SOURCES: SourceDef[] = [
   {
     id: "gis",
     label: "רשת הרחובות (GIS)",
-    owner: "GISrael, קובץ ISR_STR",
+    owner: "חברת מפה, קובץ ISR_STR",
     description: "קובץ GeoJSON של רשת הרחובות (ISR_STR.geojson). מקור לשמות הרחובות, לאורכם (קו כפול נספר כחצי), למהירות המותרת ולמספר הנתיבים. הקובץ גדול (כ־750MB) והטעינה לוקחת כשתיים־שלוש דקות.",
     accept: ".geojson,.json",
     required: false,

@@ -74,7 +74,10 @@ function aggregate(rows: P[], years: number[], locs: number[] | null) {
   const gk = ksi.filter((r) => r.g === "זכר" || r.g === "נקבה");
   out.gender = { male: gk.filter((r) => r.g === "זכר").length, female: gk.filter((r) => r.g === "נקבה").length };
   const sk = ksi.filter((r) => r.s === "יהודים" || r.s === "ערבים" || r.s === "אחרים" || r.s === "זרים");
-  out.sector = { jews: sk.filter((r) => r.s === "יהודים").length, arabs: sk.filter((r) => r.s === "ערבים").length, others: sk.filter((r) => r.s === "אחרים" || r.s === "זרים").length };
+  // Foreigners ("זרים") are a separate group: they are NOT folded into "others" (#61). The sector chart covers Jews, Arabs and
+  // others (= "אחרים") only; `foreigners` and `unknown` (sector missing or "לא ידוע טכני") are reported so the page can say what is excluded.
+  out.sector = { jews: sk.filter((r) => r.s === "יהודים").length, arabs: sk.filter((r) => r.s === "ערבים").length, others: sk.filter((r) => r.s === "אחרים").length,
+    foreigners: sk.filter((r) => r.s === "זרים").length, unknown: ksi.length - sk.length, total: ksi.length };
 
   // residents
   if (locs) {
@@ -119,7 +122,11 @@ function aggregate(rows: P[], years: number[], locs: number[] | null) {
   out.drivers = {
     accidents: ksiAcc.length, young: youngAcc.length, newDrivers: flagAcc((r) => r.it === "נהג" && r.nd === "כן"),
     youngByYear: years.map((y) => youngAcc.filter((ps) => ps[0]!.year === y).length), accByYear: years.map((y) => ksiAcc.filter((ps) => ps[0]!.year === y).length),
-    youngDrivers: drv.filter((r) => r.young === "כן").length, drivers: drv.filter((r) => r.young === "כן" || r.young === "לא").length,
+    // young = driver up to age 24 (person-level file, 5-year age groups). Two different counts, to be labelled separately (#123, #108, #109):
+    //   young          = accidents (killed / severe) with at least one young driver   -> youngPct = share of all accidents
+    //   youngDrivers   = young drivers involved in those accidents (an accident can have two)
+    youngPct: ksiAcc.length ? (youngAcc.length / ksiAcc.length) * 100 : null,
+    youngDrivers: drv.filter((r) => r.young === "כן").length,
   };
 
   // time of day / week (accident level)

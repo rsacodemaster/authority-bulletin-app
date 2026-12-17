@@ -206,6 +206,26 @@ function junctionTypeShares(where: string, ...p: (string | number)[]) {
 }
 const zoneIndex = (): ZoneIndex | null => memo("zoneIndex", () => buildZoneIndex(listAuthorities()));
 
+/** High-commuting flag (#126). Share of killed + severely injured people injured in the authority who live elsewhere (person-level
+ *  file, residence known). Flag = share at or above the 75th percentile (top quartile) of all authorities with at least MIN_KNOWN
+ *  such casualties; authorities below that sample size are not flagged. Computed once per data version over all authorities. */
+const HC_MIN_KNOWN = 20;
+function commutingStats(): { thresholdPct: number | null; byCode: Map<number, { known: number; outsidePct: number }> } {
+  return memo("commutingStats", () => {
+    const byCode = new Map<number, { known: number; outsidePct: number }>();
+    if (!tableExists("sf_persons")) return { thresholdPct: null, byCode };
+    const rows = q("SELECT loc, res, COUNT(*) c FROM sf_persons WHERE inj_sev IN ('הרוג','פצוע קשה') AND res IS NOT NULL AND res>0 GROUP BY loc, res");
+    for (const a of listAuthorities()) {
+      const locs = new Set(isRegional(a.status) && tableExists("localities") ? councilLocalities(a.code).map((l) => l.code) : [a.code]);
+      let known = 0, outside = 0;
+      for (const r of rows) if (locs.has(Number(r.loc))) { known += Number(r.c); if (!locs.has(Number(r.res))) outside += Number(r.c); }
+      if (known >= HC_MIN_KNOWN) byCode.set(a.code, { known, outsidePct: (outside / known) * 100 });
+    }
+    const v = [...byCode.values()].map((x) => x.outsidePct).sort((x, y) => x - y);
+    return { thresholdPct: v.length ? v[Math.min(v.length - 1, Math.ceil(v.length * 0.75) - 1)]! : null, byCode };
+  });
+}
+
 const SOURCE_NOTE = "נתוני המשטרה והלמ״ס אשר עובדו על ידי הרלב״ד";
 
 export function buildReport(code: number) {
@@ -306,10 +326,10 @@ export function buildReport(code: number) {
   if (hasAcc && years.length) {
     const byYear = years.map((y) => {
       const r = q1(`SELECT SUM(severity_code=811) f, SUM(severity_code=812) s, SUM(severity_code=813) l,
-         SUM(killed) k, SUM(severe) sv FROM accidents WHERE ${L} AND year=?`, code, y)!;
-      return { year: y, fatal: n(r.f) ?? 0, severe: n(r.s) ?? 0, light: n(r.l) ?? 0, killed: n(r.k) ?? 0, severeInjured: n(r.sv) ?? 0 };
+         SUM(killed) k, SUM(severe) sv, SUM(light_inj) li FROM accidents WHERE ${L} AND year=?`, code, y)!;
+      return { year: y, fatal: n(r.f) ?? 0, severe: n(r.s) ?? 0, light: n(r.l) ?? 0, killed: n(r.k) ?? 0, severeInjured: n(r.sv) ?? 0, lightInjured: n(r.li) ?? 0 };
     });
-    const tot = (k: "fatal" | "severe" | "light" | "killed" | "severeInjured") => byYear.reduce((t, r) => t + r[k], 0);
+    const tot = (k: "fatal" | "severe" | "light" | "killed" | "severeInjured" | "lightInjured") => byYear.reduce((t, r) => t + r[k], 0);
     const junc = q(`SELECT severity_code sc, is_junction j, COUNT(*) c FROM accidents WHERE ${L} AND ${FS} GROUP BY 1,2`, code);
     const jc = (sc: number, j: number) => n(junc.find((r) => Number(r.sc) === sc && Number(r.j) === j)?.c) ?? 0;
     const natJ = q1(`SELECT SUM(is_junction=1) j, COUNT(*) t FROM accidents WHERE ${NAT} AND ${FS}`)!;
@@ -346,7 +366,12 @@ export function buildReport(code: number) {
     const prevCas = byYear.slice(0, -1).reduce((t, r) => t + r.killed + r.severeInjured, 0) / Math.max(1, byYear.length - 1);
     casualties = {
       byYear, rate, avgRate, nationalAvgRate: natAvg, vsNationalPct: avgRate && natAvg ? (avgRate / natAvg - 1) * 100 : null,
-      totals: { killed: tot("killed"), severeInjured: tot("severeInjured") }, last: { killed: lastB.killed, severeInjured: lastB.severeInjured, lightInjured: n(q1(`SELECT SUM(light_inj) v FROM accidents WHERE ${L} AND year=?`, code, lastYear)?.v) ?? 0 },
+      totals: { killed: tot("killed"), severeInjured: tot("severeInjured"), lightInjured: tot("lightInjured") },
+      // light injuries over ALL years of the report (#39); last.lightInjured is the last year only
+      // source: the person-level file (matches the injured-persons list: Yavne 99); the accident table's light_inj column gives 100
+      // regional councils: same scope as the killed/severe totals above (all roads in the council area, accident table)
+      light5: !regional && tableExists("sf_persons") ? n(q1(`SELECT COUNT(*) v FROM sf_persons WHERE inj_sev='פצוע קל' AND year IN (${years.map(Number).join(",")}) AND loc=?`, code)?.v) ?? 0 : tot("lightInjured"),
+      last: { killed: lastB.killed, severeInjured: lastB.severeInjured, lightInjured: lastB.lightInjured },
       prevYearsAvgCasualties: prevCas,
     };
 
@@ -359,7 +384,7 @@ export function buildReport(code: number) {
       lenOf.set(Number(r.street), { length_m: Number(r.length_m), speed: n(r.speed), lanes: n(r.lanes), main_share: n(r.main_share), oneway_m: Number(r.oneway_m ?? 0) });
     const streets = q(`SELECT street1 s, COUNT(*) c, SUM(severity_code=811) f FROM accidents WHERE ${L} AND ${FS} AND is_junction=0 AND street1>0 GROUP BY 1 ORDER BY 2 DESC`, code);
     const alongTotal = n(q1(`SELECT COUNT(*) c FROM accidents WHERE ${L} AND ${FS} AND is_junction=0`, code)?.c) ?? 0;
-    const allInj = new Map(q(`SELECT street1 s, COUNT(*) c FROM accidents WHERE ${L} AND is_junction=0 AND street1>0 GROUP BY 1`, code).map((r) => [Number(r.s), Number(r.c)]));
+    const allInj = new Map(q(`SELECT street1 s, COUNT(*) c FROM accidents WHERE ${L} AND ${FS} AND is_junction=0 AND street1>0 GROUP BY 1`, code).map((r) => [Number(r.s), Number(r.c)]));
     const MIN_ACC = 2;
     const streetRows = streets.map((r) => {
       const st = Number(r.s), l = lenOf.get(st);
@@ -378,8 +403,8 @@ export function buildReport(code: number) {
     const topStreets = ranked.slice(0, TOP).map((r, i) => ({ rank: i + 1, ...r }));
     const topSum = topStreets.reduce((t, r) => t + r.count, 0);
     const assigned = streets.reduce((t, r) => t + Number(r.c), 0);
-    const jn = q(`SELECT urban_junction j, COUNT(*) c, SUM(${FS}) fs, AVG(x) x, AVG(y) y, MAX(traffic_lights=1) tl FROM accidents WHERE ${L} AND is_junction=1 AND urban_junction>0 GROUP BY 1 ORDER BY 2 DESC, 3 DESC`, code);
-    const jnTotal = n(q1(`SELECT COUNT(*) c FROM accidents WHERE ${L} AND is_junction=1`, code)?.c) ?? 0;
+    const jn = q(`SELECT urban_junction j, COUNT(*) c, SUM(severity_code=811) f, AVG(x) x, AVG(y) y, MAX(traffic_lights=1) tl FROM accidents WHERE ${L} AND ${FS} AND is_junction=1 AND urban_junction>0 GROUP BY 1 ORDER BY 2 DESC, 3 DESC`, code);
+    const jnTotal = n(q1(`SELECT COUNT(*) c FROM accidents WHERE ${L} AND ${FS} AND is_junction=1`, code)?.c) ?? 0;
     const junctionName = (j: number) => {
       const pairs = new Map<string, number>();
       for (const r of q(`SELECT street1 a, street2 b, COUNT(*) c FROM accidents WHERE locality=? AND urban_junction=? AND street1>0 AND street2>0 GROUP BY 1,2`, code, j)) {
@@ -393,7 +418,7 @@ export function buildReport(code: number) {
     };
     const JLABEL: Record<JType, string> = { signal: "מרומזר", roundabout: "מעגל תנועה", other: "לא מרומזר" };
     const topJ = jn.slice(0, TOP).map((r, i) => ({
-      rank: i + 1, code: Number(r.j), name: junctionName(Number(r.j)), injuryAccidents: Number(r.c), fatalSevere: Number(r.fs),
+      rank: i + 1, code: Number(r.j), name: junctionName(Number(r.j)), injuryAccidents: Number(r.c), fatalSevere: Number(r.c), fatal: Number(r.f),
       type: tableExists("infra_points") || Number(r.tl) === 1 ? JLABEL[junctionType({ x: r.x, y: r.y, tl: r.tl })] : null,
     }));
     hotspots = {
@@ -569,9 +594,9 @@ export function buildReport(code: number) {
     let outside = 0;
     for (const a of acc) {
       const z = zi.accZone.get(Number(a.id));
-      if (z === undefined || !ids.includes(z)) { outside++; continue; }
+      if (z === undefined || !ids.includes(z)) { if (Number(a.sc) === 811 || Number(a.sc) === 812) outside++; continue; }
       const e = per.get(z) ?? { inj: 0, fs: 0, cas: 0, ped: 0 };
-      e.inj++; if (Number(a.sc) === 811 || Number(a.sc) === 812) { e.fs++; e.cas += Number(a.k) + Number(a.s); if (Number(a.t) === 1369) e.ped++; }
+      if (Number(a.sc) === 811 || Number(a.sc) === 812) { e.inj++; e.fs++; e.cas += Number(a.k) + Number(a.s); if (Number(a.t) === 1369) e.ped++; }
       per.set(z, e);
     }
     const ny = Math.max(1, years.length);
@@ -786,6 +811,10 @@ export function buildReport(code: number) {
     meta: {
       code, name: au.name, status: au.status, district: au.district, generatedAt: new Date().toISOString(),
       arabicBulletin: masterMap().get(code)?.arabic ?? false,
+      // asterisk for high commuting (#126): many of the severe casualties on the authority's roads live elsewhere
+      highCommuting: (() => { const c = commutingStats(), m = c.byCode.get(code); return !!m && c.thresholdPct !== null && m.outsidePct >= c.thresholdPct; })(),
+      outsideCasualtiesPct: commutingStats().byCode.get(code)?.outsidePct ?? null,
+      highCommutingThresholdPct: commutingStats().thresholdPct,
       years, population: au.pop, populationPerYearLoaded: tableExists("population_by_year"),
       sources: q("SELECT source_id id, filename, uploaded_at, row_count rows, detail FROM data_sources"),
       missing, warnings,

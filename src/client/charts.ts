@@ -12,6 +12,10 @@ export const COLORS = {
 };
 export const PALETTE = ["#369fd9", "#105194", "#9acae8", "#293272", "#5fb3e6", "#1d6fb8", "#cfe6f6", "#7f8fb3"];
 
+/** Hebrew label inside an SVG text (whose base direction is LTR): wrapped in an RTL isolate so a number inside the label
+ *  ("2 נתיבים", "עד 50 קמ״ש") sits on the right, in reading order. For en/ru main.ts turns the isolate into an LTR one. */
+export const rtlText = (s: string) => (/[א-ת]/.test(s) ? `\u2067${s}\u2069` : s);
+
 interface BarOpts { width?: number; height?: number; unit?: string; decimals?: number }
 
 /** Vertical bars per category, optional second series drawn as markers (e.g. national). */
@@ -85,7 +89,9 @@ type PairRow = { label: string; a: number | null; b: number | null };
 /** Horizontal paired bars: authority vs comparison (percentages). `sort` orders categories high → low by the authority value.
  *  The category label is centred vertically between the two bars of its group and a thin light-grey rule separates the groups. */
 export function pairBars(rows: PairRow[], unit = "%", sort = false, width = 360, rowH = 46): string {
-  if (sort) rows = [...rows].sort((p, q) => (q.a ?? -1) - (p.a ?? -1));
+  rows = rows.filter((r) => (r.a ?? 0) !== 0 || (r.b ?? 0) !== 0); // a category that is 0 in every bar is not drawn (#125)
+  if (!rows.length) return "";
+  if (sort) rows = [...rows].sort((p, q) => (/^אחר/.test(p.label) ? 1 : 0) - (/^אחר/.test(q.label) ? 1 : 0) || (q.a ?? -1) - (p.a ?? -1)); // "אחר / לא ידוע" always last (#52)
   const W = width, rh = rowH, H = rows.length * rh + 6;
   // label column: 150 units, wider when the longest label needs it (about 7.4 units per character) plus a gap before the bars
   const lw = Math.min(W * 0.62, Math.max(150, Math.max(0, ...rows.map((r) => r.label.length)) * 7.4 + 14));
@@ -95,7 +101,7 @@ export function pairBars(rows: PairRow[], unit = "%", sort = false, width = 360,
   rows.forEach((r, i) => {
     const top = i * rh + 3, bw = W - lw - 46, mid = top + rh / 2 - 0.5, y1 = mid - gap / 2 - bh, y2 = mid + gap / 2;
     if (i > 0) s += `<line x1="2" x2="${W - 2}" y1="${top - 0.5}" y2="${top - 0.5}" stroke="#dde3ea" stroke-width="0.8"/>`;
-    s += `<text x="${W - 2}" y="${mid + 5}" text-anchor="end" font-size="13.7" fill="${COLORS.ink}">${esc(r.label)}</text>`;
+    s += `<text x="${W - 2}" y="${mid + 5}" text-anchor="end" font-size="13.7" fill="${COLORS.ink}">${rtlText(esc(r.label))}</text>`;
     const draw = (v: number | null, yy: number, c: string) => {
       if (v === null) return "";
       const w = (v / max) * bw;
@@ -117,7 +123,7 @@ export function hbars(rows: { label: string; v: number | null; highlight?: boole
     const t = top0 + i * rh, w = ((r.v ?? 0) / max) * bw;
     const above = hasAvg && (r.v ?? 0) > o.avg!;
     const c = r.highlight ? COLORS.accent : above ? COLORS.above : COLORS.primary;
-    s += `<text x="${W - 2}" y="${t + 14}" text-anchor="end" font-size="14.3" font-weight="${r.highlight ? 700 : 400}" fill="${COLORS.ink}">${esc(r.label)}</text>`;
+    s += `<text x="${W - 2}" y="${t + 14}" text-anchor="end" font-size="14.3" font-weight="${r.highlight ? 700 : 400}" fill="${COLORS.ink}">${rtlText(esc(r.label))}</text>`;
     if (r.v !== null) s += `<rect x="${W - lw - w}" y="${t + 5}" width="${w}" height="15" rx="3" fill="${c}" opacity="${r.highlight ? 1 : 0.85}"/><text x="${W - lw - w - 4}" y="${t + 15}" text-anchor="end" font-size="13.7" font-weight="700" fill="${c}">${fmt(r.v, o.decimals ?? 1)}${o.unit ?? ""}</text>`;
   });
   if (hasAvg) {
@@ -187,9 +193,10 @@ export function marksChart(labels: (string | number)[], values: (number | null)[
   return s + top + "</svg>";
 }
 
-/** Stacked columns (severe below, fatal as the dark cap), total above each column. */
-/** Corner badge: arrow + % change of the last year against the average of the previous years (decrease = green, increase = red). */
-function changeBadge(values: number[], W: number): string {
+/** Corner badge: arrow + % change of the last year against the average of the previous years (decrease = green, increase = red).
+ *  Next to it: a short explanation of the comparison (#34, #45, #117) and, when `nums` is given, the last year's absolute numbers
+ *  in the colour of their series (#116). */
+function changeBadge(values: number[], W: number, labels: (string | number)[] = [], nums: { name: string; color: string; value: number }[] = []): string {
   const prev = values.slice(0, -1), last = values[values.length - 1];
   if (prev.length < 2 || last === undefined) return "";
   const avg = prev.reduce((a, b) => a + b, 0) / prev.length;
@@ -197,10 +204,24 @@ function changeBadge(values: number[], W: number): string {
   const ch = Math.round(((last - avg) / avg) * 100), up = ch > 0, flat = ch === 0;
   const col = flat ? "#7a869c" : up ? "#d64541" : "#2e9e5b";
   const arrow = flat ? "M-6,0 L6,0 M2,-4 L6,0 L2,4" : up ? "M-5,4 L5,-4 M-1,-4 L5,-4 L5,2" : "M-5,-4 L5,4 M5,-2 L5,4 L-1,4";
-  return `<g transform="translate(${W - 78},12)"><rect x="-10" y="-11" width="86" height="22" rx="11" fill="${col}" opacity=".12"/><path d="${arrow}" transform="translate(4,0)" stroke="${col}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="16" y="5" font-size="13" font-weight="700" fill="${col}">${ch > 0 ? "+" : ""}${ch}%</text></g>`;
+  let s = `<g transform="translate(${W - 78},12)"><rect x="-10" y="-11" width="86" height="22" rx="11" fill="${col}" opacity=".12"/><path d="${arrow}" transform="translate(4,0)" stroke="${col}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="16" y="5" font-size="13" font-weight="700" fill="${col}">${ch > 0 ? "+" : ""}${ch}%</text></g>`;
+  const n = labels.length;
+  if (n >= 3) {
+    const expl = `שינוי: ${labels[n - 1]} לעומת ממוצע \u2066${labels[0]}\u00a0-\u00a0${labels[n - 2]}\u2069`;
+    let x = W - 94;
+    s += `<text x="${x}" y="16" text-anchor="end" font-size="10.5" fill="#4a5578">${rtlText(expl)}</text>`;
+    x -= expl.length * 5.1 + 16; // estimated width of the explanation
+    for (const it of nums) {
+      const t = `${it.value} ${it.name}`;
+      s += `<text x="${x}" y="17" text-anchor="end" font-size="13" font-weight="700" fill="${it.color}">${rtlText(esc(t))}</text>`;
+      x -= t.length * 6.6 + 12;
+    }
+  }
+  return s;
 }
 
-export function stackedYears(labels: (string | number)[], bottom: number[], cap: number[], o: { width?: number; height?: number } = {}): string {
+/** `names` = [name of the bottom series, name of the cap series]; the last year's two numbers are printed in their series colours next to the badge. */
+export function stackedYears(labels: (string | number)[], bottom: number[], cap: number[], o: { width?: number; height?: number; names?: [string, string] } = {}): string {
   const W = o.width ?? 470, H = o.height ?? 170, pl = 8, pr = 8, pt = 34, pb = 24; // pt leaves a band at the top for the change badge, clear of the bar labels
   const tot = bottom.map((b, i) => b + cap[i]!);
   const max = Math.max(1, ...tot) * 1.12, bw = (W - pl - pr) / labels.length, wBar = bw * 0.5;
@@ -214,7 +235,9 @@ export function stackedYears(labels: (string | number)[], bottom: number[], cap:
     top += `<text x="${x0 + wBar / 2}" y="${y(tot[i]!) - 5}" text-anchor="middle" font-size="13.5" font-weight="700" fill="${COLORS.ink}" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${tot[i]}</text>`;
     s += `<text x="${x0 + wBar / 2}" y="${H - 6}" text-anchor="middle" font-size="12.5" font-weight="500" fill="#4a5578">${esc(l)}</text>`;
   });
-  return s + top + changeBadge(tot, W) + "</svg>";
+  const li = labels.length - 1;
+  const nums = o.names && li >= 0 ? [{ name: o.names[1], color: COLORS.fatal, value: cap[li] ?? 0 }, { name: o.names[0], color: COLORS.severe, value: bottom[li] ?? 0 }] : [];
+  return s + top + changeBadge(tot, W, labels, nums) + "</svg>";
 }
 
 /** Plain columns with the value above. */
@@ -230,5 +253,5 @@ export function trendColumns(labels: (string | number)[], values: number[], o: {
     top += `<text x="${x0 + wBar / 2}" y="${y(values[i]!) - 5}" text-anchor="middle" font-size="13.5" font-weight="700" fill="${COLORS.ink}" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${values[i]}</text>`;
     s += `<text x="${x0 + wBar / 2}" y="${H - 6}" text-anchor="middle" font-size="12.5" font-weight="500" fill="#4a5578">${esc(l)}</text>`;
   });
-  return s + top + changeBadge(values, W) + "</svg>";
+  return s + top + changeBadge(values, W, labels) + "</svg>";
 }

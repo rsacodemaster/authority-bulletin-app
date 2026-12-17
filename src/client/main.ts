@@ -1,4 +1,5 @@
 import { mapLegend, mapSvg, renderBulletin } from "./bulletin.ts";
+import { fitPages } from "./widgets.ts";
 import { renderQa } from "./qa.ts";
 import { exportPptx } from "./pptx.ts";
 import { renderSettings } from "./settings.ts";
@@ -66,10 +67,15 @@ function highlight(i: number) {
 /** Render the current report in the selected document language. */
 async function paint() {
   const lang = currentLang();
-  bulletin.innerHTML = await localize(renderBulletin(report), lang);
+  let html = await localize(renderBulletin(report), lang);
+  // chart text uses RTL isolates (U+2067) around Hebrew labels; in left-to-right languages they become LTR isolates
+  if (langDir(lang) === "ltr") html = html.replace(/\u2067/g, "\u2066");
+  bulletin.innerHTML = html;
   bulletin.lang = lang;
   bulletin.classList.toggle("ltr", langDir(lang) === "ltr");
   bulletin.classList.toggle("lang-ar", lang === "ar");
+  try { await document.fonts.ready; } catch { /* ignore */ }
+  fitPages(bulletin); // footnotes must stay inside the page (#35)
 }
 const langSel = $<HTMLSelectElement>("lang");
 langSel.innerHTML = LANGS.map((l) => `<option value="${l.code}">${l.label}</option>`).join("");
@@ -156,7 +162,7 @@ bulletin.addEventListener("click", (e) => {
 function openMapModal(mode: Mode) {
   const ov = document.createElement("div");
   ov.className = "mapmodal";
-  ov.innerHTML = `<div class="mapmodal-bar"><b>${report.meta.name} · מפת הרשות</b><span class="hint">גלגלת: זום · גרירה: הזזה · דאבל־קליק: איפוס</span><button class="secondary" data-close>סגירה ✕</button></div>
+  ov.innerHTML = `<div class="mapmodal-bar"><b>${report.meta.name} · מפת הרשות</b><span class="hint">גלגלת: זום · גרירה: הזזה · לחיצה כפולה: איפוס</span><button class="secondary" data-close>סגירה ✕</button></div>
     <div class="mapmodal-body">${mapSvg(report, mode)}</div><div class="mapmodal-legend">${mapLegend(report, mode)}</div>`;
   document.body.appendChild(ov);
   const svg = ov.querySelector<SVGSVGElement>("svg")!;

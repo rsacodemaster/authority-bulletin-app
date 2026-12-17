@@ -3,6 +3,29 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.10.0] - 2026-12-17
+
+Pre-freeze batch (design meeting 16.12.2026). Reviewed by an Opus advisor pass; 12 findings fixed.
+
+### Fixed
+- Light injuries in the casualties sidebar now cover 2021 - 2025 (Yavne 99) instead of 2025 only (#39).
+- Society chart no longer folds foreigners into "others"; a note states the excluded foreigners and unknown (#61).
+- Hotspot, junction, traffic-zone, settlement-matrix and map data count fatal and severe accidents only; duplicate "with casualties" columns removed; light-accident KPI card replaced (#130, #71, #72).
+- Young-driver card separates accidents (with % of fatal+severe accidents) from drivers; unexplained national 23% removed (#123, #108, #109).
+- Map count text no longer claims "unknown location" for frame-trimmed points (#68).
+- Footnotes no longer overflow the page; pages are compacted when needed, including the back page (#35).
+- Number direction in the lanes chart (#77).
+
+### Added
+- Absolute numbers next to the change badge, with an explanation of what the percentage compares, and a small-numbers caveat (#116, #34, #45, #117).
+- Gender infographic, society as a separate card (#118).
+- High-commuting flag `meta.highCommuting` (top quartile of casualties living outside the authority, cut-off 38.5%) with asterisk and footnote (#126).
+- Zero-only categories are hidden; "אחר / לא ידוע" is placed last (#125, #52).
+- Professional definitions and method on the back page; credit to Mapa for street length and map layers (#82, #83, #66, #79, #80, #124, #69, #70, #27, #41).
+
+### Changed
+- 103 new fragments translated into en, ru and ar.
+
 ## [1.9.0] - 2026-12-17
 
 ### Added

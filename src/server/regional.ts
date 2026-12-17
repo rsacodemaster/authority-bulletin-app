@@ -63,7 +63,7 @@ export function councilRates(councils: { code: number; pop: number }[], years: n
 export function settlementMatrix(code: number, years: number[]) {
   const locs = councilLocalities(code);
   const ny = Math.max(1, years.length);
-  const by = new Map(q(`SELECT locality l, COUNT(*) inj, SUM(severity_code IN (811,812)) fs, SUM(CASE WHEN severity_code IN (811,812) THEN killed+severe ELSE 0 END) cas,
+  const by = new Map(q(`SELECT locality l, SUM(severity_code IN (811,812)) inj, SUM(severity_code IN (811,812)) fs, SUM(CASE WHEN severity_code IN (811,812) THEN killed+severe ELSE 0 END) cas,
       SUM(severity_code IN (811,812) AND accident_type=1369) ped, SUM(severity_code IN (811,812) AND day_night=5) night
       FROM accidents WHERE rowid IN (SELECT rid FROM temp.scope) GROUP BY 1`).map((r) => [Number(r.l), r]));
   const rows = locs.map((l) => {
@@ -80,7 +80,7 @@ export function settlementMatrix(code: number, years: number[]) {
   }
   rows.sort((a, b) => b.fsAccidents - a.fsAccidents || b.injuryAccidents - a.injuryAccidents);
   const locSet = new Set(locs.map((l) => l.code));
-  const inter = q1(`SELECT COUNT(*) inj, SUM(severity_code IN (811,812)) fs, SUM(CASE WHEN severity_code IN (811,812) THEN killed+severe ELSE 0 END) cas,
+  const inter = q1(`SELECT SUM(severity_code IN (811,812)) inj, SUM(severity_code IN (811,812)) fs, SUM(CASE WHEN severity_code IN (811,812) THEN killed+severe ELSE 0 END) cas,
       SUM(severity_code IN (811,812) AND accident_type=1369) ped, SUM(severity_code IN (811,812) AND day_night=5) night
       FROM accidents WHERE rowid IN (SELECT rid FROM temp.scope) AND NOT (locality IN (${[...locSet].join(",") || -1}))`)!;
   return {
@@ -92,12 +92,12 @@ export function settlementMatrix(code: number, years: number[]) {
 
 /** Interurban hotspots: road numbers and road-road junctions. */
 export function roadHotspots(L: string, code: number) {
-  const roads = q(`SELECT road1 r, COUNT(*) inj, SUM(severity_code IN (811,812)) fs, SUM(severity_code=811) f FROM accidents
-      WHERE ${L} AND is_urban<>1 AND road1>0 GROUP BY 1 ORDER BY 3 DESC, 2 DESC LIMIT 10`, code)
+  const roads = q(`SELECT road1 r, SUM(severity_code IN (811,812)) inj, SUM(severity_code IN (811,812)) fs, SUM(severity_code=811) f FROM accidents
+      WHERE ${L} AND is_urban<>1 AND road1>0 GROUP BY 1 ORDER BY 3 DESC, 4 DESC LIMIT 10`, code)
     .map((r, i) => ({ rank: i + 1, road: Number(r.r), injuryAccidents: Number(r.inj), fsAccidents: Number(r.fs), fatal: Number(r.f) }));
-  const junctions = q(`SELECT MIN(road1,road2) a, MAX(road1,road2) b, COUNT(*) inj, SUM(severity_code IN (811,812)) fs, AVG(x) x, AVG(y) y FROM accidents
-      WHERE ${L} AND is_urban<>1 AND is_junction=1 AND road1>0 AND road2>0 GROUP BY 1,2 ORDER BY 3 DESC, 4 DESC LIMIT 10`, code)
+  const junctions = q(`SELECT MIN(road1,road2) a, MAX(road1,road2) b, SUM(severity_code IN (811,812)) inj, SUM(severity_code IN (811,812)) fs, SUM(severity_code=811) f, AVG(x) x, AVG(y) y FROM accidents
+      WHERE ${L} AND is_urban<>1 AND is_junction=1 AND road1>0 AND road2>0 GROUP BY 1,2 ORDER BY 3 DESC, f DESC LIMIT 10`, code)
     .map((r, i) => ({ rank: i + 1, name: `כביש ${r.a} / כביש ${r.b}`, injuryAccidents: Number(r.inj), fatalSevere: Number(r.fs), x: Number(r.x), y: Number(r.y) }));
-  const total = q1(`SELECT COUNT(*) c, SUM(severity_code IN (811,812)) fs FROM accidents WHERE ${L} AND is_urban<>1`, code)!;
+  const total = q1(`SELECT SUM(severity_code IN (811,812)) c, SUM(severity_code IN (811,812)) fs FROM accidents WHERE ${L} AND is_urban<>1`, code)!;
   return { roads, junctions, totalInjury: Number(total.c ?? 0), totalFs: Number(total.fs ?? 0) };
 }

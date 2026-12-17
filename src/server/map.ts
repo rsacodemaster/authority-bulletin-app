@@ -18,7 +18,7 @@ export interface MapData {
   points: { x: number; y: number; s: "fatal" | "severe" | "light" }[];
   zones: { taz: number; d: string; cx: number; cy: number }[];
   junctions: { x: number; y: number; rank: number }[];
-  pointsShown: number; pointsTotal: number;
+  pointsShown: number; pointsTotal: number; fsTotal: number;
 }
 
 export interface MapOpts { cities: number[]; accWhere: string; junctionPoints: { x: number; y: number }[] }
@@ -32,7 +32,7 @@ export function buildMap(code: number, topJunctions: number[], zi: ZoneIndex | n
   const xs: number[] = [], ys: number[] = [];
   for (const s of segs) for (const p of s.parts) for (const [x, y] of p) { xs.push(x); ys.push(y); }
   const acc = q<{ x: number; y: number; sc: number }>(
-    `SELECT x, y, severity_code sc FROM accidents WHERE ${opts ? opts.accWhere : "locality=? AND is_urban=1"} AND x>0 AND y>0`, code);
+    `SELECT x, y, severity_code sc FROM accidents WHERE ${opts ? opts.accWhere : "locality=? AND is_urban=1"} AND severity_code IN (811,812) AND x>0 AND y>0`, code);
   if (opts) {
     // regional council: frame the settlements *and* the interurban accidents, then add the interurban road network in the frame
     for (const a of acc) { const [lon, lat] = itmToWgs84(Number(a.x), Number(a.y)); xs.push(lon); ys.push(lat); }
@@ -106,5 +106,6 @@ export function buildMap(code: number, topJunctions: number[], zi: ZoneIndex | n
     w: W, h: H, mpu: (spanX * 111320) / W, major: paths.major.join(""), secondary: paths.secondary.join(""), minor: paths.minor.join(""),
     points, junctions, zones,
     pointsShown: points.filter((p) => p.s !== "light").length, pointsTotal: acc.filter((a) => Number(a.sc) !== 813).length,
+    fsTotal: Number(q<{ v: number }>(`SELECT COUNT(*) v FROM accidents WHERE ${opts ? opts.accWhere : "locality=? AND is_urban=1"} AND severity_code IN (811,812)`, code)[0]?.v ?? 0),
   };
 }
