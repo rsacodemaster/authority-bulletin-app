@@ -3,6 +3,23 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.11.0] - 2026-12-17
+
+Street lengths from the Ralbad GIS team's file. **Street-level rates are not comparable with earlier editions.** Reviewed by an Opus advisor pass; 8 findings fixed.
+
+### Added
+- Street-length file `streets_final_for_city_sum.xlsx` (48,655 streets, 706 localities) loaded into the table `street_lengths` by the new importer `src/server/importers/street-lengths.ts` (`npm run seed -- street_lengths <file>`; idempotent, duplicate keys summed, blank lengths skipped) (#137).
+- QA check: match rate between accidents on named streets and the file (96%) and the number of streets that fall back to GIS lengths.
+
+### Fixed
+- Dual carriageways were never halved: the ISR_STR `OneWay` field holds the strings "ft", "tf", "2" and "N", which the importer read as numbers. "ft" and "tf" are now mapped, 103,738 segments are flagged dual and the GIS street total drops from 19,517 km to 16,799 km (#136).
+- The one-way tag is no longer shown on wide boulevards whose length in the file is well below the GIS length.
+
+### Changed
+- Street hotspots (per 1,000 m) use lengths from the file, falling back to GIS lengths for streets missing from it (noted under the table). Examples: Holon Kugel 4.4 -> 8.8, Yavne top street changed from Hadror to Nofar.
+- Network totals, speed and lane shares stay on the GIS base. The "אורך רחוב" definition and the credit were reworded.
+- Database snapshot refreshed (`database/app.sqlite.gz`).
+
 ## [1.10.0] - 2026-12-17
 
 Pre-freeze batch (design meeting 16.12.2026). Reviewed by an Opus advisor pass; 12 findings fixed.

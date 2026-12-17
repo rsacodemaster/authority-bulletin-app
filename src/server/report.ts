@@ -378,23 +378,32 @@ export function buildReport(code: number) {
     // hotspots – streets ranked by fatal/severe accidents per 1,000 m of street (street length from the GIS layer)
     const roadsHot = regional ? roadHotspots(L, code) : null;
     const TOP = 10;
-    const hasLen = tableExists("street_stats");
+    // Street length: from the street-length file (street_lengths) when loaded, else from the GIS layer (street_stats).
+    // Speed, lanes and main/secondary share always come from the GIS layer.
+    const hasFile = tableExists("street_lengths");
+    const hasLen = tableExists("street_stats") || hasFile;
     const lenOf = new Map<number, { length_m: number; speed: number | null; lanes: number | null; main_share: number | null; oneway_m: number }>();
-    if (hasLen) for (const r of q("SELECT street, length_m, speed, lanes, main_share, oneway_m FROM street_stats WHERE city=?", code))
+    if (tableExists("street_stats")) for (const r of q("SELECT street, length_m, speed, lanes, main_share, oneway_m FROM street_stats WHERE city=?", code))
       lenOf.set(Number(r.street), { length_m: Number(r.length_m), speed: n(r.speed), lanes: n(r.lanes), main_share: n(r.main_share), oneway_m: Number(r.oneway_m ?? 0) });
+    const fileLen = new Map<number, number>();
+    if (hasFile) for (const r of q("SELECT street, length_m FROM street_lengths WHERE city=?", code)) fileLen.set(Number(r.street), Number(r.length_m));
+    const lengthSource = { fromFile: 0, fallback: 0, none: 0 };
     const streets = q(`SELECT street1 s, COUNT(*) c, SUM(severity_code=811) f FROM accidents WHERE ${L} AND ${FS} AND is_junction=0 AND street1>0 GROUP BY 1 ORDER BY 2 DESC`, code);
     const alongTotal = n(q1(`SELECT COUNT(*) c FROM accidents WHERE ${L} AND ${FS} AND is_junction=0`, code)?.c) ?? 0;
     const allInj = new Map(q(`SELECT street1 s, COUNT(*) c FROM accidents WHERE ${L} AND ${FS} AND is_junction=0 AND street1>0 GROUP BY 1`, code).map((r) => [Number(r.s), Number(r.c)]));
     const MIN_ACC = 2;
     const streetRows = streets.map((r) => {
-      const st = Number(r.s), l = lenOf.get(st);
-      const km = l && l.length_m > 0 ? l.length_m / 1000 : null;
+      const st = Number(r.s), g = lenOf.get(st), fl = fileLen.get(st);
+      const lenM = fl !== undefined && fl > 0 ? fl : g && g.length_m > 0 ? g.length_m : null;
+      if (fl !== undefined && fl > 0) lengthSource.fromFile++; else if (lenM !== null) lengthSource.fallback++; else lengthSource.none++;
+      const l = g ? { ...g, length_m: lenM ?? g.length_m } : lenM !== null ? { length_m: lenM, speed: null, lanes: null, main_share: null, oneway_m: 0 } : undefined;
+      const km = lenM !== null ? lenM / 1000 : null;
       return {
         code: st, name: streetName(code, st), count: Number(r.c), fatal: Number(r.f), injuryAccidents: allInj.get(st) ?? Number(r.c),
         pct: alongTotal ? (Number(r.c) / alongTotal) * 100 : 0,
         lengthM: l?.length_m ?? null, per1000m: km ? Number(r.c) / km : null,
         speed: l?.speed ?? null, lanes: l?.lanes ?? null, kind: l?.main_share === null || l?.main_share === undefined ? null : l.main_share >= 0.5 ? "ראשי" : "משני",
-        oneWay: l ? l.oneway_m >= l.length_m * 0.5 : null,
+        oneWay: g ? g.oneway_m >= g.length_m * 0.5 && !(fl !== undefined && fl > 0 && fl < 0.75 * g.length_m) : null, // file much shorter than GIS = divided boulevard missed by the dual detection
       };
     });
     const ranked = hasLen
@@ -423,7 +432,8 @@ export function buildReport(code: number) {
     }));
     hotspots = {
       streets: { top: topStreets, others: assigned - topSum, otherStreetCount: Math.max(0, streets.length - topStreets.length), unassigned: alongTotal - assigned, total: alongTotal,
-        rankedBy: hasLen ? "per1000m" : "count", minAccidents: MIN_ACC, candidates: streets.length },
+        rankedBy: hasLen ? "per1000m" : "count", minAccidents: MIN_ACC, candidates: streets.length,
+        lengthSource: { ...lengthSource, file: hasFile } },
       junctions: { top: topJ, total: jnTotal, assigned: jn.reduce((t, r) => t + Number(r.c), 0), count: jn.length },
       streetNamesLoaded: tableExists("streets"), streetLengthsLoaded: hasLen,
     };
@@ -459,8 +469,11 @@ export function buildReport(code: number) {
             SUM(CASE WHEN dual=1 THEN len/2.0 ELSE len END) m FROM gis_segments WHERE city IN (${cityList}) GROUP BY 1`);
         const lm = (b: string) => n(lanes.find((r) => r.b === b)?.m) ?? 0;
         const lk = lm("1") + lm("2") + lm("3");
+        // totalKm stays on the same (GIS, divided roads counted once) base as the speed/lane percentages shown beside it;
+        // the street-length file is used only for per-street lengths (hotspots).
+        const gisTotal = known + m("u"), totalM = gisTotal;
         return {
-          totalKm: (known + m("u")) / 1000, knownPct: (known / (known + m("u"))) * 100,
+          totalKm: totalM / 1000, knownPct: (known / gisTotal) * 100,
           speedPct: { s30: (m("30") / known) * 100, s40: (m("40") / known) * 100, s50: (m("50") / known) * 100, s60: (m("60") / known) * 100 },
           lanesPct: lk ? { l1: (lm("1") / lk) * 100, l2: (lm("2") / lk) * 100, l3: (lm("3") / lk) * 100 } : null,
           // lane markings exist only on part of the network (mostly junction approaches and arterials): share of the total length

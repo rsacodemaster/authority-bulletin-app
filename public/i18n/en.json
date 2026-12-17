@@ -1400,5 +1400,11 @@
  "מהן עם מיקום מוצגות במפה": "of them with a known location are shown on the map",
  "רשת הרחובות: חברת מפה.": "Street network: Mapa.",
  "תאונות קטלניות וקשות;": "fatal and serious crashes;",
- "כל": "All"
+ "כל": "All",
+ "תאונות לפחות. אורך הרחוב: חישוב הרלב״ד על בסיס שכבת הרחובות של חברת מפה; רחוב דו־מסלולי נספר פעם אחת. מאפייני הדרך (מהירות, נתיבים, ראשי/משני) לפי השכבה.": "crashes at least. Street length: calculated by the National Road Safety Authority based on Mapa's street layer; a divided (dual-carriageway) street is counted once. Road attributes (speed, lanes, main/secondary) are taken from the layer.",
+ "חישוב הרלב״ד על בסיס שכבת הרחובות של חברת מפה; רחוב דו־מסלולי נספר פעם אחת.": "calculated by the National Road Safety Authority based on Mapa's street layer; a divided (dual-carriageway) street is counted once.",
+ "תאונות לפחות. אורך הרחוב: חישוב הרלב״ד על בסיס שכבת הרחובות של חברת מפה": "crashes at least. Street length: calculated by the National Road Safety Authority based on Mapa's street layer",
+ "מאפייני הדרך (מהירות, נתיבים, ראשי/משני) לפי השכבה.": "Road attributes (speed, lanes, main/secondary) are taken from the layer.",
+ "חישוב הרלב״ד על בסיס שכבת הרחובות של חברת מפה.": "calculated by the National Road Safety Authority based on Mapa's street layer.",
+ "לרחובות שאינם בקובץ: לפי שכבת ה־": "for streets not in the file: from the "
 }

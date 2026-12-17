@@ -8,6 +8,7 @@ import { importAuthorityMaster } from "./importers/rashuyot.ts";
 import { importAuthorityNotes } from "./importers/rashuyot-notes.ts";
 import { importAuthorityNames } from "./importers/authority-names.ts";
 import { importGis } from "./importers/gis.ts";
+import { importStreetLengths } from "./importers/street-lengths.ts";
 import { importTazData, importTazZones } from "./importers/taz.ts";
 import { importRoundabouts, importSignals } from "./importers/infra.ts";
 import { importLocalities } from "./importers/localities.ts";
@@ -71,12 +72,23 @@ export const SOURCES: SourceDef[] = [
     id: "gis",
     label: "רשת הרחובות (GIS)",
     owner: "חברת מפה, קובץ ISR_STR",
-    description: "קובץ GeoJSON של רשת הרחובות (ISR_STR.geojson). מקור לשמות הרחובות, לאורכם (קו כפול נספר כחצי), למהירות המותרת ולמספר הנתיבים. הקובץ גדול (כ־750MB) והטעינה לוקחת כשתיים־שלוש דקות.",
+    description: "קובץ GeoJSON של רשת הרחובות (ISR_STR.geojson). מקור לשמות הרחובות, למהירות המותרת, למספר הנתיבים ולסוג הרחוב, ולמפות. אורכי הרחובות נלקחים מקובץ אורכי הרחובות (ראו להלן). הקובץ גדול (כ־750MB) והטעינה לוקחת כשתיים־שלוש דקות.",
     accept: ".geojson,.json",
     required: false,
-    usedFor: "מפת הרשות, שמות רחובות וצמתים, אורך רחובות (תאונות ל־1,000 מ׳), מהירות מותרת, נתיבים וסוג רחוב",
+    usedFor: "מפת הרשות, שמות רחובות וצמתים, מהירות מותרת, נתיבים וסוג רחוב (ואורך רחובות, אם לא נטען קובץ האורכים)",
     cadence: "לפי הצורך",
     run: importGis,
+  },
+  {
+    id: "street_lengths",
+    label: "אורכי רחובות (streets_final_for_city_sum)",
+    owner: "הרלב״ד, על בסיס שכבת הרחובות של חברת מפה",
+    description: "קובץ Excel (גיליון Streets) עם אורך משוער במטרים לכל רחוב בכל יישוב: city_code, street_code, street_name, estimated_length_m. שורות עם אותו מפתח (יישוב, רחוב) מסוכמות. בלעדיו האורכים נלקחים משכבת ה־GIS.",
+    accept: ".xlsx",
+    required: false,
+    usedFor: "אורך רחוב ותאונות ל־1,000 מ׳ בעמוד 5; אורך רשת הרחובות בעמוד 7",
+    cadence: "לפי הצורך",
+    run: importStreetLengths,
   },
   {
     id: "streets",

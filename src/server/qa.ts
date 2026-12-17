@@ -76,8 +76,15 @@ export function runQa(opts: { full?: boolean } = {}): { checks: QaCheck[]; gener
       const r = q1(`SELECT COUNT(*) t, SUM(EXISTS(SELECT 1 FROM street_stats s WHERE s.city=a.locality AND s.street=a.street1)) m
         FROM accidents a WHERE is_urban=1 AND severity_code IN (811,812) AND is_junction=0 AND street1>0`)!;
       add("רשת הרחובות", "תאונות לאורך רחוב שנמצא להן אורך רחוב", num(r.m) / num(r.t) >= 0.9 ? "ok" : "warn", pctS(num(r.m), num(r.t)), "≥90%");
+      if (tableExists("street_lengths")) {
+        const f = q1(`SELECT COUNT(*) t, SUM(EXISTS(SELECT 1 FROM street_lengths s WHERE s.city=a.locality AND s.street=a.street1)) m
+          FROM accidents a WHERE is_urban=1 AND severity_code IN (811,812) AND is_junction=0 AND street1>0`)!;
+        add("רשת הרחובות", "תאונות לאורך רחוב שנמצא להן אורך בקובץ אורכי הרחובות", num(f.m) / num(f.t) >= 0.9 ? "ok" : "warn", pctS(num(f.m), num(f.t)), "≥90%");
+        const fb = q1(`SELECT COUNT(*) c FROM (SELECT DISTINCT locality, street1 FROM accidents a WHERE is_urban=1 AND severity_code IN (811,812) AND is_junction=0 AND street1>0
+          AND NOT EXISTS (SELECT 1 FROM street_lengths s WHERE s.city=a.locality AND s.street=a.street1))`)!;
+        add("רשת הרחובות", "רחובות עם תאונות שאין להם אורך בקובץ (אורך מ־GIS, או חסר)", "info", fmt(num(fb.c)), "", "רחובות ביישובים שאינם בקובץ (חלק מהמועצות המקומיות) או שאינם בו; לרחובות אלה האורך נלקח משכבת ה־GIS");
+      } else add("רשת הרחובות", "קובץ אורכי הרחובות", "warn", "לא נטען", "נטען", "האורכים נלקחים משכבת ה־GIS (עד פי 2 לרחובות דו־מסלוליים)");
       const d = q1("SELECT SUM(dual_segs>0) dual, COUNT(*) n, SUM(speed IS NOT NULL) sp, SUM(lanes IS NOT NULL) ln FROM street_stats")!;
-      add("רשת הרחובות", "רחובות עם קטעים בקו כפול", "info", `${fmt(num(d.dual))} מתוך ${fmt(num(d.n))}`, "", "קטע בקו כפול נספר כחצי מאורכו");
       add("רשת הרחובות", "רחובות עם מהירות מותרת", num(d.sp) / num(d.n) > 0.5 ? "ok" : "warn", pctS(num(d.sp), num(d.n)));
       add("רשת הרחובות", "רחובות עם מספר נתיבים", "info", pctS(num(d.ln), num(d.n)), "", "סימון נתיבים קיים בעיקר בדרכים ראשיות");
     }

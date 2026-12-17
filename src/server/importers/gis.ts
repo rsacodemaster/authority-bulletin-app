@@ -1,11 +1,13 @@
 // GISrael street network (ISR_STR.geojson, one GeoJSON feature per line) ->
 //   gis_segments  geometry + attributes per road segment (map, speed limits, lanes)
 //   streets       street names by locality + CBS street code
-//   street_stats  per street: length (m), speed limit, lanes, main/secondary – for hotspots per 1,000 m
+//   street_stats  per street: length (m), speed limit, lanes, main/secondary. The length here is only a fallback (and drives the
+//                 network speed/lane shares): the street-length file (street_lengths) is the primary source of street lengths.
 //
-// Street length rule (Yonatan, 11/2026): a street drawn as one line counts its full length; a street drawn as
-// two parallel one-way lines (divided road) counts half of their summed length. We detect the double line per
-// segment: a one-way segment of the same street, running the opposite way within 35 m, means "dual carriageway".
+// Street length rule: a street drawn as one line counts its full length; a street drawn as two parallel one-way lines
+// (divided road) counts half of their summed length. We detect the double line per segment: a one-way segment (OneWay ft/tf)
+// of the same street, running the opposite way within 35 m, means "dual carriageway". Verified against the street-length
+// file: Yavne Sanhedrin 2,751 m (file 2,739), Holon Kugel 685 m (file 679), Jerusalem Blvd Holon 3,399 m (file 3,899).
 import fs from "node:fs";
 import readline from "node:readline";
 import { db, recordSource } from "../db.ts";
@@ -98,7 +100,10 @@ export async function importGis(file: string, filename: string): Promise<ImportR
       const func = String(prop(p, "RoadFuncti", "RoadFunction") ?? "");
       if (SKIP_FUNC.has(func) || !f.geometry) continue;
       const parts = (f.geometry.type === "LineString" ? [f.geometry.coordinates as number[][]] : (f.geometry.coordinates as number[][][]));
-      const ow = numOr(prop(p, "OneWay", "RoadDirection", "RoadDirect"));
+      // OneWay in ISR_STR: "ft" = one-way along the digitised direction, "tf" = against it, "2" = two-way, "N" = unspecified
+      // (older exports used numbers 1/-1/2). Without this mapping "ft"/"tf" were read as null and the half rule never fired (#136).
+      const owRaw = prop(p, "OneWay", "RoadDirection", "RoadDirect");
+      const ow = typeof owRaw === "string" && /^ft$/i.test(owRaw.trim()) ? 1 : typeof owRaw === "string" && /^tf$/i.test(owRaw.trim()) ? -1 : numOr(owRaw);
       if (ow === 1000 || ow === 2000) continue; // closed to motor traffic / planned road
       const fs1 = numOr(prop(p, "FromSpeedL", "FSpeedLim")), ts1 = numOr(prop(p, "ToSpeedL", "TSpeedLim")), ap = numOr(prop(p, "AprxSpeedL", "AprxSpeedLimit", "AprxSpeedl"));
       const speed = Math.max(fs1 ?? 0, ts1 ?? 0) || ap || null;
