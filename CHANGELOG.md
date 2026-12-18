@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Complete en/ru/ar translation (#138). Verified by scanning the rendered report of all 257 authorities in each language: 0 Hebrew leftovers; 32 PDFs and the PowerPoint export checked.
 
 ### Added
+- גרף ההולכי רגל לפי שנה ממלא את גובה הכרטיס.
 - אייקון המצבה (ללא סימן) במקום ההולך ברגל בכרטיס ההרוגים בעמוד הולכי הרגל.
 - מקרא המפה גדול ב־25% וגופנים גדולים יותר (#139).
 - מרווח של כמילימטר בין המספרים בגרפי הזוגות (קבוצת גיל ועוד), כדי שלא ייגעו זה בזה (#139).
