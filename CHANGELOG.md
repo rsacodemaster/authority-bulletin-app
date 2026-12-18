@@ -3,6 +3,23 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.12.0] - 2026-12-18
+
+Complete en/ru/ar translation (#138). Verified by scanning the rendered report of all 257 authorities in each language: 0 Hebrew leftovers; 32 PDFs and the PowerPoint export checked.
+
+### Added
+- Name dictionary `public/i18n/names.{en,ru,ar}.json` (3,347 street, zone, neighbourhood and locality names, e.g. "יבנה מזרח" = "Yavne East"), applied to whole cells and to "A / B", "zone: part" and comma lists.
+- Translations for infrastructure labels (crossing, sidewalk, bus lane...), source file names and short phrases ("ק״מ", "על", "כל", "כ־", "ו־").
+
+### Fixed
+- The authority's own name is the city name only where it is the name: Rehovot, Azor, Sderot, Gezer... are never "Streets", "Area", "Boulevards"; the ordinary word is translated as a word ("רחובות מובילים" = "Leading streets"). PowerPoint export included (it had left them in Hebrew).
+- Hebrew prefix letters in front of translated phrases and names ("ו" = and) no longer leave half-translated words; long sentences containing a name (e.g. a council split note) stay whole.
+- Multi-word names with their own words ("בני ברק", 'עי"ש') are no longer broken by phrase fragments ("בני" = aged).
+- Group label was HTML-escaped twice (`&quot;` showed on the comparison page, in Hebrew too).
+- Change badges are re-measured when the report tab is shown again (they overlapped after choosing an authority while another tab was open).
+- Street-length credit and the "אורך רחוב" definition follow the data: the GIS-team wording appears only when a listed street takes its length from the file; the fallback note counts the streets shown. The README and source description no longer say the file feeds the network length.
+- PowerPoint chart categories (peer authorities) are translated.
+
 ## [1.11.0] - 2026-12-17
 
 Street lengths from the Ralbad GIS team's file. **Street-level rates are not comparable with earlier editions.** Reviewed by an Opus advisor pass; 8 findings fixed.

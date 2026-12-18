@@ -5,7 +5,7 @@
 import PptxGenJS from "pptxgenjs";
 import { mapSvg } from "./bulletin.ts";
 import { ICON, type IconName } from "./widgets.ts";
-import { currentLang, ensureLang, langDir, localizeSync, type Lang } from "./i18n.ts";
+import { OWN, currentLang, ensureLang, langDir, localizeSync, type Lang } from "./i18n.ts";
 import { exportFileName } from "../shared/filename.ts";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -78,9 +78,11 @@ function fit(s: PptxGenJS.Slide, a: Img, x: number, y: number, w: number, h: num
 const BULB = `<svg viewBox="0 0 24 24" fill="none" stroke="#105194" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>`;
 const WAVE = `<svg viewBox="0 0 1333 240" preserveAspectRatio="none"><path d="M0,120 C180,30 360,40 560,110 S960,230 1160,140 S1300,70 1333,80 L1333,240 L0,240 Z" fill="#fff"/></svg>`;
 
-export async function exportPptx(r: R): Promise<void> {
+export async function exportPptx(r0: R): Promise<void> {
   LANG = currentLang();
   await ensureLang(LANG);
+  // The authority's own name is translated as a name (Rehovot, Azor, Sderot...), never as the ordinary word it also is (streets, area, boulevards).
+  const r: R = LANG === "he" ? r0 : { ...r0, meta: { ...r0.meta, name: localizeSync(`${OWN}${r0.meta.name}${OWN}`, LANG) } };
   const p = new PptxGenJS();
   p.layout = "LAYOUT_WIDE"; // 13.33 x 7.5 in
   p.rtlMode = isRtl();
@@ -173,7 +175,7 @@ export async function exportPptx(r: R): Promise<void> {
   cover.addShape(p.ShapeType.line, { x: 7.9, y: 1.75, w: 5.0, h: 0, line: { color: C.white, width: 1.25 } });
   cover.addText(nbRuns([
     { text: "עיקרי מגמות", options: { breakLine: true } }, { text: "בבטיחות בדרכים", options: { breakLine: true } },
-    { text: `ב${r.meta.name}`, options: { fontSize: 50, breakLine: true } },
+    { text: `${LANG === "he" ? "ב" : ""}${r.meta.name}`, options: { fontSize: 50, breakLine: true } },
     { text: "לשנת ", options: { fontSize: 40 } }, { text: String(new Date(r.meta.generatedAt).getFullYear()), options: { fontSize: 50, color: C.num } },
   ]), { ...T, fontFace: HEAVY, bold: true, x: 4.4, y: 1.9, w: 8.5, h: 3.0, fontSize: 38, color: C.white, valign: "top", paraSpaceAfter: 2 });
   cover.addShape(p.ShapeType.line, { x: 7.9, y: 5.0, w: 5.0, h: 0, line: { color: C.white, width: 1.25 } });
@@ -323,7 +325,7 @@ export async function exportPptx(r: R): Promise<void> {
     const meI = all.findIndex((x: R) => x.code === r.meta.code);
     const shown = all.length <= 14 ? all : all.filter((_: R, i: number) => i < 3 || i >= all.length - 3 || Math.abs(i - meI) <= 3);
     const m = [...shown].reverse(); // bar charts plot the first category at the bottom
-    const labels = m.map((x: R) => x.name), me = (x: R) => x.code === r.meta.code, above = (x: R) => !me(x) && x.rate > pe.groupAvg;
+    const labels = m.map((x: R) => tl(x.name)), me = (x: R) => x.code === r.meta.code, above = (x: R) => !me(x) && x.rate > pe.groupAvg;
     card(s, 0.35, 1.45, 12.6, 4.65, `הרוגים ופצועים קשה ל־10,000 תושבים בשנה · ממוצע הקבוצה ${fmt(pe.groupAvg, 2)}`);
     s.addChart(p.ChartType.bar, [
       { name: r.meta.name, labels, values: m.map((x: R) => (me(x) ? x.rate : 0)) },
@@ -379,5 +381,5 @@ export async function exportPptx(r: R): Promise<void> {
   fit(end, ralbad, 4.1, 5.7, 2.7, 1.1, "right");
   fit(end, mot, 7.0, 5.7, 2.2, 1.1, "left");
 
-  await p.writeFile({ fileName: exportFileName(r.meta.name, LANG, "pptx") });
+  await p.writeFile({ fileName: exportFileName(r0.meta.name, LANG, "pptx") });
 }

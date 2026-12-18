@@ -86,7 +86,7 @@ export const SOURCES: SourceDef[] = [
     description: "קובץ Excel (גיליון Streets) עם אורך משוער במטרים לכל רחוב בכל יישוב: city_code, street_code, street_name, estimated_length_m. שורות עם אותו מפתח (יישוב, רחוב) מסוכמות. בלעדיו האורכים נלקחים משכבת ה־GIS.",
     accept: ".xlsx",
     required: false,
-    usedFor: "אורך רחוב ותאונות ל־1,000 מ׳ בעמוד 5; אורך רשת הרחובות בעמוד 7",
+    usedFor: "אורך רחוב ותאונות ל־1,000 מ׳ בעמוד 5",
     cadence: "לפי הצורך",
     run: importStreetLengths,
   },

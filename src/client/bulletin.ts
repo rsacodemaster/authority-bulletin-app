@@ -1,5 +1,6 @@
 // Renders the bulletin (structure based on the Holon 2026 report, revised after the 11/2026 feedback round)
 // from /api/report/:code.
+import { OWN } from "./i18n.ts";
 import { COLORS, PALETTE, columnChart, esc, fmt, gauge, groupedColumns, hbars, legendAuth, lineChart, marksChart, pairBars, pct, quartileLight, stackedYears, trendColumns } from "./charts.ts";
 import { donut, genderInfographic, hero, insights, keyvals, splitCols, stackRows, type IconName } from "./widgets.ts";
 
@@ -363,7 +364,7 @@ function pPeersR(r: R): string {
   <div class="card"><div class="chead"><h3>בקבוצת ההשוואה: הרוגים ופצועים קשה ל־10,000 תושבים בשנה</h3><span class="rankn">מקום ${p.rank} מתוך ${p.rankOf}</span></div>
   ${rankList(shownMembers.slice().reverse().map((x: R) => ({ ...x, place: sortedM.length - sortedM.indexOf(x) })), r.meta.code, p.members.length, Math.max(...sortedM.map((x: R) => x.rate)), medianOf(p.members.map((x: R) => x.rate)))}
   ${shownMembers.length < p.members.length ? `<div class="note">מוצגות ${shownMembers.length} מתוך ${p.members.length} הרשויות בקבוצה: 3 הנמוכות, 3 הגבוהות והרשויות הקרובות ל${esc(r.meta.name)}.</div>` : ""}
-  ${chips([["#2e9e5b", "המקום הראשון (השיעור הנמוך ביותר)"], ["#d64541", "המקום האחרון"], [COLORS.accent, esc(r.meta.name)]])}</div>
+  ${chips([["#2e9e5b", "המקום הראשון (השיעור הנמוך ביותר)"], ["#d64541", "המקום האחרון"], [COLORS.accent, r.meta.name]])}</div>
   ${rankbox}
   ${insights("chart", [
     `${esc(r.meta.name)} במקום <b>${p.rank}</b> מתוך <b>${p.rankOf}</b> בקבוצת ההשוואה${row ? ` ובמקום <b>${row.nationalRank}</b> מתוך ${row.nationalOf} בדירוג הארצי` : ""}.`,
@@ -371,7 +372,7 @@ function pPeersR(r: R): string {
     `${p.pctVsGroup !== null ? `השיעור ב${esc(r.meta.name)} (${fmt(p.value, 2)}) ${p.pctVsGroup >= 0 ? "גבוה" : "נמוך"} בכ־${fmt(Math.abs(p.pctVsGroup))}% מממוצע הקבוצה (${fmt(p.groupAvg, 2)}).` : ""}`])}
   ${notesBox(r)}
   ${r.comparisonNotes ? "" : srcNote(r, `קבוצות ההשוואה לפי ״צורת יישוב״ של הלמ״ס (קובץ היישובים). השיעור = סך ההרוגים והפצועים קשה בדרכים העירוניות ${yrs(r)} חלקי האוכלוסייה בכל שנה, כפול 10,000. ברשויות קטנות השיעור תנודתי, כי מקרה אחד משנה אותו הרבה.`)}`;
-  return page("השוואה בין רשויות", esc(p.groupLabel) + star(r), body, r);
+  return page("השוואה בין רשויות", p.groupLabel + star(r), body, r);
 }
 
 // ---------- map (moved after the accident & casualty chapters; enlargeable, heat map, traffic zones) ----------
@@ -492,7 +493,7 @@ function pHotspots(r: R): string {
   <table class="t sm"><thead><tr><th>#</th><th>רחוב</th><th class="num">תאונות</th>${per ? `<th class="num">אורך (ק״מ)</th><th class="num">ל־1,000 מ׳</th>` : `<th class="num">% מהתאונות</th>`}<th>מהירות מותרת</th><th>נתיבים</th><th>סוג רחוב</th></tr></thead><tbody>
   ${sRows}
   <tr class="me"><td></td><td>סה״כ לאורך רחובות (${st.candidates} רחובות)</td><td class="num">${st.total}</td><td colspan="${per ? 5 : 4}"></td></tr></tbody></table>
-  ${per ? `<div class="note">דירוג לפי תאונות קטלניות וקשות ל־1,000 מ׳ אורך רחוב, ברחובות עם ${st.minAccidents} תאונות לפחות. אורך הרחוב: חישוב צוות ה־GIS ברלב״ד על בסיס שכבת הרחובות של חברת מפה; רחוב דו־מסלולי נספר פעם אחת${st.lengthSource?.fallback ? " (לרחובות שאינם בקובץ: לפי שכבת ה־GIS)" : ""}. מאפייני הדרך (מהירות, נתיבים, ראשי/משני) לפי השכבה.</div>`
+  ${per ? `<div class="note">דירוג לפי תאונות קטלניות וקשות ל־1,000 מ׳ אורך רחוב, ברחובות עם ${st.minAccidents} תאונות לפחות. אורך הרחוב: ${st.lengthSource?.fromFile ? `חישוב צוות ה־GIS ברלב״ד על בסיס שכבת הרחובות של חברת מפה; רחוב דו־מסלולי נספר פעם אחת${st.lengthSource.fallback ? " (לרחובות שאינם בקובץ: לפי שכבת ה־GIS)" : ""}` : "לפי שכבת הרחובות של חברת מפה (GIS); רחוב דו־מסלולי נספר פעם אחת"}. מאפייני הדרך (מהירות, נתיבים, ראשי/משני) לפי השכבה.</div>`
     : `<div class="note no-print">⚠ לא נטענו אורכי רחובות (טענו מחדש את שכבת הרחובות בלשונית הגדרות), ולכן הדירוג לפי מספר התאונות.</div>`}</div>
   <div class="card"><h3>צמתים מובילים – תאונות קטלניות וקשות</h3>
   <table class="t sm"><thead><tr><th>#</th><th>צומת</th><th>סוג</th><th class="num">קטלניות וקשות</th></tr></thead><tbody>
@@ -723,7 +724,7 @@ function pUsers(r: R): string {
   const resKnown = rs ? rs.resident + rs.outside : 0;
   const resCard = rs && resKnown ? `<div class="card"><h3>תושבים ותושבי חוץ <span class="hint">נפגעים חמור בדרכים עירוניות בלבד</span></h3>
       <div><b>${pct(sh(rs.resident, resKnown))}</b> מהנפגעים חמור (הרוגים ופצועים קשה) בדרכים העירוניות בשטח הרשות הם תושבי הרשות (${fmt(rs.resident)}) ו־<b>${pct(sh(rs.outside, resKnown))}</b> תושבי חוץ (${fmt(rs.outside)}). החישוב ללא נפגעים שיישוב מגוריהם לא ידוע, ובדרכים עירוניות בלבד (ללא דרכים בין־עירוניות).
-      <b>${fmt(away.total)}</b> מתושבי הרשות נהרגו או נפצעו קשה מחוץ לרשות${away.top.length ? `, בעיקר ב${away.top.slice(0, 2).map((t: R) => `${esc(t.name)} (${t.n})`).join(" וב")}` : ""}.</div></div>` : "";
+      <b>${fmt(away.total)}</b> מתושבי הרשות נהרגו או נפצעו קשה מחוץ לרשות${away.top.length ? `, בעיקר ב${away.top.slice(0, 2).map((t: R) => `${OWN}${esc(t.name)}${OWN} (${t.n})`).join(" וב")}` : ""}.</div></div>` : "";
   const top = rows.slice().sort((x: R, y: R) => (y.a ?? 0) - (x.a ?? 0))[0];
   const vA = sh(vul(a), a.ksi), vN = sh(vul(n), n.ksi);
   const body = `
@@ -867,7 +868,7 @@ function pAbout(r: R): string {
    <li><b>נהג צעיר:</b> נהג עד גיל 24. <b>נהג חדש:</b> נהג שסומן בנתוני הרלב״ד כנהג חדש (ותק רישיון קצר).</li>
    <li><b>תאונה בצומת:</b> תאונה שאירעה בצומת או סמוך לו. <b>תאונה לא בצומת:</b> תאונה שאירעה לאורך הרחוב.</li>
    <li><b>תאונה במעגל תנועה:</b> תאונה בצומת, במרחק של עד 35 מ׳ ממעגל תנועה בשכבת משרד התחבורה.</li>
-   <li><b>אורך רחוב:</b> חישוב צוות ה־GIS ברלב״ד על בסיס שכבת הרחובות של חברת מפה; רחוב דו־מסלולי נספר פעם אחת.</li>
+   <li><b>אורך רחוב:</b> ${r.hotspots?.streets?.lengthSource?.fromFile ? "חישוב צוות ה־GIS ברלב״ד על בסיס שכבת הרחובות של חברת מפה" : "לפי שכבת הרחובות של חברת מפה (GIS)"}; רחוב דו־מסלולי נספר פעם אחת.</li>
    <li><b>אזור תנועה:</b> יחידה מרחבית של המודל הארצי של משרד התחבורה ונתיבי ישראל.</li>
    <li><b>מב״א:</b> מנהל בטיחות אזורי.</li></ul></div>
   <div><h3>שיטה</h3><ul>

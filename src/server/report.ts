@@ -395,11 +395,11 @@ export function buildReport(code: number) {
     const streetRows = streets.map((r) => {
       const st = Number(r.s), g = lenOf.get(st), fl = fileLen.get(st);
       const lenM = fl !== undefined && fl > 0 ? fl : g && g.length_m > 0 ? g.length_m : null;
-      if (fl !== undefined && fl > 0) lengthSource.fromFile++; else if (lenM !== null) lengthSource.fallback++; else lengthSource.none++;
+      const lenSrc = fl !== undefined && fl > 0 ? "file" : lenM !== null ? "gis" : null;
       const l = g ? { ...g, length_m: lenM ?? g.length_m } : lenM !== null ? { length_m: lenM, speed: null, lanes: null, main_share: null, oneway_m: 0 } : undefined;
       const km = lenM !== null ? lenM / 1000 : null;
       return {
-        code: st, name: streetName(code, st), count: Number(r.c), fatal: Number(r.f), injuryAccidents: allInj.get(st) ?? Number(r.c),
+        lenSrc, code: st, name: streetName(code, st), count: Number(r.c), fatal: Number(r.f), injuryAccidents: allInj.get(st) ?? Number(r.c),
         pct: alongTotal ? (Number(r.c) / alongTotal) * 100 : 0,
         lengthM: l?.length_m ?? null, per1000m: km ? Number(r.c) / km : null,
         speed: l?.speed ?? null, lanes: l?.lanes ?? null, kind: l?.main_share === null || l?.main_share === undefined ? null : l.main_share >= 0.5 ? "ראשי" : "משני",
@@ -410,6 +410,7 @@ export function buildReport(code: number) {
       ? streetRows.filter((r) => r.count >= MIN_ACC && r.per1000m !== null).sort((a, b) => b.per1000m! - a.per1000m! || b.count - a.count)
       : streetRows;
     const topStreets = ranked.slice(0, TOP).map((r, i) => ({ rank: i + 1, ...r }));
+    for (const r of topStreets) { if (r.lenSrc === "file") lengthSource.fromFile++; else if (r.lenSrc === "gis") lengthSource.fallback++; else lengthSource.none++; } // the streets shown
     const topSum = topStreets.reduce((t, r) => t + r.count, 0);
     const assigned = streets.reduce((t, r) => t + Number(r.c), 0);
     const jn = q(`SELECT urban_junction j, COUNT(*) c, SUM(severity_code=811) f, AVG(x) x, AVG(y) y, MAX(traffic_lights=1) tl FROM accidents WHERE ${L} AND ${FS} AND is_junction=1 AND urban_junction>0 GROUP BY 1 ORDER BY 2 DESC, 3 DESC`, code);

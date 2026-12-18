@@ -204,6 +204,7 @@ async function showTab(t: keyof typeof tabs) {
   (Object.keys(tabs) as (keyof typeof tabs)[]).forEach((k) => { tabs[k].classList.toggle("active", k === t); views[k].hidden = k !== t; });
   if (t === "settings") await renderSettings(views.settings, () => { void loadAuthorities(); });
   if (t === "qa") await renderQa(views.qa);
+  if (t === "report" && report) { layoutBadges(bulletin); fitPages(bulletin); } // measured only while visible
 }
 tabs.report.addEventListener("click", () => void showTab("report"));
 tabs.qa.addEventListener("click", () => void showTab("qa"));
