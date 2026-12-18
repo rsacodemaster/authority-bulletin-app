@@ -353,7 +353,7 @@ export async function exportPptx(r0: R): Promise<void> {
       s.addShape(p.ShapeType.ellipse, { x: cx + gw - 0.55, y: cy + 0.15, w: 0.36, h: 0.36, fill: { color: C.tile }, line: { color: C.tile } });
       s.addText(String(i + 1), { ...T, align: "center", x: cx + gw - 0.55, y: cy + 0.15, w: 0.36, h: 0.36, fontSize: 12, bold: true, color: C.white, valign: "middle" });
       s.addText([{ text: x.topic, options: { bold: true, fontSize: 13, breakLine: true } }, { text: x.finding, options: { fontSize: 10.5, breakLine: true } },
-        ...x.actions.slice(0, 2).map((act: string) => ({ text: act, options: { bullet: true, fontSize: 10, color: C.muted, breakLine: true } }))],
+        ...x.actions.slice(0, 2).map((act: string) => ({ text: `• ${act}`, options: { fontSize: 10, color: C.muted, breakLine: true } }))],
         { ...T, x: cx + 0.2, y: cy + 0.12, w: gw - 0.85, h: gh - 0.24, valign: "top", paraSpaceAfter: 2 });
     });
   }
