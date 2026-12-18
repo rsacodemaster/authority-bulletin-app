@@ -140,6 +140,18 @@ export function layoutBadges(root: HTMLElement): void {
   });
 }
 
+/** Chart labels are laid out in Hebrew and translated afterwards, so a translated label can be wider than its column: set it smaller
+ *  (never below 55%) until it fits the width the chart reserved for it (data-mw, in chart units). */
+export function fitChartLabels(root: HTMLElement): void {
+  root.querySelectorAll<SVGTextElement>("svg text[data-mw]").forEach((t) => {
+    const mw = Number(t.dataset.mw), base = Number(t.getAttribute("font-size"));
+    if (!mw || !base) return;
+    t.setAttribute("font-size", String(base));
+    const w = t.getBBox().width;
+    if (w > mw) t.setAttribute("font-size", String(+Math.max(base * 0.55, (base * mw) / w).toFixed(2)));
+  });
+}
+
 export function fitPages(root: HTMLElement): void {
   root.querySelectorAll<HTMLElement>("section.page").forEach((p) => {
     if (p.classList.contains("cover")) return;

@@ -40,7 +40,8 @@ export function columnChart(labels: string[], values: (number | null)[], marks?:
     }
     const m = marks?.[i];
     if (m !== null && m !== undefined) s += `<line x1="${x + bw * 0.1}" x2="${x + bw * 0.9}" y1="${y(m)}" y2="${y(m)}" stroke="${COLORS.mark}" stroke-width="3" stroke-linecap="round"/>`;
-    s += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="13.7" fill="#293272">${esc(l)}</text>`;
+    const lfs = Math.max(8.5, Math.min(13.7, (13.7 * bw * 0.96) / Math.max(1, l.length * 8.2))); // long axis labels (weekday names) are set smaller instead of overlapping
+    s += `<text data-mw="${(bw * 0.96).toFixed(1)}" x="${x + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="${lfs.toFixed(1)}" fill="#293272">${esc(l)}</text>`;
   });
   return s + top + "</svg>";
 }
@@ -99,7 +100,7 @@ export function pairBars(rows: PairRow[], unit = "%", sort = false, width = 360,
   if (sort) rows = [...rows].sort((p, q) => (/^אחר/.test(p.label) ? 1 : 0) - (/^אחר/.test(q.label) ? 1 : 0) || (q.a ?? -1) - (p.a ?? -1)); // "אחר / לא ידוע" always last (#52)
   const W = width, rh = rowH, H = rows.length * rh + 6;
   // label column: 150 units, wider when the longest label needs it (about 7.4 units per character) plus a gap before the bars
-  const cw = LTR ? 8.3 : 7.4, need = Math.max(0, ...rows.map((r) => r.label.length)) * cw + 14; // Latin text is wider than Hebrew
+  const cw = LTR ? 8.8 : 7.4, need = Math.max(0, ...rows.map((r) => r.label.length)) * cw + 14; // Latin text is wider than Hebrew
   const lw = Math.min(W * 0.72, Math.max(150, need)), lfs = need > lw ? Math.max(10, (13.7 * (lw - 14)) / (need - 14)) : 13.7; // a label that still does not fit is set smaller
   const max = Math.max(1, ...rows.flatMap((r) => [r.a ?? 0, r.b ?? 0])) * 1.05;
   const bh = Math.min(13, (rh - 11) / 2), gap = 6; // bar height; the two bars + gap are centred in the row
@@ -107,7 +108,7 @@ export function pairBars(rows: PairRow[], unit = "%", sort = false, width = 360,
   rows.forEach((r, i) => {
     const top = i * rh + 3, bw = W - lw - 46, mid = top + rh / 2 - 0.5, y1 = mid - gap / 2 - bh, y2 = mid + gap / 2;
     if (i > 0) s += `<line x1="2" x2="${W - 2}" y1="${top - 0.5}" y2="${top - 0.5}" stroke="#dde3ea" stroke-width="0.8"/>`;
-    s += `<text x="${LTR ? 2 : W - 2}" y="${mid + 5}" text-anchor="${LTR ? "start" : "end"}" font-size="${lfs.toFixed(1)}" fill="${COLORS.ink}">${rtlText(esc(r.label))}</text>`;
+    s += `<text data-mw="${(lw - 8).toFixed(0)}" x="${LTR ? 2 : W - 2}" y="${mid + 5}" text-anchor="${LTR ? "start" : "end"}" font-size="${lfs.toFixed(1)}" fill="${COLORS.ink}">${rtlText(esc(r.label))}</text>`;
     const draw = (v: number | null, yy: number, c: string) => {
       if (v === null) return "";
       const w = (v / max) * bw;
@@ -122,14 +123,16 @@ export function pairBars(rows: PairRow[], unit = "%", sort = false, width = 360,
 export function hbars(rows: { label: string; v: number | null; highlight?: boolean }[], o: { unit?: string; decimals?: number; avg?: number | null; avgLabel?: string; width?: number; rowH?: number } = {}): string {
   const sorted = [...rows].sort((p, q) => (q.v ?? -1) - (p.v ?? -1));
   const hasAvg = o.avg !== undefined && o.avg !== null;
-  const W = o.width ?? 360, rh = o.rowH ?? 26, top0 = hasAvg ? 20 : 2, H = sorted.length * rh + top0 + 4, lw = W > 500 ? 170 : 130, bw = W - lw - 46;
+  const W = o.width ?? 360, rh = o.rowH ?? 26, top0 = hasAvg ? 20 : 2, H = sorted.length * rh + top0 + 4;
+  const base = W > 500 ? 170 : 130, need = Math.max(0, ...sorted.map((r) => r.label.length)) * (LTR ? 8.8 : 7.4) + 14; // Latin text is wider than Hebrew
+  const lw = Math.min(W * 0.62, Math.max(base, need)), lfs = need > lw ? Math.max(10, (14.3 * (lw - 14)) / (need - 14)) : 14.3, bw = W - lw - 46;
   const max = Math.max(1e-9, ...sorted.map((r) => r.v ?? 0), o.avg ?? 0) * 1.05;
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">`;
   sorted.forEach((r, i) => {
     const t = top0 + i * rh, w = ((r.v ?? 0) / max) * bw;
     const above = hasAvg && (r.v ?? 0) > o.avg!;
     const c = r.highlight ? COLORS.accent : above ? COLORS.above : COLORS.primary;
-    s += `<text x="${LTR ? 2 : W - 2}" y="${t + 14}" text-anchor="${LTR ? "start" : "end"}" font-size="14.3" font-weight="${r.highlight ? 700 : 400}" fill="${COLORS.ink}">${rtlText(esc(r.label))}</text>`;
+    s += `<text data-mw="${(lw - 8).toFixed(0)}" x="${LTR ? 2 : W - 2}" y="${t + 14}" text-anchor="${LTR ? "start" : "end"}" font-size="${lfs.toFixed(1)}" font-weight="${r.highlight ? 700 : 400}" fill="${COLORS.ink}">${rtlText(esc(r.label))}</text>`;
     if (r.v !== null) s += `<rect x="${LTR ? lw : W - lw - w}" y="${t + 5}" width="${w}" height="15" rx="3" fill="${c}" opacity="${r.highlight ? 1 : 0.85}"/><text x="${LTR ? lw + w + 4 : W - lw - w - 4}" y="${t + 15}" text-anchor="${LTR ? "start" : "end"}" font-size="13.7" font-weight="700" fill="${c}">${fmt(r.v, o.decimals ?? 1)}${o.unit ?? ""}</text>`;
   });
   if (hasAvg) {
@@ -193,9 +196,11 @@ export function marksChart(labels: (string | number)[], values: (number | null)[
     }
     if (m !== null && m !== undefined) {
       s += `<line x1="${x0 - 5}" x2="${x0 + wBar + 5}" y1="${y(m)}" y2="${y(m)}" stroke="${COLORS.mark}" stroke-width="3" stroke-linecap="round"/>`;
-      top += `<text x="${x0 + wBar + 8}" y="${y(m) + 4}" text-anchor="start" font-size="10.5" font-weight="600" fill="${COLORS.mark}" stroke="#fff" stroke-width="3" paint-order="stroke">${fmt(m, dec)}${o.unit ?? ""}</text>`;
+      // the next bar's value label sits just right of this label: when they would meet, the national value moves below its line
+      const nv = values[i + 1], clash = nv !== null && nv !== undefined && Math.abs(y(m) + 4 - (y(nv) - 5)) < 13;
+      top += `<text x="${x0 + wBar + 8}" y="${y(m) + (clash ? 17 : 4)}" text-anchor="start" font-size="10.5" font-weight="600" fill="${COLORS.mark}" stroke="#fff" stroke-width="3" paint-order="stroke">${fmt(m, dec)}${o.unit ?? ""}</text>`;
     }
-    s += `<text x="${x0 + wBar / 2}" y="${H - 6}" text-anchor="middle" font-size="12.5" font-weight="500" fill="#4a5578">${esc(l)}</text>`;
+    s += `<text data-mw="${(bw * 0.97).toFixed(1)}" x="${x0 + wBar / 2}" y="${H - 6}" text-anchor="middle" font-size="12.5" font-weight="500" fill="#4a5578">${esc(l)}</text>`;
   });
   return s + top + "</svg>";
 }
@@ -242,7 +247,7 @@ export function stackedYears(labels: (string | number)[], bottom: number[], cap:
     s += `<rect x="${x0}" y="${y(bottom[i]!)}" width="${wBar}" height="${Math.max(0, y(0) - y(bottom[i]!))}" fill="${COLORS.severe}"/>`;
     if (cap[i]) s += `<rect x="${x0}" y="${y(tot[i]!)}" width="${wBar}" height="${Math.max(2.5, y(bottom[i]!) - y(tot[i]!) - 1.5)}" rx="1.5" fill="${COLORS.fatal}"/>`;
     top += `<text x="${x0 + wBar / 2}" y="${y(tot[i]!) - 5}" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4a5578" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${tot[i]}</text>`;
-    s += `<text x="${x0 + wBar / 2}" y="${H - 6}" text-anchor="middle" font-size="12.5" font-weight="500" fill="#4a5578">${esc(l)}</text>`;
+    s += `<text data-mw="${(bw * 0.97).toFixed(1)}" x="${x0 + wBar / 2}" y="${H - 6}" text-anchor="middle" font-size="12.5" font-weight="500" fill="#4a5578">${esc(l)}</text>`;
   });
   const li = labels.length - 1;
   const nums = o.names && li >= 0 ? [{ name: o.names[1], color: COLORS.fatal, value: cap[li] ?? 0 }, { name: o.names[0], color: COLORS.severe, value: bottom[li] ?? 0 }] : [];
@@ -260,7 +265,7 @@ export function trendColumns(labels: (string | number)[], values: number[], o: {
     const x0 = pl + i * bw + (bw - wBar) / 2;
     s += `<rect x="${x0}" y="${y(values[i]!)}" width="${wBar}" height="${Math.max(0, y(0) - y(values[i]!))}" rx="2.5" fill="${COLORS.primary}"/>`;
     top += `<text x="${x0 + wBar / 2}" y="${y(values[i]!) - 5}" text-anchor="middle" font-size="13.5" font-weight="700" fill="${COLORS.ink}" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${values[i]}</text>`;
-    s += `<text x="${x0 + wBar / 2}" y="${H - 6}" text-anchor="middle" font-size="12.5" font-weight="500" fill="#4a5578">${esc(l)}</text>`;
+    s += `<text data-mw="${(bw * 0.97).toFixed(1)}" x="${x0 + wBar / 2}" y="${H - 6}" text-anchor="middle" font-size="12.5" font-weight="500" fill="#4a5578">${esc(l)}</text>`;
   });
   return s + top + changeBadge(values, W, labels) + "</svg>";
 }

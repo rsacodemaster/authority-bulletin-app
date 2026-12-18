@@ -1,5 +1,5 @@
 import { mapLegend, mapSvg, renderBulletin } from "./bulletin.ts";
-import { fitPages, layoutBadges } from "./widgets.ts";
+import { fitChartLabels, fitPages, layoutBadges } from "./widgets.ts";
 import { setChartDir } from "./charts.ts";
 import { renderQa } from "./qa.ts";
 import { exportPptx } from "./pptx.ts";
@@ -82,6 +82,7 @@ async function paint() {
   bulletin.classList.toggle("lang-ar", lang === "ar");
   try { await document.fonts.ready; } catch { /* ignore */ }
   layoutBadges(bulletin);
+  fitChartLabels(bulletin);
   fitPages(bulletin); // footnotes must stay inside the page (#35)
 }
 const langSel = $<HTMLSelectElement>("lang");
@@ -207,7 +208,7 @@ async function showTab(t: keyof typeof tabs) {
   (Object.keys(tabs) as (keyof typeof tabs)[]).forEach((k) => { tabs[k].classList.toggle("active", k === t); views[k].hidden = k !== t; });
   if (t === "settings") await renderSettings(views.settings, () => { void loadAuthorities(); });
   if (t === "qa") await renderQa(views.qa);
-  if (t === "report" && report) { layoutBadges(bulletin); fitPages(bulletin); } // measured only while visible
+  if (t === "report" && report) { layoutBadges(bulletin); fitChartLabels(bulletin); fitPages(bulletin); } // measured only while visible
 }
 tabs.report.addEventListener("click", () => void showTab("report"));
 tabs.qa.addEventListener("click", () => void showTab("qa"));
