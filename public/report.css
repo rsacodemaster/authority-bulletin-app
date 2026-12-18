@@ -163,7 +163,7 @@ body.pdf #bulletin .page { margin: 0; box-shadow: none; }
 #bulletin .hero .hico svg { width: 6mm; height: 6mm; }
 #bulletin .hero.v { flex-direction: column; align-items: center; text-align: center; gap: 1mm; }
 #bulletin .hero.h { flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 2mm; padding: 3.2mm 3.4mm; }
-#bulletin .hero.h .htxt { text-align: right; flex: 1; }
+#bulletin .hero.h .htxt { text-align: start; flex: 1; }
 #bulletin .hero .hv { font-size: 21pt; font-weight: 800; line-height: 1.05; }
 #bulletin .hero.v .hl { font-size: 7.8pt; font-weight: 700; margin-top: .4mm; }
 #bulletin .hero.h .hl { font-size: 8pt; font-weight: 700; }
@@ -224,7 +224,7 @@ body.pdf #bulletin .page { margin: 0; box-shadow: none; }
 #bulletin .hero.pop .hv.big { font-size: 25pt; }
 #bulletin .hero.pop .hs, #bulletin .hero.pop .hs2 { font-size: 6.6pt; }
 #bulletin .hero.area { flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 3mm; padding: 3.4mm 4mm; }
-#bulletin .hero.area .atxt { flex: 1; text-align: right; }
+#bulletin .hero.area .atxt { flex: 1; text-align: start; }
 #bulletin .hero.area .hl { font-size: 8.5pt; font-weight: 700; margin-bottom: 1mm; }
 #bulletin .hero.area .hs { font-size: 6.8pt; color: var(--navy); border: 0; margin: 0 0 .5mm; padding: 0; }
 #bulletin .r3 { display: grid; grid-template-columns: .72fr 2fr; gap: 2.2mm; }
@@ -318,4 +318,10 @@ body.pdf #bulletin .page { margin: 0; box-shadow: none; }
 /* LTR languages: cover text and rules start at the left, logos mirrored */
 #bulletin.ltr .page.cover { text-align: left; }
 #bulletin.ltr .cover .rule, #bulletin.ltr .cover .basis { margin-left: 0; margin-right: auto; }
-#bulletin.ltr .cover .logos-top { flex-direction: row-reverse; }
+/* LTR: the page is a true mirror (dir=ltr on the bulletin); the few physical left/right rules are mirrored here */
+#bulletin.ltr .legend i, #bulletin.ltr .slegend i { margin-left: 0; margin-right: 1mm; }
+#bulletin.ltr .insights ul { padding: 0 0 0 3mm; padding-inline-start: 4mm; border-left: 0; border-right: .5mm solid #8ec5ea; }
+#bulletin.ltr .rl .rbar { direction: ltr; }
+#bulletin.ltr .rl .rv, #bulletin.ltr .rl .rp { text-align: right; }
+#bulletin.ltr .insight { padding: 2.8mm 13mm 2.8mm 3mm; }
+#bulletin.ltr .insight::after { left: auto; right: 3mm; }

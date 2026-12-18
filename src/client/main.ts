@@ -1,5 +1,6 @@
 import { mapLegend, mapSvg, renderBulletin } from "./bulletin.ts";
 import { fitPages, layoutBadges } from "./widgets.ts";
+import { setChartDir } from "./charts.ts";
 import { renderQa } from "./qa.ts";
 import { exportPptx } from "./pptx.ts";
 import { renderSettings } from "./settings.ts";
@@ -70,12 +71,14 @@ async function paint() {
   // Outside Hebrew the report's own authority name is wrapped in an invisible marker so that it is translated as a name even where it is
   // also an ordinary word (רחובות, אזור, שדרות...); the marker is removed by localize().
   const shown = lang === "he" ? report : { ...report, meta: { ...report.meta, name: `${OWN}${report.meta.name}${OWN}` } };
+  setChartDir(langDir(lang));
   let html = await localize(renderBulletin(shown), lang);
   // chart text uses RTL isolates (U+2067) around Hebrew labels; in left-to-right languages they become LTR isolates
   if (langDir(lang) === "ltr") html = html.replace(/\u2067/g, "\u2066");
   bulletin.innerHTML = html;
   bulletin.lang = lang;
   bulletin.classList.toggle("ltr", langDir(lang) === "ltr");
+  bulletin.dir = langDir(lang); // LTR reports mirror the whole layout (columns, rows, tables, alignment)
   bulletin.classList.toggle("lang-ar", lang === "ar");
   try { await document.fonts.ready; } catch { /* ignore */ }
   layoutBadges(bulletin);

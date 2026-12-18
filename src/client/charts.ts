@@ -88,24 +88,28 @@ export function lineChart(labels: (string | number)[], a: (number | null)[], b: 
 type PairRow = { label: string; a: number | null; b: number | null };
 /** Horizontal paired bars: authority vs comparison (percentages). `sort` orders categories high → low by the authority value.
  *  The category label is centred vertically between the two bars of its group and a thin light-grey rule separates the groups. */
+/** Document direction for the horizontal-bar charts: Hebrew/Arabic bars grow leftwards from labels on the right, English/Russian the other way round. */
+let LTR = false;
+export const setChartDir = (d: "rtl" | "ltr"): void => { LTR = d === "ltr"; };
+
 export function pairBars(rows: PairRow[], unit = "%", sort = false, width = 360, rowH = 46): string {
   rows = rows.filter((r) => (r.a ?? 0) !== 0 || (r.b ?? 0) !== 0); // a category that is 0 in every bar is not drawn (#125)
   if (!rows.length) return "";
   if (sort) rows = [...rows].sort((p, q) => (/^אחר/.test(p.label) ? 1 : 0) - (/^אחר/.test(q.label) ? 1 : 0) || (q.a ?? -1) - (p.a ?? -1)); // "אחר / לא ידוע" always last (#52)
   const W = width, rh = rowH, H = rows.length * rh + 6;
   // label column: 150 units, wider when the longest label needs it (about 7.4 units per character) plus a gap before the bars
-  const lw = Math.min(W * 0.62, Math.max(150, Math.max(0, ...rows.map((r) => r.label.length)) * 7.4 + 14));
+  const lw = Math.min(W * 0.72, Math.max(150, Math.max(0, ...rows.map((r) => r.label.length)) * 7.4 + 14));
   const max = Math.max(1, ...rows.flatMap((r) => [r.a ?? 0, r.b ?? 0])) * 1.05;
   const bh = Math.min(13, (rh - 11) / 2), gap = 6; // bar height; the two bars + gap are centred in the row
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">`;
   rows.forEach((r, i) => {
     const top = i * rh + 3, bw = W - lw - 46, mid = top + rh / 2 - 0.5, y1 = mid - gap / 2 - bh, y2 = mid + gap / 2;
     if (i > 0) s += `<line x1="2" x2="${W - 2}" y1="${top - 0.5}" y2="${top - 0.5}" stroke="#dde3ea" stroke-width="0.8"/>`;
-    s += `<text x="${W - 2}" y="${mid + 5}" text-anchor="end" font-size="13.7" fill="${COLORS.ink}">${rtlText(esc(r.label))}</text>`;
+    s += `<text x="${LTR ? 2 : W - 2}" y="${mid + 5}" text-anchor="${LTR ? "start" : "end"}" font-size="13.7" fill="${COLORS.ink}">${rtlText(esc(r.label))}</text>`;
     const draw = (v: number | null, yy: number, c: string) => {
       if (v === null) return "";
       const w = (v / max) * bw;
-      return `<rect x="${W - lw - w}" y="${yy}" width="${w}" height="${bh}" rx="3" fill="${c}"/><text x="${W - lw - w - 4}" y="${yy + bh / 2 + 5}" text-anchor="end" font-size="14.3" font-weight="700" fill="${c}">${fmt(v, 0)}${unit}</text>`;
+      return `<rect x="${LTR ? lw : W - lw - w}" y="${yy}" width="${w}" height="${bh}" rx="3" fill="${c}"/><text x="${LTR ? lw + w + 4 : W - lw - w - 4}" y="${yy + bh / 2 + 5}" text-anchor="${LTR ? "start" : "end"}" font-size="14.3" font-weight="700" fill="${c}">${fmt(v, 0)}${unit}</text>`;
     };
     s += draw(r.a, y1, COLORS.primary) + draw(r.b, y2, COLORS.nat);
   });
@@ -123,11 +127,11 @@ export function hbars(rows: { label: string; v: number | null; highlight?: boole
     const t = top0 + i * rh, w = ((r.v ?? 0) / max) * bw;
     const above = hasAvg && (r.v ?? 0) > o.avg!;
     const c = r.highlight ? COLORS.accent : above ? COLORS.above : COLORS.primary;
-    s += `<text x="${W - 2}" y="${t + 14}" text-anchor="end" font-size="14.3" font-weight="${r.highlight ? 700 : 400}" fill="${COLORS.ink}">${rtlText(esc(r.label))}</text>`;
-    if (r.v !== null) s += `<rect x="${W - lw - w}" y="${t + 5}" width="${w}" height="15" rx="3" fill="${c}" opacity="${r.highlight ? 1 : 0.85}"/><text x="${W - lw - w - 4}" y="${t + 15}" text-anchor="end" font-size="13.7" font-weight="700" fill="${c}">${fmt(r.v, o.decimals ?? 1)}${o.unit ?? ""}</text>`;
+    s += `<text x="${LTR ? 2 : W - 2}" y="${t + 14}" text-anchor="${LTR ? "start" : "end"}" font-size="14.3" font-weight="${r.highlight ? 700 : 400}" fill="${COLORS.ink}">${rtlText(esc(r.label))}</text>`;
+    if (r.v !== null) s += `<rect x="${LTR ? lw : W - lw - w}" y="${t + 5}" width="${w}" height="15" rx="3" fill="${c}" opacity="${r.highlight ? 1 : 0.85}"/><text x="${LTR ? lw + w + 4 : W - lw - w - 4}" y="${t + 15}" text-anchor="${LTR ? "start" : "end"}" font-size="13.7" font-weight="700" fill="${c}">${fmt(r.v, o.decimals ?? 1)}${o.unit ?? ""}</text>`;
   });
   if (hasAvg) {
-    const ax = W - lw - (o.avg! / max) * bw;
+    const ax = LTR ? lw + (o.avg! / max) * bw : W - lw - (o.avg! / max) * bw;
     s += `<line x1="${ax}" x2="${ax}" y1="12" y2="${H}" stroke="${COLORS.avg}" stroke-width="2" stroke-dasharray="4 3"/><text x="${ax}" y="10" text-anchor="middle" font-size="13" font-weight="700" fill="${COLORS.avg}">${esc(o.avgLabel ?? "ממוצע")} ${fmt(o.avg, o.decimals ?? 1)}</text>`;
   }
   return s + "</svg>";
