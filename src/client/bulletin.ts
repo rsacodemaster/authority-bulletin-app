@@ -403,7 +403,7 @@ function pointsMapSvg(r: R): string {
   const north = `<g transform="translate(${1000 - 34} 34)"><path d="M0 -20L8 7L0 2L-8 7Z" fill="#293272"/><text y="25" text-anchor="middle" font-size="15" font-weight="700" fill="#293272">צ</text></g>`;
   // key: built-up area, dot sizes, the leading junctions by name
   const jn = (r.hotspots?.junctions?.top ?? []) as R[], listed = m.junctions.slice(0, 10).filter((j: R) => jn[j.rank - 1]);
-  const X = 305, bx = 10, by = 10, rowH = 21;
+  const X = 335, bx = 10, by = 10, rowH = 21;
   let y = by + 24, key = `<text x="${X}" y="${y}" text-anchor="end" font-size="17" font-weight="800" fill="#105194">מקרא</text>`;
   y += 22; key += `<rect x="${X - 22}" y="${y - 14}" width="22" height="15" rx="2" fill="#dcebf8" stroke="#8db3d9" stroke-width="1.5"/><text x="${X - 30}" y="${y - 1.5}" text-anchor="end" font-size="14.5" fill="#293272">שטח בנוי (קירוב)</text>`;
   y += rowH + 4; key += `<text x="${X}" y="${y - 2}" text-anchor="end" font-size="13.5" fill="#293272">תאונות קטלניות וקשות באותו מקום</text>`;
@@ -411,13 +411,13 @@ function pointsMapSvg(r: R): string {
   if (listed.length) {
     y += rowH + 4; key += `<text x="${X}" y="${y - 2}" text-anchor="end" font-size="14.5" font-weight="800" fill="#105194">צמתים מובילים</text>`;
     for (const j of listed) {
-      y += rowH; key += `<circle cx="${X - 9}" cy="${y - 5}" r="9" fill="${COLORS.ink}"/><text x="${X - 9}" y="${y - 0.5}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">${j.rank}</text><text x="${X - 25}" y="${y}" text-anchor="end" font-size="12.5" fill="#293272">${rtlText(esc(String(jn[j.rank - 1].name).slice(0, 34)))}</text>`;
+      y += rowH; key += `<circle cx="${X - 9}" cy="${y - 5}" r="9" fill="${COLORS.ink}"/><text x="${X - 9}" y="${y - 0.5}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">${j.rank}</text><text x="${X - 25}" y="${y}" text-anchor="end" font-size="14" fill="#293272">${rtlText(esc(String(jn[j.rank - 1].name).slice(0, 34)))}</text>`;
     }
   }
   const boxH = y - by + 12;
   return `<svg class="map" viewBox="0 0 1000 ${FH}" data-w="1000" data-h="${FH}" role="img" aria-label="מפת הרשות"><rect width="1000" height="${FH}" fill="#fff"/>
   <g transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${k.toFixed(4)})">${roads}${built}${dots}${js}</g>${scale}${north}
-  <rect x="${bx}" y="${by}" width="${X - bx + 12}" height="${boxH}" rx="7" fill="#fff" fill-opacity=".94" stroke="#cfe0ee" stroke-width="1.5"/>${key}</svg>`;
+  <g transform="scale(1.25)"><rect x="${bx}" y="${by}" width="${X - bx + 12}" height="${boxH}" rx="7" fill="#fff" fill-opacity=".94" stroke="#cfe0ee" stroke-width="1.5"/>${key}</g></svg>`;
 }
 
 export function mapSvg(r: R, mode: "points" | "heat" | "rate" | "sector" | "emp" = "points"): string { return mode === "points" ? pointsMapSvg(r) : otherMapSvg(r, mode); }
