@@ -23,6 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Horizontal-bar charts: the label column fits long English/Russian labels (wider estimate, smaller font if still too long), so labels no longer run under the bars (#144).
 - Pages whose English/Russian text is longer than the Hebrew are shrunk further to fit (up to 40% instead of 20%), so the last box of a page is no longer cut off (#144).
 - LTR tables: column headers start where their column's text starts (they were centred and looked shifted); numeric columns end at the right edge (#145).
+- Street name "נופר" is Nofar / Нофар / نوفار in the en/ru/ar name dictionaries (was Nofer) (#146).
 
 ## [1.12.0] - 2026-12-18
 
