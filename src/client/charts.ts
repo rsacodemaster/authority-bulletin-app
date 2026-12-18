@@ -222,7 +222,7 @@ function changeBadge(values: number[], W: number, labels: (string | number)[] = 
   return s;
 }
 
-/** `names` = [name of the bottom series, name of the cap series]; the last year's two numbers are printed in their series colours next to the badge. */
+/** The year totals above the bars are neutral grey (never a series colour, which would read as that series); `names` = [name of the bottom series, name of the cap series]; the last year's two numbers are printed in their series colours next to the badge. */
 export function stackedYears(labels: (string | number)[], bottom: number[], cap: number[], o: { width?: number; height?: number; names?: [string, string] } = {}): string {
   const W = o.width ?? 470, H = o.height ?? 170, pl = 8, pr = 8, pt = 34, pb = 24; // pt leaves a band at the top for the change badge, clear of the bar labels
   const tot = bottom.map((b, i) => b + cap[i]!);
@@ -234,7 +234,7 @@ export function stackedYears(labels: (string | number)[], bottom: number[], cap:
     const x0 = pl + i * bw + (bw - wBar) / 2;
     s += `<rect x="${x0}" y="${y(bottom[i]!)}" width="${wBar}" height="${Math.max(0, y(0) - y(bottom[i]!))}" fill="${COLORS.severe}"/>`;
     if (cap[i]) s += `<rect x="${x0}" y="${y(tot[i]!)}" width="${wBar}" height="${Math.max(2.5, y(bottom[i]!) - y(tot[i]!) - 1.5)}" rx="1.5" fill="${COLORS.fatal}"/>`;
-    top += `<text x="${x0 + wBar / 2}" y="${y(tot[i]!) - 5}" text-anchor="middle" font-size="13.5" font-weight="700" fill="${COLORS.ink}" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${tot[i]}</text>`;
+    top += `<text x="${x0 + wBar / 2}" y="${y(tot[i]!) - 5}" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4a5578" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${tot[i]}</text>`;
     s += `<text x="${x0 + wBar / 2}" y="${H - 6}" text-anchor="middle" font-size="12.5" font-weight="500" fill="#4a5578">${esc(l)}</text>`;
   });
   const li = labels.length - 1;
