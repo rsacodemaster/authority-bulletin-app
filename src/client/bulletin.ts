@@ -1,7 +1,7 @@
 // Renders the bulletin (structure based on the Holon 2026 report, revised after the 11/2026 feedback round)
 // from /api/report/:code.
 import { OWN } from "./i18n.ts";
-import { COLORS, PALETTE, columnChart, esc, fmt, gauge, groupedColumns, hbars, legendAuth, lineChart, marksChart, pairBars, pct, quartileLight, rtlText, stackedYears, trendColumns } from "./charts.ts";
+import { isLtr, COLORS, PALETTE, columnChart, esc, fmt, gauge, groupedColumns, hbars, legendAuth, lineChart, marksChart, pairBars, pct, quartileLight, rtlText, stackedYears, trendColumns } from "./charts.ts";
 import { donut, genderInfographic, hero, insights, keyvals, splitCols, stackRows, type IconName } from "./widgets.ts";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -405,14 +405,16 @@ function pointsMapSvg(r: R): string {
   // key: built-up area, dot sizes, the leading junctions by name
   const jn = (r.hotspots?.junctions?.top ?? []) as R[], listed = m.junctions.slice(0, 10).filter((j: R) => jn[j.rank - 1]);
   const X = 335, bx = 10, by = 10, rowH = 21;
-  let y = by + 24, key = `<text x="${X}" y="${y}" text-anchor="end" font-size="17" font-weight="800" fill="#105194">מקרא</text>`;
-  y += 22; key += `<rect x="${X - 22}" y="${y - 14}" width="22" height="15" rx="2" fill="#dcebf8" stroke="#8db3d9" stroke-width="1.5"/><text x="${X - 30}" y="${y - 1.5}" text-anchor="end" font-size="14.5" fill="#293272">שטח בנוי (קירוב)</text>`;
-  y += rowH + 4; key += `<text x="${X}" y="${y - 2}" text-anchor="end" font-size="13.5" fill="#293272">תאונות קטלניות וקשות באותו מקום</text>`;
-  y += 22; key += [[1, "1"], [3, "2–4"], [5, "5+"]].map(([n, l], i) => { const cx = X - 8 - i * 82; return `<circle cx="${cx}" cy="${y - 5}" r="${rad(n as number)}" fill="${col(n as number)}" stroke="#fff" stroke-width="1.4"/><text x="${cx - 16}" y="${y}" text-anchor="end" font-size="14" fill="#293272">${l}</text>`; }).join("");
+  // the key is mirrored in left-to-right reports: content starts at the left edge of its box
+  const L = isLtr(), A = (x: number) => (L ? X + 22 - x : x), anc = L ? "start" : "end";
+  let y = by + 24, key = `<text x="${A(X)}" y="${y}" text-anchor="${anc}" font-size="17" font-weight="800" fill="#105194">מקרא</text>`;
+  y += 22; key += `<rect x="${L ? A(X) : X - 22}" y="${y - 14}" width="22" height="15" rx="2" fill="#dcebf8" stroke="#8db3d9" stroke-width="1.5"/><text x="${A(X - 30)}" y="${y - 1.5}" text-anchor="${anc}" font-size="14.5" fill="#293272">שטח בנוי (קירוב)</text>`;
+  y += rowH + 4; key += `<text x="${A(X)}" y="${y - 2}" text-anchor="${anc}" font-size="13.5" fill="#293272">תאונות קטלניות וקשות באותו מקום</text>`;
+  y += 22; key += [[1, "1"], [3, "2–4"], [5, "5+"]].map(([n, l], i) => { const cx = X - 8 - i * 82; return `<circle cx="${A(cx)}" cy="${y - 5}" r="${rad(n as number)}" fill="${col(n as number)}" stroke="#fff" stroke-width="1.4"/><text x="${A(cx - 16)}" y="${y}" text-anchor="${anc}" font-size="14" fill="#293272">${l}</text>`; }).join("");
   if (listed.length) {
-    y += rowH + 4; key += `<text x="${X}" y="${y - 2}" text-anchor="end" font-size="14.5" font-weight="800" fill="#105194">צמתים מובילים</text>`;
+    y += rowH + 4; key += `<text x="${A(X)}" y="${y - 2}" text-anchor="${anc}" font-size="14.5" font-weight="800" fill="#105194">צמתים מובילים</text>`;
     for (const j of listed) {
-      y += rowH; key += `<circle cx="${X - 9}" cy="${y - 5}" r="9" fill="${COLORS.ink}"/><text x="${X - 9}" y="${y - 0.5}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">${j.rank}</text><text x="${X - 25}" y="${y}" text-anchor="end" font-size="14" fill="#293272">${rtlText(esc(String(jn[j.rank - 1].name).slice(0, 34)))}</text>`;
+      y += rowH; key += `<circle cx="${A(X - 9)}" cy="${y - 5}" r="9" fill="${COLORS.ink}"/><text x="${A(X - 9)}" y="${y - 0.5}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">${j.rank}</text><text x="${A(X - 25)}" y="${y}" text-anchor="${anc}" font-size="14" fill="#293272">${rtlText(esc(String(jn[j.rank - 1].name).slice(0, 34)))}</text>`;
     }
   }
   const boxH = y - by + 12;

@@ -90,6 +90,7 @@ type PairRow = { label: string; a: number | null; b: number | null };
  *  The category label is centred vertically between the two bars of its group and a thin light-grey rule separates the groups. */
 /** Document direction for the horizontal-bar charts: Hebrew/Arabic bars grow leftwards from labels on the right, English/Russian the other way round. */
 let LTR = false;
+export const isLtr = (): boolean => LTR;
 export const setChartDir = (d: "rtl" | "ltr"): void => { LTR = d === "ltr"; };
 
 export function pairBars(rows: PairRow[], unit = "%", sort = false, width = 360, rowH = 46): string {
