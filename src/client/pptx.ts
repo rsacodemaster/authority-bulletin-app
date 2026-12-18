@@ -158,6 +158,8 @@ export async function exportPptx(r0: R): Promise<void> {
       // two series side by side: a visible gap between the two bars and smaller labels, so the values do not collide
       barGapWidthPct: o.stacked ? 50 : series.length > 1 ? 80 : 70, barOverlapPct: o.stacked ? 100 : series.length > 1 ? -60 : 0,
       ...(series.length > 1 ? { dataLabelFontSize: o.dir === "bar" ? 8 : 8.5 } : {}),
+      // stacked bars carry their figures inside the (dark / saturated) segments: white text there, navy outside the bars elsewhere
+      ...(o.stacked ? { dataLabelColor: C.white } : {}),
       chartColors: series.map((x) => x.color), showValue: true, dataLabelFormatCode: o.pct ? "0\"%\"" : "#,##0", showLegend: series.length > 1, legendPos: "b",
     });
   };
@@ -336,7 +338,7 @@ export async function exportPptx(r0: R): Promise<void> {
       { name: r.meta.name, labels, values: m.map((x: R) => (me(x) ? x.rate : 0)) },
       { name: tl("מעל ממוצע הקבוצה"), labels, values: m.map((x: R) => (above(x) ? x.rate : 0)) },
       { name: tl("מתחת לממוצע"), labels, values: m.map((x: R) => (!me(x) && !above(x) ? x.rate : 0)) }], {
-      ...chartBase, x: 0.5, y: 1.95, w: 12.3, h: 4.05, barDir: "bar", barGrouping: "stacked", barGapWidthPct: 45, showValue: true, dataLabelFormatCode: "0.00;;;",
+      ...chartBase, x: 0.5, y: 1.95, w: 12.3, h: 4.05, barDir: "bar", barGrouping: "stacked", barGapWidthPct: 45, showValue: true, dataLabelFormatCode: "0.00;;;", dataLabelColor: C.white,
       chartColors: [C.tile, C.above, C.blue], showLegend: true, legendPos: "b",
     });
     insight(s, `${r.meta.name} במקום ${pe.rank} מתוך ${pe.rankOf} בקבוצת ההשוואה (מקום 1 = השיעור הנמוך ביותר). השיעור (${fmt(pe.value, 2)}) ${pe.pctVsGroup !== null ? `${pe.pctVsGroup >= 0 ? "גבוה" : "נמוך"} בכ־${fmt(Math.abs(pe.pctVsGroup))}% מממוצע הקבוצה.` : ""}`, 6.2, 0.78);
@@ -391,9 +393,7 @@ export async function exportPptx(r0: R): Promise<void> {
   const zip = await JSZip.loadAsync((await p.write({ outputType: "arraybuffer" })) as ArrayBuffer);
   for (const name of Object.keys(zip.files).filter((n) => /^ppt\/charts\/chart\d+\.xml$/.test(n))) {
     let xml = await zip.file(name)!.async("string");
-    // value labels get a thin white outline so they stay readable on dark bars (a:ln goes first inside defRPr)
-    xml = xml.replace(/<c:dLbls>[\s\S]*?<\/c:dLbls>/g, (blk) => blk.replace(/(<a:defRPr[^>]*>)(\s*<a:solidFill>)/g, '$1<a:ln w="12700"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:round/></a:ln>$2'));
-    if (!xml.includes("<c:barChart>")) { zip.file(name, xml); continue; }
+    if (!xml.includes("<c:barChart>")) continue;
     xml = xml.replace(/(<c:ser>[\s\S]*?<c:spPr><a:solidFill><a:srgbClr val="([0-9A-Fa-f]{6})"\/><\/a:solidFill>)(<a:effectLst\/>)/g,
       (_m, head: string, clr: string, eff: string) => `${head}<a:ln w="44450" cap="rnd"><a:solidFill><a:srgbClr val="${clr}"/></a:solidFill><a:round/></a:ln>${eff}`);
     zip.file(name, xml);
