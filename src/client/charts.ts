@@ -99,14 +99,15 @@ export function pairBars(rows: PairRow[], unit = "%", sort = false, width = 360,
   if (sort) rows = [...rows].sort((p, q) => (/^אחר/.test(p.label) ? 1 : 0) - (/^אחר/.test(q.label) ? 1 : 0) || (q.a ?? -1) - (p.a ?? -1)); // "אחר / לא ידוע" always last (#52)
   const W = width, rh = rowH, H = rows.length * rh + 6;
   // label column: 150 units, wider when the longest label needs it (about 7.4 units per character) plus a gap before the bars
-  const lw = Math.min(W * 0.72, Math.max(150, Math.max(0, ...rows.map((r) => r.label.length)) * 7.4 + 14));
+  const cw = LTR ? 8.3 : 7.4, need = Math.max(0, ...rows.map((r) => r.label.length)) * cw + 14; // Latin text is wider than Hebrew
+  const lw = Math.min(W * 0.72, Math.max(150, need)), lfs = need > lw ? Math.max(10, (13.7 * (lw - 14)) / (need - 14)) : 13.7; // a label that still does not fit is set smaller
   const max = Math.max(1, ...rows.flatMap((r) => [r.a ?? 0, r.b ?? 0])) * 1.05;
   const bh = Math.min(13, (rh - 11) / 2), gap = 6; // bar height; the two bars + gap are centred in the row
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">`;
   rows.forEach((r, i) => {
     const top = i * rh + 3, bw = W - lw - 46, mid = top + rh / 2 - 0.5, y1 = mid - gap / 2 - bh, y2 = mid + gap / 2;
     if (i > 0) s += `<line x1="2" x2="${W - 2}" y1="${top - 0.5}" y2="${top - 0.5}" stroke="#dde3ea" stroke-width="0.8"/>`;
-    s += `<text x="${LTR ? 2 : W - 2}" y="${mid + 5}" text-anchor="${LTR ? "start" : "end"}" font-size="13.7" fill="${COLORS.ink}">${rtlText(esc(r.label))}</text>`;
+    s += `<text x="${LTR ? 2 : W - 2}" y="${mid + 5}" text-anchor="${LTR ? "start" : "end"}" font-size="${lfs.toFixed(1)}" fill="${COLORS.ink}">${rtlText(esc(r.label))}</text>`;
     const draw = (v: number | null, yy: number, c: string) => {
       if (v === null) return "";
       const w = (v / max) * bw;
