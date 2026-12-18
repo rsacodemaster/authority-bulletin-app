@@ -145,10 +145,10 @@ export function hbars(rows: { label: string; v: number | null; highlight?: boole
 /** "Blood test" gauge: value bar with the group average as a reference line; above-average values in red-orange. */
 export function gauge(value: number | null, avg: number | null, max: number): string {
   if (value === null || !(max > 0)) return "";
-  const W = 120, H = 18, x = (v: number) => W - 4 - (Math.min(v, max) / max) * (W - 8);
+  const W = 120, H = 18, x = (v: number) => (LTR ? 4 + (Math.min(v, max) / max) * (W - 8) : W - 4 - (Math.min(v, max) / max) * (W - 8)); // zero is at the start edge
   const above = avg !== null && value > avg;
   let s = `<svg viewBox="0 0 ${W} ${H}" width="120" height="18" role="img"><rect x="4" y="7" width="${W - 8}" height="5" rx="2.5" fill="#e3e9ef"/>`;
-  s += `<rect x="${x(value)}" y="7" width="${W - 4 - x(value)}" height="5" rx="2.5" fill="${above ? COLORS.above : COLORS.primary}"/>`;
+  s += `<rect x="${LTR ? 4 : x(value)}" y="7" width="${LTR ? x(value) - 4 : W - 4 - x(value)}" height="5" rx="2.5" fill="${above ? COLORS.above : COLORS.primary}"/>`;
   if (avg !== null) s += `<line x1="${x(avg)}" x2="${x(avg)}" y1="1" y2="17" stroke="${COLORS.avg}" stroke-width="2"/>`;
   return s + "</svg>";
 }
