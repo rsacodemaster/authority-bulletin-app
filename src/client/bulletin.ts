@@ -772,8 +772,7 @@ function pUsers(r: R): string {
   <div class="kpis">${kpi(fmt(a.ksi), `נפגעים חמור: הרוגים ופצועים קשה (${yrs(r)})`)}${kpi(fmt(a.killed), "מהם הרוגים", "red")}${kpi(pct(vA), "משתמשי דרך פגיעים (הולכי רגל, אופנוע וקטנוע, אופניים, אופניים חשמליים וקורקינט חשמלי)")}${kpi(pct(vN), `${natLabel(r)}`)}</div>
   <div class="cols"><div class="card"><h3>נפגעים חמור לפי סוג משתמש דרך</h3>${pairBars(rows, "%", true, 360, 31)}${legendAuth(r.meta.name, natLabel(r))}</div>
   <div class="card"><h3>נפגעים חמור לפי סוג משתמש דרך ושנה (מספרים)</h3>${trend}</div></div>
-  <div class="cols"><div class="card"><h3>קבוצת גיל <span class="hint">${a.ages.known} מתוך ${a.ksi} נפגעים חמור (הרוגים ופצועים קשה) שגילם ידוע</span></h3>${columnChart(ageRows.map((x: R) => x.l), ageRows.map((x: R) => x.a), ageRows.map((x: R) => x.b), { unit: "%", height: 95 })}
-    <div class="legend"><span><i style="background:${COLORS.primary}"></i>${esc(r.meta.name)}</span><span><i class="ln"></i>${esc(natLabel(r))} (קו)</span></div></div>
+  <div class="cols"><div class="card"><h3>קבוצת גיל <span class="hint">${a.ages.known} מתוך ${a.ksi} נפגעים חמור (הרוגים ופצועים קשה) שגילם ידוע</span></h3>${pairBars(ageRows.map((x: R) => ({ label: x.l, a: x.a, b: x.b })), "%", false, 360, 26)}${legendAuth(r.meta.name, natLabel(r))}</div>
   ${sectorCard}</div>
   ${resCard || `<div class="note">אין נתוני יישוב מגורים.</div>`}
   <div class="insight">${top ? `קבוצת המשתמשים הגדולה בנפגעים חמור: <b>${esc(top.label)}</b> (${pct(top.a)}; ${pct(top.b)} ארצי). ` : ""}משתמשי הדרך הפגיעים (הולכי רגל, אופנוע, אופניים וקורקינט) הם <b>${pct(vA)}</b> מהנפגעים חמור${vN !== null ? ` לעומת ${pct(vN)} ארצית` : ""}.</div>
