@@ -3,6 +3,7 @@
 // Charts are native PowerPoint charts (editable); the map is embedded as an image.
 // Fonts: only fonts built into Windows and macOS (Arial, Arial Black), so the deck looks the same on any computer.
 import PptxGenJS from "pptxgenjs";
+import JSZip from "jszip";
 import { mapFrameH, mapSvg } from "./bulletin.ts";
 import { ICON, type IconName } from "./widgets.ts";
 import { OWN, currentLang, ensureLang, langDir, localizeSync, type Lang } from "./i18n.ts";
@@ -381,5 +382,19 @@ export async function exportPptx(r0: R): Promise<void> {
   fit(end, ralbad, 4.1, 5.7, 2.7, 1.1, "right");
   fit(end, mot, 7.0, 5.7, 2.2, 1.1, "left");
 
-  await p.writeFile({ fileName: exportFileName(r0.meta.name, LANG, "pptx") });
+  // Native PowerPoint charts have no corner radius: every bar series gets an outline in its own colour with round joins, which rounds the corners
+  // (the bars stay editable charts). Written through JSZip because pptxgenjs has no per-series outline option.
+  const zip = await JSZip.loadAsync((await p.write({ outputType: "arraybuffer" })) as ArrayBuffer);
+  for (const name of Object.keys(zip.files).filter((n) => /^ppt\/charts\/chart\d+\.xml$/.test(n))) {
+    let xml = await zip.file(name)!.async("string");
+    if (!xml.includes("<c:barChart>")) continue;
+    xml = xml.replace(/(<c:ser>[\s\S]*?<c:spPr><a:solidFill><a:srgbClr val="([0-9A-Fa-f]{6})"\/><\/a:solidFill>)(<a:effectLst\/>)/g,
+      (_m, head: string, clr: string, eff: string) => `${head}<a:ln w="57150" cap="rnd"><a:solidFill><a:srgbClr val="${clr}"/></a:solidFill><a:round/></a:ln>${eff}`);
+    zip.file(name, xml);
+  }
+  const blob = await zip.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob); link.download = exportFileName(r0.meta.name, LANG, "pptx");
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 }

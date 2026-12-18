@@ -29,6 +29,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - \"Versus the average\" gauge of the ranking tables runs left to right in LTR reports (zero at the left edge) (#149).
 - Ranking tables: the rank figures (rank in group, rank in Israel) are centred under their headers (#150).
 - PowerPoint recommendations slide: bullets sit at the start edge of each line (right in Hebrew/Arabic) instead of at the far end (#151).
+- PowerPoint charts: bars have soft rounded corners (round outline join in the bar's own colour); charts stay editable (#152).
 
 ## [1.12.0] - 2026-12-18
 
