@@ -158,7 +158,7 @@ export function quartileLight(q: string | null, dir: "h" | "v" | "s" = "s"): str
     return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${LIGHT_COLORS[c]}"${sel ? ' stroke="#fff" stroke-width="1.6"' : ' opacity=".55"'}/>`;
   }).join("");
   const [w, h] = vert ? [short, long] : [long, short];
-  return `<span class="qlight ${dir}" title="רבעון בדירוג הארצי"><svg viewBox="0 0 ${w} ${h}" width="${dir === "v" ? 6.5 : dir === "s" ? 2.7 : 14}mm" height="${dir === "v" ? 17 : dir === "s" ? 7.2 : 4.3}mm" role="img"><rect width="${w}" height="${h}" rx="${short / 2}" fill="#293272"/>${dots}</svg></span>`;
+  return `<span class="qlight ${dir}" title="רבעון בדירוג הארצי"><svg viewBox="0 0 ${w} ${h}" width="${dir === "v" ? 6.5 : dir === "s" ? 2.7 : 14}mm" height="${dir === "v" ? 17 : dir === "s" ? 7.2 : 4.3}mm" role="img"><rect width="${w}" height="${h}" rx="${short / 2}" fill="#4a5f9c"/>${dots}</svg></span>`;
 }
 
 /** Legend for authority vs national. `line` = the national value is drawn as a marker line (teal), not as a bar. */
