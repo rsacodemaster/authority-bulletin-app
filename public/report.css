@@ -315,3 +315,7 @@ body.pdf #bulletin .page { margin: 0; box-shadow: none; }
 #bulletin .gtx span { font-size: 5.8pt; color: var(--muted2); }
 
 #bulletin .qlight { vertical-align: middle; margin-inline: .6mm; }
+/* LTR languages: cover text and rules start at the left, logos mirrored */
+#bulletin.ltr .page.cover { text-align: left; }
+#bulletin.ltr .cover .rule, #bulletin.ltr .cover .basis { margin-left: 0; margin-right: auto; }
+#bulletin.ltr .cover .logos-top { flex-direction: row-reverse; }

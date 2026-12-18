@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Pedestrian page: tombstone icon (no marking) on the killed card; the yearly chart fills the card height (#141).
 - Paired-bar charts: about 1 mm between the two value labels of a pair, so they no longer touch; the legend of the points map is 25% larger with bigger fonts; junction counts are centred under their header (#141).
 - Data sources list shows the source title and year only, no file names; four sources that showed raw ids got titles (translated to en/ru/ar). The back page is tighter (two-column sources) so the logos are no longer clipped in any language (#141).
+- Cover of LTR reports (English, Russian): title, rule and basis text aligned to the left, logos mirrored (#142).
 
 ## [1.12.0] - 2026-12-18
 
