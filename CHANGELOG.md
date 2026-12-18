@@ -12,19 +12,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - The accident map (points view) follows the baseline report: pale-blue built-up area with an outline, major roads in grey, one dot per place (green 1, yellow 2-4, red 5+; no numbers or rings), numbered leading junctions, scale bar, north arrow and the key inside the map with the junction names (#139). Neighbouring-town labels and route numbers of the baseline are not drawn: the data has no place labels or route numbers.
 - Age-group chart of the road-user page is a horizontal paired-bar chart (the 12 column labels overlapped) (#139).
 - Stacked-bar legends say that the grey number above a bar is the total; the legend swatch for a line is chosen by the item, not by its colour (#139).
+- Traffic lights are standing (red on top) everywhere: rank lines of the risk-group cards, the national-ranking tables and the legend; the light sits at the start of the rank text (right in RTL, left in LTR), vertically centred, with a lighter housing (#141).
+- Stacked 100% bars use one palette for every bar of a chart, so the legend matches the authority row and the national row (#141).
+- Pedestrian page: tombstone icon (no marking) on the killed card; the yearly chart fills the card height (#141).
+- Paired-bar charts: about 1 mm between the two value labels of a pair, so they no longer touch; the legend of the points map is 25% larger with bigger fonts; junction counts are centred under their header (#141).
+- Data sources list shows the source title and year only, no file names; four sources that showed raw ids got titles (translated to en/ru/ar). The back page is tighter (two-column sources) so the logos are no longer clipped in any language (#141).
 
 ## [1.12.0] - 2026-12-18
 
 Complete en/ru/ar translation (#138). Verified by scanning the rendered report of all 257 authorities in each language: 0 Hebrew leftovers; 32 PDFs and the PowerPoint export checked.
 
 ### Added
-- רשימת מקורות הנתונים: שם המקור ושנה בלבד, בלי שמות קבצים; הלוגו בעמוד האחרון כבר לא נחתך.
-- גרפי העמודות המוערמות: אותה פלטת צבעים בשורת הרשות ובשורת הממוצע הארצי.
-- רמזור עומד (אדום למעלה) בכל מקום בדוח, גם בשורות הטבלאות ובשורות הדירוג.
-- גרף ההולכי רגל לפי שנה ממלא את גובה הכרטיס.
-- אייקון המצבה (ללא סימן) במקום ההולך ברגל בכרטיס ההרוגים בעמוד הולכי הרגל.
-- מקרא המפה גדול ב־25% וגופנים גדולים יותר (#139).
-- מרווח של כמילימטר בין המספרים בגרפי הזוגות (קבוצת גיל ועוד), כדי שלא ייגעו זה בזה (#139).
 - Name dictionary `public/i18n/names.{en,ru,ar}.json` (3,347 street, zone, neighbourhood and locality names, e.g. "יבנה מזרח" = "Yavne East"), applied to whole cells and to "A / B", "zone: part" and comma lists.
 - Translations for infrastructure labels (crossing, sidewalk, bus lane...), source file names and short phrases ("ק״מ", "על", "כל", "כ־", "ו־").
 
