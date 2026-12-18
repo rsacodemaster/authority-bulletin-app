@@ -280,7 +280,7 @@ function pPedestriansR(r: R): string {
   const p = r.pedestrians;
   if (p.missing) return page("הולכי רגל", "", missingBox(p.missing), r);
   const last = p.byYear[p.byYear.length - 1], dn = p.dayNight, name = r.meta.name, nat = natLabel(r);
-  const heros = `<div class="heros" style="--n:2">${hero({ icon: "ped", value: fmt(last.killed), label: "הרוגים", sub: `בתאונות פגיעה בהולך רגל, ${last.year}`, dark: true, layout: "h" })}${hero({ icon: "wheelchair", value: fmt(last.severe), label: "פצועים קשה", sub: `בתאונות פגיעה בהולך רגל, ${last.year}`, layout: "h" })}</div>`;
+  const heros = `<div class="heros" style="--n:2">${hero({ icon: "tomb", value: fmt(last.killed), label: "הרוגים", sub: `בתאונות פגיעה בהולך רגל, ${last.year}`, dark: true, layout: "h" })}${hero({ icon: "wheelchair", value: fmt(last.severe), label: "פצועים קשה", sub: `בתאונות פגיעה בהולך רגל, ${last.year}`, layout: "h" })}</div>`;
   const tot = r.accidents?.totals ? r.accidents.totals.fatal + r.accidents.totals.severe : null;
   const dn32 = `<div class="card donutcard"><h3>הולכי רגל נפגעו ב־<span class="bl">${pct(p.sharePct)}</span> מהתאונות הקטלניות והקשות</h3>${donut(p.sharePct, 27)}<div class="hint c">${fmt(p.accidents)} מתוך ${tot !== null ? fmt(tot) : "—"} תאונות, ${yrs(r)}<br/>ארצי (${nat}): ${pct(p.nationalSharePct)}</div></div>`;
   const yearly = `<div class="card"><h3>הולכי רגל הרוגים ופצועים קשה, לפי שנה</h3>${trendColumns(p.byYear.map((x: R) => x.year), p.byYear.map((x: R) => x.killed + x.severe), { height: 130 })}</div>`;
