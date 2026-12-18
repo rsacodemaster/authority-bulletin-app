@@ -304,7 +304,7 @@ function pRiskR(r: R): string {
   if (k.missing) return page("קבוצות סיכון ומשתמשי דרך", "", missingBox(k.missing), r);
   const rk = k.rankings, sh = k.shares, name = r.meta.name;
   const rate = (x: R, unit: string) => (x?.value === null || x?.value === undefined ? "" : `${fmt(x.value, 1)} ${unit}`);
-  const rank = (x: R) => (x?.rank ? `<b>מקום ${x.rank} מתוך ${x.of} בארץ</b> ${quartileLight(x.quartile)}` : "");
+  const rank = (x: R) => (x?.rank ? `${quartileLight(x.quartile)} <b>מקום ${x.rank} מתוך ${x.of} בארץ</b>` : "");
   const card = (icon: IconName, value: string, label: string, x: R | null, unit: string, dark = false) =>
     hero({ icon, value, label, sub: x ? rate(x, unit) : undefined, sub2: x ? rank(x) : undefined, dark });
   const row1 = `<div class="heros">${card("people", fmt(k.over65), "נפגעים בני 65+", rk.age65, "ל־10,000 בני 65+ בשנה", true)}${card("scooter", fmt(k.electric), "נפגעים בדו־גלגלי חשמלי", rk.ebikes, "ל־10,000 תושבים בשנה")}${card("ped", fmt(k.under20), "נפגעים בני 0–19", rk.age0_19, "ל־10,000 בני 0–19 בשנה")}</div>`;
@@ -620,7 +620,7 @@ function pRisk(r: R): string {
   const rk = k.rankings;
   const card = (title: string, count: string, rate: R, unit: string) =>
     `<div class="card"><h3>${title}</h3><div class="kpi" style="border:0;padding:0"><div class="v">${count}</div></div>
-     <div>${fmt(rate.value, 1)} ${unit}</div><div class="hint">מקום ${rate.rank ?? "—"} מתוך ${rate.of ?? "—"} בארץ ${quartileLight(rate.quartile)}</div></div>`;
+     <div>${fmt(rate.value, 1)} ${unit}</div><div class="hint">${quartileLight(rate.quartile)} מקום ${rate.rank ?? "—"} מתוך ${rate.of ?? "—"} בארץ</div></div>`;
   const sh = k.shares;
   // Ten-year age groups for all injured people when the person-level data is loaded; the monthly casualty file only has three groups.
   const sfa = r.sf?.authority?.agesAll, sfn = r.sf?.national?.agesAll;
