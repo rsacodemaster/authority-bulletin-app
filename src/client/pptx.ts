@@ -3,7 +3,7 @@
 // Charts are native PowerPoint charts (editable); the map is embedded as an image.
 // Fonts: only fonts built into Windows and macOS (Arial, Arial Black), so the deck looks the same on any computer.
 import PptxGenJS from "pptxgenjs";
-import { mapSvg } from "./bulletin.ts";
+import { mapFrameH, mapSvg } from "./bulletin.ts";
 import { ICON, type IconName } from "./widgets.ts";
 import { OWN, currentLang, ensureLang, langDir, localizeSync, type Lang } from "./i18n.ts";
 import { exportFileName } from "../shared/filename.ts";
@@ -223,9 +223,9 @@ export async function exportPptx(r0: R): Promise<void> {
   if (r.map && !r.map.missing) {
     const s = slide("מפת הרשות", "תאונות קטלניות וקשות וצמתים מובילים");
     card(s, 0.35, 1.45, 12.6, 5.55);
-    const w = 1600, h = Math.round((r.map.h / r.map.w) * w);
+    const w = 1600, h = Math.round((mapFrameH(r.map) / 1000) * w);
     try {
-      const png = await svgToPng(mapSvg(r, "points"), w, h, "#f6f9fc");
+      const png = await svgToPng(mapSvg(r, "points"), w, h, "#ffffff");
       fit(s, { data: png, w, h }, 0.5, 1.6, 12.3, 5.25);
     } catch { s.addText("לא ניתן היה להמיר את המפה לתמונה.", { ...T, x: 0.4, y: 3, w: 12.5, h: 0.5, fontSize: 14 }); }
   }

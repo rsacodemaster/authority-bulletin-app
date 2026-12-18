@@ -1,7 +1,7 @@
-// Renders the bulletin (structure based on the Holon 2026 report, revised after the 11/2026 feedback round)
+﻿// Renders the bulletin (structure based on the Holon 2026 report, revised after the 11/2026 feedback round)
 // from /api/report/:code.
 import { OWN } from "./i18n.ts";
-import { COLORS, PALETTE, columnChart, esc, fmt, gauge, groupedColumns, hbars, legendAuth, lineChart, marksChart, pairBars, pct, quartileLight, stackedYears, trendColumns } from "./charts.ts";
+import { COLORS, PALETTE, columnChart, esc, fmt, gauge, groupedColumns, hbars, legendAuth, lineChart, marksChart, pairBars, pct, quartileLight, rtlText, stackedYears, trendColumns } from "./charts.ts";
 import { donut, genderInfographic, hero, insights, keyvals, splitCols, stackRows, type IconName } from "./widgets.ts";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -174,7 +174,7 @@ function pCasualties(r: R): string {
 // Pages in the visual language of the reference bulletin (עלון_מגמות_חולון_2026-2.pdf): icon KPI cards, donut,
 // 100% stacked bars, split columns, dark summary cards and bullet insight cards.
 // =====================================================================================================================
-const chips = (items: [string, string, boolean?][]) => `<div class="legend">${items.map(([c, l, dash]) => `<span><i${c === COLORS.mark ? ' class="ln"' : ""} style="background:${dash ? "none" : c};${dash ? `border-top:.45mm dashed ${c};height:0;width:4mm;margin-top:1mm;border-radius:0` : ""}"></i>${esc(l)}</span>`).join("")}</div>`;
+const chips = (items: [string, string, boolean?, boolean?][]) => `<div class="legend">${items.map(([c, l, dash, line]) => `<span><i${line ? ' class="ln"' : ""} style="background:${dash ? "none" : c};${dash ? `border-top:.45mm dashed ${c};height:0;width:4mm;margin-top:1mm;border-radius:0` : ""}"></i>${esc(l)}</span>`).join("")}</div>`;
 const csub = (t: string) => `<div class="csub">${t}</div>`;
 
 /** Population shown to the public is rounded up by size (Ralbad rounding rules): ≤2,000 → 100; ≤20,000 → 1,000; ≤100,000 → 2,000; above → 2,500. */
@@ -194,7 +194,7 @@ function pProfileR(r: R): string {
     ${ld?.residentialKm2 != null || ld?.industryKm2 != null ? `<div class="hs">${ld.residentialKm2 != null ? `מגורים ${fmt(ld.residentialKm2, 1)} קמ״ר` : ""}${ld.residentialKm2 != null && ld.industryKm2 != null ? " · " : ""}${ld.industryKm2 != null ? `תעשייה ${fmt(ld.industryKm2, 1)} קמ״ר` : ""}</div>` : ""}
     <div class="hs">כלי רכב מנועיים: <b>${fmt(p.vehicles)}</b> (${fmt(p.vehiclesPer1000)} ל־1,000 תושבים)</div></div>
     ${ld?.builtPct != null ? donut(ld.builtPct, 22) : donut(p.socioCluster === null ? null : p.socioCluster * 10, 22, p.socioCluster === null ? "—" : `${p.socioCluster}/10`)}</div>`;
-  const agesCard = `<div class="card"><div class="chead"><h3>התפלגות גיל <span class="hint">(${esc(p.agesSource)})</span></h3>${chips([[COLORS.primary, `${a} (עמודה, % מהאוכלוסייה)`], [COLORS.mark, "ארצי (קו)"]])}</div>
+  const agesCard = `<div class="card"><div class="chead"><h3>התפלגות גיל <span class="hint">(${esc(p.agesSource)})</span></h3>${chips([[COLORS.primary, `${a} (עמודה, % מהאוכלוסייה)`], [COLORS.mark, "ארצי (קו)", false, true]])}</div>
     ${marksChart(p.ages.map((x: R) => x.label), p.ages.map((x: R) => x.authority), p.ages.map((x: R) => x.national), { unit: "%", height: 112 })}</div>`;
   const sector = rel.jewsOthers !== null ? (rel.jewsOthers >= 50 ? `<b>יהודי</b>: יהודים ואחרים ${pct(rel.jewsOthers, 1)}` : `<b>ערבי</b>: ערבים ${pct(100 - rel.jewsOthers, 1)}`) : "—";
   const rs = p.relShares ?? {}, relParts = ([["יהודים", rs.jews], ["אחרים*", rs.others], ["מוסלמים", rs.muslims], ["נוצרים", rs.christians], ["דרוזים", rs.druze]] as [string, number | null][])
@@ -224,7 +224,7 @@ function pAccidentsR(r: R): string {
     return `<div class="card"><h3>רוב התאונות ה${kind}</h3>${csub(`מתרחשות ${notAt >= at ? "לאורך הרחוב" : "בצמתים"} (${yrs(r)})`)}${splitCols([
       { pct: pn, icon: "alongRoad", label: "לא בצומת", count: notAt, dark: true }, { pct: pa, icon: "light", label: "בצומת", count: at }])}</div>`;
   };
-  const trend = `<div class="card"><h3>תאונות קטלניות וקשות לפי שנה</h3>${stackedYears(a.years, a.byYear.map((x: R) => x.severe), a.byYear.map((x: R) => x.fatal), { height: 128, names: ["קשות", "קטלניות"] })}${chips([[COLORS.fatal, "קטלניות"], [COLORS.severe, "קשות"]])}</div>`;
+  const trend = `<div class="card"><h3>תאונות קטלניות וקשות לפי שנה</h3>${stackedYears(a.years, a.byYear.map((x: R) => x.severe), a.byYear.map((x: R) => x.fatal), { height: 128, names: ["קשות", "קטלניות"] })}${chips([[COLORS.fatal, "קטלניות"], [COLORS.severe, "קשות"], ["#4a5578", "סך הכול (המספר מעל העמודה)"]])}</div>`;
   const ins = insights("bulb", [
     `בשנת <b>${last.year}</b> אירעו ב${esc(r.meta.name)} <b>${fs}</b> תאונות קטלניות וקשות – ${vsAvg(fs, a.prevYearsAvgFS, "תאונות", `השנים ${rng(a.years[0], a.years[a.years.length - 2])} (${fmt(a.prevYearsAvgFS, 1)} בשנה)`)}.`,
     `${pct(j.sharePct)} מהתאונות הקטלניות והקשות בשנים ${yrs(r)} התרחשו בצמתים ו־${pct(100 - (j.sharePct ?? 0))} לאורך הרחוב. ב${natAll(r)}, ${pct(j.nationalSharePct)} מהתאונות הקטלניות והקשות מתרחשות בצמתים.`,
@@ -242,8 +242,8 @@ function pCasualtiesR(r: R): string {
   const heros = `<div class="heros" style="--n:2">${hero({ icon: "medical", value: fmt(c.last.killed), label: "הרוגים", sub: `בשנת ${lastY}`, dark: true, layout: "h" })}${hero({ icon: "wheelchair", value: fmt(c.last.severeInjured), label: "פצועים קשה", sub: `בשנת ${lastY}`, layout: "h" })}</div>`;
   const five = `<div class="sumcard dark five"><div class="stt">בחמש השנים<br/>${yrs(r)}</div><div class="sbig">${fmt(c.totals.killed)}</div><div class="ssub b">הרוגים</div><div class="sbig">${fmt(c.totals.severeInjured)}</div><div class="ssub b">פצועים קשה</div><div class="sfoot">ו־${fmt(c.light5 ?? c.last.lightInjured)} פצועים קל*</div></div>`;
   const rate = `<div class="card"><h3>הרוגים ופצועים קשה ל־<span class="bl">10,000 תושבים</span>, לפי שנה</h3>${marksChart(r.meta.years, c.rate.map((x: R) => x.authority), c.rate.map((x: R) => x.national), { decimals: 2, height: 150, valueColor: COLORS.primary })}
-    ${chips([[COLORS.primary, `${r.meta.name} (עמודה)`], [COLORS.mark, `${natLabel(r)} (קו)`]])}</div>`;
-  const stacked = `<div class="card"><h3>הרוגים ופצועים קשה לפי שנה</h3>${stackedYears(r.meta.years, c.byYear.map((x: R) => x.severeInjured), c.byYear.map((x: R) => x.killed), { height: 140, names: ["פצועים קשה", "הרוגים"] })}${chips([[COLORS.fatal, "הרוגים"], [COLORS.severe, "פצועים קשה"]])}</div>`;
+    ${chips([[COLORS.primary, `${r.meta.name} (עמודה)`], [COLORS.mark, `${natLabel(r)} (קו)`, false, true]])}</div>`;
+  const stacked = `<div class="card"><h3>הרוגים ופצועים קשה לפי שנה</h3>${stackedYears(r.meta.years, c.byYear.map((x: R) => x.severeInjured), c.byYear.map((x: R) => x.killed), { height: 140, names: ["פצועים קשה", "הרוגים"] })}${chips([[COLORS.fatal, "הרוגים"], [COLORS.severe, "פצועים קשה"], ["#4a5578", "סך הכול (המספר מעל העמודה)"]])}</div>`;
   const ins = insights("bulb", [
     `בשנת <b>${lastY}</b> נהרגו <b>${c.last.killed}</b> בני אדם ב${esc(r.meta.name)} ונפצעו קשה <b>${c.last.severeInjured}</b> – ${vsAvg(lastCas, c.prevYearsAvgCasualties, "נפגעים", `השנים ${rng(r.meta.years[0], r.meta.years[n - 2])} (${fmt(c.prevYearsAvgCasualties, 1)} בשנה)`)}.`,
     `שיעור ההיפגעות החמורה (הרוגים ופצועים קשה) הממוצע הוא <b>${fmt(c.avgRate, 2)}</b> ל־10,000 תושבים בשנה${c.vsNationalPct !== null ? ` – ${c.vsNationalPct >= 0 ? "גבוה" : "נמוך"} בכ־${fmt(Math.abs(c.vsNationalPct))}% מהשיעור ב${natAll(r)} (${fmt(c.nationalAvgRate, 2)})` : ""}.`]);
@@ -377,9 +377,51 @@ function pPeersR(r: R): string {
 
 // ---------- map (moved after the accident & casualty chapters; enlargeable, heat map, traffic zones) ----------
 const SECTOR_COLOR: Record<string, string> = { general: "#90caf9", haredi: "#ffcc80", arab: "#a5d6a7", mixed: "#ce93d8", none: "#eceff1" };
+const MAPC = { one: "#43a047", few: "#fbc02d", many: "#e53935" };
 const RATE_SCALE = ["#fff5eb", "#fdd0a2", "#fd8d3c", "#d94801", "#7f2704"];
 
-export function mapSvg(r: R, mode: "points" | "heat" | "rate" | "sector" | "emp" = "points"): string {
+/** Frame height of the points map (the map is 1000 units wide): tall enough for the in-map key, never taller than a page can hold. */
+export const mapFrameH = (m: R): number => Math.min(540, Math.max(m.h, 340));
+
+/** The accident map as in the Holon 2026 baseline report: pale-blue built-up area with an outline, major roads in grey, one dot per place
+ *  (green 1, yellow 2-4, red 5+), numbered leading junctions, scale bar, north arrow and the key inside the map (top left). */
+function pointsMapSvg(r: R): string {
+  const m = r.map, FH = mapFrameH(m), k = Math.min(1, FH / m.h), tx = 1000 - m.w * k, ty = (FH - m.h * k) / 2;
+  const cell = new Map<string, { x: number; y: number; n: number }>();
+  for (const p of m.points.filter((q: R) => q.s !== "light")) {
+    const key = `${Math.round(p.x / 14)}_${Math.round(p.y / 14)}`, c = cell.get(key);
+    if (c) { c.x = (c.x * c.n + p.x) / (c.n + 1); c.y = (c.y * c.n + p.y) / (c.n + 1); c.n++; } else cell.set(key, { x: p.x, y: p.y, n: 1 });
+  }
+  const ks = Math.max(1, 0.8 / k) , rad = (n: number) => (n >= 5 ? 12 : n >= 2 ? 8.5 : 5.5), col = (n: number) => (n >= 5 ? MAPC.many : n >= 2 ? MAPC.few : MAPC.one);
+  const dots = [...cell.values()].sort((a, b) => a.n - b.n).map((c) => `<circle cx="${c.x.toFixed(0)}" cy="${c.y.toFixed(0)}" r="${(rad(c.n) * ks).toFixed(1)}" fill="${col(c.n)}" fill-opacity=".95" stroke="#fff" stroke-width="${(1.6 * ks).toFixed(1)}"/>`).join("");
+  const all = `${m.minor}${m.secondary}${m.major}`;
+  const built = `<path d="${all}" fill="none" stroke="#8db3d9" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/><path d="${all}" fill="none" stroke="#dcebf8" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const roads = `<path d="${m.major}" fill="none" stroke="#c3ccd7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const js = m.junctions.slice(0, 10).map((j: R) => `<circle cx="${j.x}" cy="${j.y}" r="${(14 * ks).toFixed(1)}" fill="${COLORS.ink}" stroke="#fff" stroke-width="${(3 * ks).toFixed(1)}"/><text x="${j.x}" y="${(j.y + 5.5 * ks).toFixed(1)}" text-anchor="middle" font-size="${(16 * ks).toFixed(1)}" font-weight="700" fill="#fff">${j.rank}</text>`).join("");
+  const kmU = m.mpu ? (1000 / m.mpu) * k : 0, sx = 1000 - 26 - kmU, sy = FH - 24;
+  const scale = kmU > 30 && kmU < 460 ? `<g font-size="14" fill="#293272"><path d="M${sx} ${sy}h${kmU}M${sx} ${sy - 5}v10M${sx + kmU} ${sy - 5}v10" stroke="#293272" stroke-width="2"/><text x="${sx + kmU / 2}" y="${sy - 9}" text-anchor="middle">1 ק״מ</text></g>` : "";
+  const north = `<g transform="translate(${1000 - 34} 34)"><path d="M0 -20L8 7L0 2L-8 7Z" fill="#293272"/><text y="25" text-anchor="middle" font-size="15" font-weight="700" fill="#293272">צ</text></g>`;
+  // key: built-up area, dot sizes, the leading junctions by name
+  const jn = (r.hotspots?.junctions?.top ?? []) as R[], listed = m.junctions.slice(0, 10).filter((j: R) => jn[j.rank - 1]);
+  const X = 305, bx = 10, by = 10, rowH = 21;
+  let y = by + 24, key = `<text x="${X}" y="${y}" text-anchor="end" font-size="17" font-weight="800" fill="#105194">מקרא</text>`;
+  y += 22; key += `<rect x="${X - 22}" y="${y - 14}" width="22" height="15" rx="2" fill="#dcebf8" stroke="#8db3d9" stroke-width="1.5"/><text x="${X - 30}" y="${y - 1.5}" text-anchor="end" font-size="14.5" fill="#293272">שטח בנוי (קירוב)</text>`;
+  y += rowH + 4; key += `<text x="${X}" y="${y - 2}" text-anchor="end" font-size="13.5" fill="#293272">תאונות קטלניות וקשות באותו מקום</text>`;
+  y += 22; key += [[1, "1"], [3, "2–4"], [5, "5+"]].map(([n, l], i) => { const cx = X - 8 - i * 82; return `<circle cx="${cx}" cy="${y - 5}" r="${rad(n as number)}" fill="${col(n as number)}" stroke="#fff" stroke-width="1.4"/><text x="${cx - 16}" y="${y}" text-anchor="end" font-size="14" fill="#293272">${l}</text>`; }).join("");
+  if (listed.length) {
+    y += rowH + 4; key += `<text x="${X}" y="${y - 2}" text-anchor="end" font-size="14.5" font-weight="800" fill="#105194">צמתים מובילים</text>`;
+    for (const j of listed) {
+      y += rowH; key += `<circle cx="${X - 9}" cy="${y - 5}" r="9" fill="${COLORS.ink}"/><text x="${X - 9}" y="${y - 0.5}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">${j.rank}</text><text x="${X - 25}" y="${y}" text-anchor="end" font-size="12.5" fill="#293272">${rtlText(esc(String(jn[j.rank - 1].name).slice(0, 34)))}</text>`;
+    }
+  }
+  const boxH = y - by + 12;
+  return `<svg class="map" viewBox="0 0 1000 ${FH}" data-w="1000" data-h="${FH}" role="img" aria-label="מפת הרשות"><rect width="1000" height="${FH}" fill="#fff"/>
+  <g transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${k.toFixed(4)})">${roads}${built}${dots}${js}</g>${scale}${north}
+  <rect x="${bx}" y="${by}" width="${X - bx + 12}" height="${boxH}" rx="7" fill="#fff" fill-opacity=".94" stroke="#cfe0ee" stroke-width="1.5"/>${key}</svg>`;
+}
+
+export function mapSvg(r: R, mode: "points" | "heat" | "rate" | "sector" | "emp" = "points"): string { return mode === "points" ? pointsMapSvg(r) : otherMapSvg(r, mode); }
+function otherMapSvg(r: R, mode: "points" | "heat" | "rate" | "sector" | "emp"): string {
   const m = r.map;
   const zr = new Map<number, R>((r.zones?.rows ?? []).map((z: R) => [z.taz, z]));
   const rates = [...zr.values()].map((z: R) => z.injPer1000).filter((v: number | null) => v !== null).sort((a: number, b: number) => a - b);
@@ -408,7 +450,6 @@ export function mapSvg(r: R, mode: "points" | "heat" | "rate" | "sector" | "emp"
     }
     return [...cell.values()].sort((a, b) => a.n - b.n);
   };
-  const MAPC = { one: "#43a047", few: "#fbc02d", many: "#e53935" };
   const dots = mode === "points"
     ? cluster().map((c) => `<circle cx="${c.x.toFixed(0)}" cy="${c.y.toFixed(0)}" r="${c.n >= 5 ? 11 : c.n >= 2 ? 8.5 : 6}" fill="${c.n >= 5 ? MAPC.many : c.n >= 2 ? MAPC.few : MAPC.one}" fill-opacity=".9" stroke="${c.fatal ? "#293272" : "#fff"}" stroke-width="${c.fatal ? 2.6 : 1.4}"/>${c.n >= 2 ? `<text x="${c.x.toFixed(0)}" y="${(c.y + 4).toFixed(0)}" text-anchor="middle" font-size="${c.n >= 5 ? 12 : 10}" font-weight="700" fill="${c.n >= 5 ? "#fff" : "#293272"}">${c.n}</text>` : ""}`).join("")
     : zonesOn ? m.points.filter((p: R) => p.s !== "light").map((p: R) => p.s === "fatal"
@@ -440,7 +481,7 @@ function mapLegendBase(r: R, mode: string): string {
   if (mode === "rate") return `<div class="legend">${RATE_SCALE.map((c, i) => `<span><i style="background:${c}"></i>${["נמוך", "", "", "", "גבוה"][i]}</span>`).join("")}<span>תאונות קטלניות וקשות ל־1,000 תושבים בשנה, לפי אזור תנועה</span></div>`;
   if (mode === "sector") return `<div class="legend">${["general", "haredi", "arab", "mixed"].map((k) => `<span><i style="background:${SECTOR_COLOR[k]}"></i>${({ general: "חברה כללית", haredi: "חברה חרדית", arab: "חברה ערבית", mixed: "מעורב" } as Record<string, string>)[k]}</span>`).join("")}<span>אוכלוסייה עיקרית באזור התנועה</span></div>`;
   if (mode === "emp") return `<div class="legend"><span><i style="background:linear-gradient(90deg,#f3e5f5,#4a148c)"></i>מספר המועסקים באזור התנועה (מוקדי תעסוקה)</span></div>`;
-  if (mode === "points") return `<div class="legend"><span>תאונות קטלניות וקשות באותו מקום:</span><span><i style="background:#43a047;border-radius:50%"></i>1</span><span><i style="background:#fbc02d;border-radius:50%"></i>2–4</span><span><i style="background:#e53935;border-radius:50%"></i>5 ומעלה</span><span><i style="background:#fff;border:.5mm solid #293272;border-radius:50%"></i>כולל קטלנית</span><span><i style="background:${COLORS.ink};border-radius:50%"></i>צמתים מובילים (1–10)</span><span><i style="background:#d3e6f6"></i>שטח בנוי (קירוב)</span></div>`;
+  if (mode === "points") return "";
   return `<div class="legend">${base}${r.map.zones?.length ? `<span><i style="border:1px dashed #7e57c2;background:none"></i>גבול אזור תנועה</span>` : ""}</div>`;
 }
 

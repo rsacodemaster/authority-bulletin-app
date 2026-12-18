@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - KPI icons (crash, car, medical, wheelchair) are the exact vector icons of the Holon 2026 baseline report (#139).
 - Year totals above the stacked fatal/severe bars are neutral grey instead of navy, which read as the fatal series (#139).
 - The fatal / killed series is teal green (#00A388) instead of deep blue in all charts, legends, map dots and the PowerPoint export (#139).
+- The accident map (points view) follows the baseline report: pale-blue built-up area with an outline, major roads in grey, one dot per place (green 1, yellow 2-4, red 5+; no numbers or rings), numbered leading junctions, scale bar, north arrow and the key inside the map with the junction names (#139). Neighbouring-town labels and route numbers of the baseline are not drawn: the data has no place labels or route numbers.
+- Stacked-bar legends say that the grey number above a bar is the total; the legend swatch for a line is chosen by the item, not by its colour (#139).
 
 ## [1.12.0] - 2026-12-18
 
