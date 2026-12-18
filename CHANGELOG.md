@@ -25,6 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - LTR tables: column headers start where their column's text starts (they were centred and looked shifted); numeric columns end at the right edge (#145).
 - Street name "נופר" is Nofar / Нофар / نوفار in the en/ru/ar name dictionaries (was Nofer) (#146).
 - Chart labels (bar-chart labels, weekday and age axis labels) are measured after translation and set smaller to fit their column, so no label runs over a bar or touches its neighbour; the national value label of the age chart moves below its line when it would collide with the next bar's value (#147).
+- National-ranking box: the traffic light sits beside the figures (start side: left in LTR, right in RTL) instead of under them, so the box is much lower (#148).
 
 ## [1.12.0] - 2026-12-18
 

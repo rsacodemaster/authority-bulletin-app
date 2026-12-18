@@ -357,7 +357,7 @@ function pPeersR(r: R): string {
   const shownMembers = sortedM.length <= 12 ? sortedM : sortedM.filter((_: R, i: number) => i < 3 || i >= sortedM.length - 3 || Math.abs(i - me) <= 2);
   const row = r.ranking && !r.ranking.missing ? r.ranking.severity?.[0] : null;
   const rankbox = row ? `<div class="sumcard dark rankbox"><div class="stt">בדירוג הארצי – כל ${row.nationalOf} ${row.nationalOf > 230 ? "הרשויות המקומיות" : r.regional ? "המועצות האזוריות" : "העיריות והמועצות המקומיות"} · ממוצע שנתי ${yrs(r)}</div>
-    <div class="rb"><div><div class="ssub">${esc(r.meta.name)}</div><div class="sbig">${row.nationalRank}<small> מתוך ${row.nationalOf}</small></div>${quartileLight(row.quartile, "v")}</div>
+    <div class="rb">${quartileLight(row.quartile, "v")}<div><div class="ssub">${esc(r.meta.name)}</div><div class="sbig">${row.nationalRank}<small> מתוך ${row.nationalOf}</small></div></div>
     <div><div class="ssub">ממוצע הקבוצה</div><div class="sbig">${fmt(row.groupAvg, 2)}</div></div></div><div class="sfoot">${fmt(row.value, 2)} הרוגים ופצועים קשה ל־10,000 תושבים בשנה</div></div>` : "";
   const body = `
   <div class="cols"><div class="card tint"><h3>מה המדד?</h3><div class="sm">הרוגים ופצועים קשה על כל 10,000 תושבים בשנה, בממוצע לשנים ${yrs(r)}. למשל, ${fmt(p.value, 2)} פירושו שבכל שנה נהרגו או נפצעו קשה ${fmt(p.value, 2)} בני אדם על כל 10,000 תושבים ב${esc(r.meta.name)}. מקום 1 = השיעור הנמוך ביותר.</div></div>
