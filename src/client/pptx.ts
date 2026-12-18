@@ -5,6 +5,7 @@
 import PptxGenJS from "pptxgenjs";
 import JSZip from "jszip";
 import { mapFrameH, mapSvg } from "./bulletin.ts";
+import { setChartDir } from "./charts.ts";
 import { ICON, type IconName } from "./widgets.ts";
 import { OWN, currentLang, ensureLang, langDir, localizeSync, type Lang } from "./i18n.ts";
 import { exportFileName } from "../shared/filename.ts";
@@ -155,7 +156,8 @@ export async function exportPptx(r0: R): Promise<void> {
     s.addChart(p.ChartType.bar, series.map((x) => ({ name: tl(x.name), labels: L.map(tl), values: (rev ? [...x.values].reverse() : x.values).map((v) => (Number.isFinite(v) ? v : 0)) })), {
       ...chartBase, x: o.x + 0.15, y: o.y + (o.title ? 0.5 : 0.15), w: o.w - 0.3, h: o.h - (o.title ? 0.62 : 0.3), barDir: o.dir ?? "col", barGrouping: o.stacked ? "stacked" : "clustered",
       // two series side by side: a visible gap between the two bars and smaller labels, so the values do not collide
-      barGapWidthPct: o.stacked ? 50 : series.length > 1 ? 45 : 60, barOverlapPct: o.stacked ? 100 : series.length > 1 ? -18 : 0, ...(series.length > 1 && o.dir === "bar" ? { dataLabelFontSize: 8.5 } : {}),
+      barGapWidthPct: o.stacked ? 50 : series.length > 1 ? 80 : 70, barOverlapPct: o.stacked ? 100 : series.length > 1 ? -60 : 0,
+      ...(series.length > 1 ? { dataLabelFontSize: o.dir === "bar" ? 8 : 8.5 } : {}),
       chartColors: series.map((x) => x.color), showValue: true, dataLabelFormatCode: o.pct ? "0\"%\"" : "#,##0", showLegend: series.length > 1, legendPos: "b",
     });
   };
@@ -226,7 +228,9 @@ export async function exportPptx(r0: R): Promise<void> {
     card(s, 0.35, 1.45, 12.6, 5.55);
     const w = 1600, h = Math.round((mapFrameH(r.map) / 1000) * w);
     try {
-      const png = await svgToPng(mapSvg(r, "points"), w, h, "#ffffff");
+      // the map (with its key) is built in Hebrew: translate its texts and mirror the key for LTR decks
+      setChartDir(langDir(LANG));
+      const png = await svgToPng(localizeSync(mapSvg(r, "points"), LANG), w, h, "#ffffff");
       fit(s, { data: png, w, h }, 0.5, 1.6, 12.3, 5.25);
     } catch { s.addText("לא ניתן היה להמיר את המפה לתמונה.", { ...T, x: 0.4, y: 3, w: 12.5, h: 0.5, fontSize: 14 }); }
   }
@@ -387,9 +391,11 @@ export async function exportPptx(r0: R): Promise<void> {
   const zip = await JSZip.loadAsync((await p.write({ outputType: "arraybuffer" })) as ArrayBuffer);
   for (const name of Object.keys(zip.files).filter((n) => /^ppt\/charts\/chart\d+\.xml$/.test(n))) {
     let xml = await zip.file(name)!.async("string");
-    if (!xml.includes("<c:barChart>")) continue;
+    // value labels get a thin white outline so they stay readable on dark bars (a:ln goes first inside defRPr)
+    xml = xml.replace(/<c:dLbls>[\s\S]*?<\/c:dLbls>/g, (blk) => blk.replace(/(<a:defRPr[^>]*>)(\s*<a:solidFill>)/g, '$1<a:ln w="12700"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:round/></a:ln>$2'));
+    if (!xml.includes("<c:barChart>")) { zip.file(name, xml); continue; }
     xml = xml.replace(/(<c:ser>[\s\S]*?<c:spPr><a:solidFill><a:srgbClr val="([0-9A-Fa-f]{6})"\/><\/a:solidFill>)(<a:effectLst\/>)/g,
-      (_m, head: string, clr: string, eff: string) => `${head}<a:ln w="57150" cap="rnd"><a:solidFill><a:srgbClr val="${clr}"/></a:solidFill><a:round/></a:ln>${eff}`);
+      (_m, head: string, clr: string, eff: string) => `${head}<a:ln w="44450" cap="rnd"><a:solidFill><a:srgbClr val="${clr}"/></a:solidFill><a:round/></a:ln>${eff}`);
     zip.file(name, xml);
   }
   const blob = await zip.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });
