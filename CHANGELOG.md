@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - National marker lines and their legend are teal green (#00A388) instead of black, in every chart (#139).
 - KPI icons (crash, car, medical, wheelchair) are the exact vector icons of the Holon 2026 baseline report (#139).
 - Year totals above the stacked fatal/severe bars are neutral grey instead of navy, which read as the fatal series (#139).
+- The fatal / killed series is teal green (#00A388) instead of deep blue in all charts, legends, map dots and the PowerPoint export (#139).
 
 ## [1.12.0] - 2026-12-18
 
