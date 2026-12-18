@@ -325,3 +325,7 @@ body.pdf #bulletin .page { margin: 0; box-shadow: none; }
 #bulletin.ltr .rl .rv, #bulletin.ltr .rl .rp { text-align: right; }
 #bulletin.ltr .insight { padding: 2.8mm 13mm 2.8mm 3mm; }
 #bulletin.ltr .insight::after { left: auto; right: 3mm; }
+/* LTR tables: headers start where their column's text starts; numeric columns end at the right edge */
+#bulletin.ltr table.t th { text-align: start; }
+#bulletin.ltr table.t td.num, #bulletin.ltr table.t th.num { text-align: right; }
+#bulletin.ltr table.heat td.num, #bulletin.ltr table.heat th.num { text-align: center; }
