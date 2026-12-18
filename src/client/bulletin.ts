@@ -1,4 +1,4 @@
-﻿// Renders the bulletin (structure based on the Holon 2026 report, revised after the 11/2026 feedback round)
+// Renders the bulletin (structure based on the Holon 2026 report, revised after the 11/2026 feedback round)
 // from /api/report/:code.
 import { OWN } from "./i18n.ts";
 import { COLORS, PALETTE, columnChart, esc, fmt, gauge, groupedColumns, hbars, legendAuth, lineChart, marksChart, pairBars, pct, quartileLight, rtlText, stackedYears, trendColumns } from "./charts.ts";
@@ -772,7 +772,7 @@ function pUsers(r: R): string {
   <div class="kpis">${kpi(fmt(a.ksi), `נפגעים חמור: הרוגים ופצועים קשה (${yrs(r)})`)}${kpi(fmt(a.killed), "מהם הרוגים", "red")}${kpi(pct(vA), "משתמשי דרך פגיעים (הולכי רגל, אופנוע וקטנוע, אופניים, אופניים חשמליים וקורקינט חשמלי)")}${kpi(pct(vN), `${natLabel(r)}`)}</div>
   <div class="cols"><div class="card"><h3>נפגעים חמור לפי סוג משתמש דרך</h3>${pairBars(rows, "%", true, 360, 31)}${legendAuth(r.meta.name, natLabel(r))}</div>
   <div class="card"><h3>נפגעים חמור לפי סוג משתמש דרך ושנה (מספרים)</h3>${trend}</div></div>
-  <div class="cols"><div class="card"><h3>קבוצת גיל <span class="hint">${a.ages.known} מתוך ${a.ksi} נפגעים חמור (הרוגים ופצועים קשה) שגילם ידוע</span></h3>${pairBars(ageRows.map((x: R) => ({ label: x.l, a: x.a, b: x.b })), "%", false, 360, 26)}${legendAuth(r.meta.name, natLabel(r))}</div>
+  <div class="cols"><div class="card"><h3>קבוצת גיל <span class="hint">${a.ages.known} מתוך ${a.ksi} נפגעים חמור (הרוגים ופצועים קשה) שגילם ידוע</span></h3>${pairBars(ageRows.map((x: R) => ({ label: x.l, a: x.a, b: x.b })), "%", false, 360, 40)}${legendAuth(r.meta.name, natLabel(r))}</div>
   ${sectorCard}</div>
   ${resCard || `<div class="note">אין נתוני יישוב מגורים.</div>`}
   <div class="insight">${top ? `קבוצת המשתמשים הגדולה בנפגעים חמור: <b>${esc(top.label)}</b> (${pct(top.a)}; ${pct(top.b)} ארצי). ` : ""}משתמשי הדרך הפגיעים (הולכי רגל, אופנוע, אופניים וקורקינט) הם <b>${pct(vA)}</b> מהנפגעים חמור${vN !== null ? ` לעומת ${pct(vN)} ארצית` : ""}.</div>

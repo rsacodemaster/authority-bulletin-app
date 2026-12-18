@@ -96,7 +96,7 @@ export function pairBars(rows: PairRow[], unit = "%", sort = false, width = 360,
   // label column: 150 units, wider when the longest label needs it (about 7.4 units per character) plus a gap before the bars
   const lw = Math.min(W * 0.62, Math.max(150, Math.max(0, ...rows.map((r) => r.label.length)) * 7.4 + 14));
   const max = Math.max(1, ...rows.flatMap((r) => [r.a ?? 0, r.b ?? 0])) * 1.05;
-  const bh = Math.min(13, (rh - 9) / 2), gap = 2; // bar height; the two bars + gap are centred in the row
+  const bh = Math.min(13, (rh - 11) / 2), gap = 6; // bar height; the two bars + gap are centred in the row
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">`;
   rows.forEach((r, i) => {
     const top = i * rh + 3, bw = W - lw - 46, mid = top + rh / 2 - 0.5, y1 = mid - gap / 2 - bh, y2 = mid + gap / 2;
@@ -105,7 +105,7 @@ export function pairBars(rows: PairRow[], unit = "%", sort = false, width = 360,
     const draw = (v: number | null, yy: number, c: string) => {
       if (v === null) return "";
       const w = (v / max) * bw;
-      return `<rect x="${W - lw - w}" y="${yy}" width="${w}" height="${bh}" rx="3" fill="${c}"/><text x="${W - lw - w - 4}" y="${yy + bh - 2}" text-anchor="end" font-size="14.3" font-weight="700" fill="${c}">${fmt(v, 0)}${unit}</text>`;
+      return `<rect x="${W - lw - w}" y="${yy}" width="${w}" height="${bh}" rx="3" fill="${c}"/><text x="${W - lw - w - 4}" y="${yy + bh / 2 + 5}" text-anchor="end" font-size="14.3" font-weight="700" fill="${c}">${fmt(v, 0)}${unit}</text>`;
     };
     s += draw(r.a, y1, COLORS.primary) + draw(r.b, y2, COLORS.nat);
   });
