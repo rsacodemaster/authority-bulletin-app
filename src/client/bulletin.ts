@@ -538,8 +538,8 @@ function pHotspots(r: R): string {
     : `<div class="note no-print">⚠ לא נטענו אורכי רחובות (טענו מחדש את שכבת הרחובות בלשונית הגדרות), ולכן הדירוג לפי מספר התאונות.</div>`}</div>
   <div class="card"><h3>צמתים מובילים – תאונות קטלניות וקשות</h3>
   <table class="t sm"><thead><tr><th>#</th><th>צומת</th><th>סוג</th><th class="num">קטלניות וקשות</th></tr></thead><tbody>
-  ${jn.top.slice(0, 7).map((x: R) => `<tr><td class="rk">${x.rank}</td><td>${esc(x.name)}</td><td>${esc(x.type ?? "—")}</td><td class="num">${x.fatalSevere}</td></tr>`).join("")}
-  <tr class="me"><td></td><td>סה״כ בצמתים (${jn.count} צמתים)</td><td></td><td class="num">${jn.total}</td></tr></tbody></table></div>
+  ${jn.top.slice(0, 7).map((x: R) => `<tr><td class="rk">${x.rank}</td><td>${esc(x.name)}</td><td>${esc(x.type ?? "—")}</td><td class="num" style="text-align:center">${x.fatalSevere}</td></tr>`).join("")}
+  <tr class="me"><td></td><td>סה״כ בצמתים (${jn.count} צמתים)</td><td></td><td class="num" style="text-align:center">${jn.total}</td></tr></tbody></table></div>
   ${(() => {
     const jt = r.accidents?.junctionTypes;
     const jcard = jt ? `<div class="card white"><div class="chead"><h3>תאונות קטלניות וקשות בצמתים, לפי סוג הצומת <span class="hint">${jt.authority.total} תאונות</span></h3></div>${stackRows([
@@ -860,7 +860,7 @@ function pRoadHotspots(r: R): string {
   ${h.roads.map((x: R) => `<tr><td>${x.rank}</td><td>כביש ${x.road}</td><td class="num">${x.fsAccidents}</td><td class="num">${x.fatal}</td></tr>`).join("")}
   <tr class="me"><td></td><td>סה״כ בדרכים הבין־עירוניות</td><td class="num">${h.totalFs}</td><td class="num">${h.roads.reduce((t: number, x: R) => t + x.fatal, 0)}</td></tr></tbody></table></div>
   ${h.junctions.length ? `<div class="card"><h3>צמתים בין־עירוניים מובילים</h3><table class="t sm"><thead><tr><th>#</th><th>צומת</th><th class="num">קטלניות וקשות</th></tr></thead><tbody>
-  ${h.junctions.map((x: R) => `<tr><td>${x.rank}</td><td>${esc(x.name)}</td><td class="num">${x.fatalSevere}</td></tr>`).join("")}</tbody></table></div>` : ""}
+  ${h.junctions.map((x: R) => `<tr><td>${x.rank}</td><td>${esc(x.name)}</td><td class="num" style="text-align:center">${x.fatalSevere}</td></tr>`).join("")}</tbody></table></div>` : ""}
   <div class="insight">מוצגים 10 המוקדים המובילים; <b>הרשימה המלאה נמצאת ברלב״ד.</b> ${h.roads[0] ? `הדרך המובילה: <b>כביש ${h.roads[0].road}</b> – ${h.roads[0].fsAccidents} תאונות קטלניות וקשות.` : ""}</div>
   ${srcNote(r, "דרך לפי מספר הכביש בתיק התאונה. השיוך לשטח המועצה לפי אזורי התנועה של המודל הארצי.")}`;
   return page("מוקדים בדרכים הבין־עירוניות", `${r.meta.name} · ${yrs(r)}`, body, r);
