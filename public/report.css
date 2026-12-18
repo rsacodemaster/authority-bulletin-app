@@ -288,13 +288,14 @@ body.pdf #bulletin .page { margin: 0; box-shadow: none; }
 #bulletin table.t.tight td:first-child { white-space: nowrap; }
 #bulletin table.t.tight td { padding-top: .2mm; padding-bottom: .2mm; }
 #bulletin table.t.tight.wrapok td:first-child { white-space: normal; }
-#bulletin table.t.tight .qlight svg { height: 3.3mm; width: 10.8mm; }
+#bulletin table.t.tight .qlight.h svg { height: 3.3mm; width: 10.8mm; }
+#bulletin table.t.tight .qlight.s svg { height: 6.2mm; width: 2.3mm; }
 #bulletin table.t.tight td { padding-top: .1mm; padding-bottom: .1mm; }
 #bulletin table.t.tight td.num { white-space: nowrap; }
 #bulletin table.t.tight svg { max-height: 4mm; }
 #bulletin table.t.tight td { padding-top: 0; padding-bottom: 0; line-height: 1.05; }
 #bulletin table.t.tight svg { max-height: 3.3mm; }
-#bulletin table.t.tight .qlight svg { height: 2.9mm; width: 9.4mm; }
+#bulletin table.t.tight .qlight.h svg { height: 2.9mm; width: 9.4mm; }
 #bulletin.ltr table.t.tight td:first-child { white-space: normal; min-width: 22mm; }
 #bulletin.ltr table.t.tight td, #bulletin.ltr table.t.tight th { font-size: 6pt; }
 

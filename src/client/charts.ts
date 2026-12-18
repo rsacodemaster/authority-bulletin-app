@@ -148,16 +148,17 @@ export function gauge(value: number | null, avg: number | null, max: number): st
 const LIGHT_COLORS: Record<string, string> = { green: "#6cc28c", lightgreen: "#f3dc7c", orange: "#f5a96b", red: "#ee8b8b" };
 /** Real traffic light in pastel colours (red on top, green at the bottom), the authority's quartile drawn larger.
  *  Horizontal (default) for table rows, vertical ("v") for the summary cards. */
-export function quartileLight(q: string | null, dir: "h" | "v" = "h"): string {
+export function quartileLight(q: string | null, dir: "h" | "v" | "s" = "s"): string {
   const order = ["red", "orange", "lightgreen", "green"]; // top -> bottom
   const gap = 15, pad = 8, r0 = 5.2, r1 = 7.4, long = pad * 2 + gap * 3 + 4, short = 24;
+  const vert = dir !== "h";
   const dots = order.map((c, i) => {
     const sel = c === q, p = pad + 2 + i * gap, r = sel ? r1 : r0;
-    const [cx, cy] = dir === "v" ? [short / 2, p] : [long - p, short / 2]; // horizontal: green at the right (RTL reading order)
+    const [cx, cy] = vert ? [short / 2, p] : [long - p, short / 2]; // horizontal: green at the right (RTL reading order)
     return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${LIGHT_COLORS[c]}"${sel ? ' stroke="#fff" stroke-width="1.6"' : ' opacity=".55"'}/>`;
   }).join("");
-  const [w, h] = dir === "v" ? [short, long] : [long, short];
-  return `<span class="qlight ${dir}" title="רבעון בדירוג הארצי"><svg viewBox="0 0 ${w} ${h}" width="${dir === "v" ? 6.5 : 14}mm" height="${dir === "v" ? 17 : 4.3}mm" role="img"><rect width="${w}" height="${h}" rx="${short / 2}" fill="#293272"/>${dots}</svg></span>`;
+  const [w, h] = vert ? [short, long] : [long, short];
+  return `<span class="qlight ${dir}" title="רבעון בדירוג הארצי"><svg viewBox="0 0 ${w} ${h}" width="${dir === "v" ? 6.5 : dir === "s" ? 2.7 : 14}mm" height="${dir === "v" ? 17 : dir === "s" ? 7.2 : 4.3}mm" role="img"><rect width="${w}" height="${h}" rx="${short / 2}" fill="#293272"/>${dots}</svg></span>`;
 }
 
 /** Legend for authority vs national. `line` = the national value is drawn as a marker line (teal), not as a bar. */
