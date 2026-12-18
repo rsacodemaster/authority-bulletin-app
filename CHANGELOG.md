@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.12.1] - 2026-12-18
+
+- National marker lines and their legend are teal green (#00A388) instead of black, in every chart (#139).
+- KPI icons (crash, car, medical, wheelchair) are the exact vector icons of the Holon 2026 baseline report (#139).
+
 ## [1.12.0] - 2026-12-18
 
 Complete en/ru/ar translation (#138). Verified by scanning the rendered report of all 257 authorities in each language: 0 Hebrew leftovers; 32 PDFs and the PowerPoint export checked.
