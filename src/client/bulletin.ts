@@ -12,6 +12,7 @@ const SOURCE_LABEL: Record<string, string> = {
   streets: "רשימת הרחובות", population: "אוכלוסייה לפי שנה", gis: "רשת הרחובות (GIS)",
   taz_zones: "אזורי תנועה – גבולות", taz_data: "אזורי תנועה – אוכלוסייה", roundabouts: "מעגלי תנועה", signals: "צמתים מרומזרים",
   injured: "קובץ נפגעים", involved: "קובץ מעורבים", superfile: "נתוני הרלב״ד – מעורבים בתאונות", localities: "קובץ היישובים", ages: "אוכלוסייה לפי גיל בודד",
+  authority_master: "טבלת הרשויות (נתוני יסוד)", authority_notes: "הערות לפי רשות", authority_names: "שמות הרשויות", street_lengths: "אורכי רחובות לפי רשות",
   poi_schools: "מוסדות חינוך", poi_bus: "תחנות אוטובוס", poi_elderly: "מרכזים לגיל השלישי", poi_leisure: "מרכזי בילוי ומסחר",
 };
 
@@ -896,7 +897,7 @@ function pMicro(r: R, t: R, i: number): string {
 function pAbout(r: R): string {
   const hasSf = r.meta.sources.some((s: R) => s.id === "superfile");
   const srcItems = r.meta.sources.filter((s: R) => s.id !== "streets" && !(hasSf && (s.id === "injured" || s.id === "involved")))
-    .map((s: R) => `<li><b>${esc(SOURCE_LABEL[s.id] ?? s.id)}</b>${s.id === "superfile" ? "" : ` – ${esc(s.filename)}`} <span class="hint">(${esc(String(s.uploaded_at).slice(0, 10))})</span></li>`).join("");
+    .map((s: R) => `<li><b>${esc(SOURCE_LABEL[s.id] ?? s.id)}</b> <span class="hint">(${esc(String(s.uploaded_at).slice(0, 4))})</span></li>`).join("");
   return `<section class="page back">
   <div><h3>על העלון</h3><p>בעלון מוצגים עיקרי המגמות בבטיחות בדרכים ב${esc(r.meta.name)} בשנים ${yrs(r)}, לצד השוואה לרשויות דומות, כדי לזהות מוקדי סיכון, לעקוב אחר שינויים ולתעדף פעולות.</p></div>
   <div><h3>הגדרות</h3><ul>
