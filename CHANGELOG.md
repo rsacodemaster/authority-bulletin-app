@@ -21,6 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - LTR reports (English, Russian) are a true mirror of the layout: page title and page number, columns, cards, icons, tables, legends and text start at the left; horizontal-bar charts have their labels on the left and bars growing rightwards; the key inside the accident map is left-aligned too (#142).
 - English: typo \"Sslightly injured\" fixed in three catalogue entries (#143).
 - Horizontal-bar charts: the label column fits long English/Russian labels (wider estimate, smaller font if still too long), so labels no longer run under the bars (#144).
+- Pages whose English/Russian text is longer than the Hebrew are shrunk further to fit (up to 40% instead of 20%), so the last box of a page is no longer cut off (#144).
 
 ## [1.12.0] - 2026-12-18
 

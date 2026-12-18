@@ -145,7 +145,7 @@ export function fitPages(root: HTMLElement): void {
     if (p.classList.contains("cover")) return;
     const body = [...p.children].filter((k) => k.tagName !== "HEADER") as HTMLElement[];
     let z = 1;
-    for (let i = 0; i < 10 && p.scrollHeight > p.clientHeight + 1; i++) {
+    for (let i = 0; i < 20 && p.scrollHeight > p.clientHeight + 1; i++) {
       z = Math.round((z - 0.02) * 100) / 100;
       body.forEach((k) => { k.style.zoom = String(z); });
     }
