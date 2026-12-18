@@ -329,3 +329,5 @@ body.pdf #bulletin .page { margin: 0; box-shadow: none; }
 #bulletin.ltr table.t th { text-align: start; }
 #bulletin.ltr table.t td.num, #bulletin.ltr table.t th.num { text-align: right; }
 #bulletin.ltr table.heat td.num, #bulletin.ltr table.heat th.num { text-align: center; }
+/* rank columns: figures centred under their (two-line) headers */
+#bulletin table.t td.ctr, #bulletin table.t th.ctr, #bulletin.ltr table.t td.ctr, #bulletin.ltr table.t th.ctr { text-align: center; }

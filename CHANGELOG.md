@@ -27,6 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Chart labels (bar-chart labels, weekday and age axis labels) are measured after translation and set smaller to fit their column, so no label runs over a bar or touches its neighbour; the national value label of the age chart moves below its line when it would collide with the next bar's value (#147).
 - National-ranking box: the traffic light sits beside the figures (start side: left in LTR, right in RTL) instead of under them, so the box is much lower (#148).
 - \"Versus the average\" gauge of the ranking tables runs left to right in LTR reports (zero at the left edge) (#149).
+- Ranking tables: the rank figures (rank in group, rank in Israel) are centred under their headers (#150).
 
 ## [1.12.0] - 2026-12-18
 

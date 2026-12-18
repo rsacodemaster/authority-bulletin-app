@@ -663,7 +663,7 @@ function pPeers(r: R): string {
     : [["בני 0–19", h.rankings.age0_19], ["בני 20–64", h.rankings.age20_64], ["בני 65+", h.rankings.age65]];
   const ageRows = !h || h.missing ? "" : ageGroups.map(([l, x]: R) =>
     `<tr><td>נפגעים ${l}${h.rankings.a0_4 ? "" : `<div class="hint">ל־10,000 תושבים ${l} בשנה</div>`}</td><td class="num ${x.value !== null && x.groupAvg !== null && x.value > x.groupAvg ? "above" : ""}">${fmt(x.value, 1)}</td><td class="num">${fmt(x.groupAvg, 1)}</td>
-     <td>${gauge(x.value, x.groupAvg, Math.max(x.value ?? 0, x.groupAvg ?? 0) * 1.6)}</td><td class="num">${x.groupRank ?? "—"}/${x.groupOf ?? "—"}</td></tr>`).join("");
+     <td>${gauge(x.value, x.groupAvg, Math.max(x.value ?? 0, x.groupAvg ?? 0) * 1.6)}</td><td class="num ctr">${x.groupRank ?? "—"}/${x.groupOf ?? "—"}</td></tr>`).join("");
   // large groups: keep the 3 highest, the 3 lowest and the authority's neighbourhood (max ~20 bars)
   const sortedM = [...p.members].sort((x: R, y: R) => y.rate - x.rate);
   const me = sortedM.findIndex((x: R) => x.code === r.meta.code);
@@ -674,7 +674,7 @@ function pPeers(r: R): string {
   ${hbars(shownMembers.map((x: R) => ({ label: x.name, v: x.rate, highlight: x.code === r.meta.code })), { decimals: 2, avg: p.groupAvg, avgLabel: "ממוצע הקבוצה", width: 620, rowH: 22 })}
   ${shownMembers.length < p.members.length ? `<div class="note">מוצגות ${shownMembers.length} מתוך ${p.members.length} הרשויות בקבוצה: 3 הגבוהות, 3 הנמוכות והרשויות הקרובות ל${esc(r.meta.name)}.</div>` : ""}
   <div class="legend"><span><i style="background:${COLORS.accent}"></i>${esc(r.meta.name)}</span><span><i style="background:${COLORS.above}"></i>מעל ממוצע הקבוצה</span><span><i style="background:${COLORS.primary}"></i>מתחת לממוצע</span><span><i style="background:${COLORS.avg}"></i>קו הממוצע</span></div></div>
-  ${ageRows ? `<div class="card"><h3>${h.rankings.a0_4 ? `נפגעים לפי גיל – ל־10,000 בקבוצת הגיל בשנה, ${yrs(r)}` : `נפגעים לפי גיל – מול ממוצע הקבוצה (${rng("01/2021", esc(h.updated))})`}</h3><table class="t sm"><thead><tr><th>מדד</th><th class="num">${esc(r.meta.name)}</th><th class="num">ממוצע הקבוצה</th><th>מול הממוצע</th><th class="num">מקום בקבוצה</th></tr></thead><tbody>${ageRows}</tbody></table></div>` : ""}
+  ${ageRows ? `<div class="card"><h3>${h.rankings.a0_4 ? `נפגעים לפי גיל – ל־10,000 בקבוצת הגיל בשנה, ${yrs(r)}` : `נפגעים לפי גיל – מול ממוצע הקבוצה (${rng("01/2021", esc(h.updated))})`}</h3><table class="t sm"><thead><tr><th>מדד</th><th class="num">${esc(r.meta.name)}</th><th class="num">ממוצע הקבוצה</th><th>מול הממוצע</th><th class="num ctr">מקום בקבוצה</th></tr></thead><tbody>${ageRows}</tbody></table></div>` : ""}
   <div class="insight">${esc(r.meta.name)} במקום <b>${p.rank}</b> מתוך <b>${p.rankOf}</b> בקבוצת ההשוואה (מקום 1 = השיעור הנמוך ביותר). השיעור (${fmt(p.value, 2)}) ${p.pctVsGroup !== null ? (p.pctVsGroup >= 0 ? "גבוה" : "נמוך") + ` בכ־${fmt(Math.abs(p.pctVsGroup))}% מממוצע הקבוצה (${fmt(p.groupAvg, 2)}).` : ""}</div>
   ${srcNote(r, `${esc(p.note)} דרכים עירוניות; הנפגעים אינם בהכרח תושבי הרשות. ברשויות קטנות השיעור תנודתי.${commNote(r)}`)}`;
   return page("השוואה בין רשויות", p.groupLabel + star(r), body, r);
@@ -686,7 +686,7 @@ function pRanking(r: R): string {
   const row = (label: string, unit: string, x: R) => {
     const above = x.value !== null && x.groupAvg !== null && x.value > x.groupAvg;
     return `<tr><td>${label}<div class="hint">${unit}</div></td><td class="num ${above ? "above" : ""}">${fmt(x.value, 2)}${above ? " ▲" : ""}</td><td class="num">${fmt(x.groupAvg, 2)}</td>
-    <td>${gauge(x.value, x.groupAvg, Math.max(x.value ?? 0, x.groupAvg ?? 0) * 1.6)}</td><td class="num">${x.groupRank ?? "—"}/${x.groupOf ?? "—"}</td><td class="num">${x.nationalRank ?? x.rank ?? "—"}/${x.nationalOf ?? x.of ?? "—"}</td><td>${quartileLight(x.quartile)}</td></tr>`;
+    <td>${gauge(x.value, x.groupAvg, Math.max(x.value ?? 0, x.groupAvg ?? 0) * 1.6)}</td><td class="num ctr">${x.groupRank ?? "—"}/${x.groupOf ?? "—"}</td><td class="num ctr">${x.nationalRank ?? x.rank ?? "—"}/${x.nationalOf ?? x.of ?? "—"}</td><td>${quartileLight(x.quartile)}</td></tr>`;
   };
   const sev = k.severity.map((x: R) => row(x.label, x.unit, x)).join("");
   const fineAge = !h.missing && !!h.rankings.a0_4;
@@ -694,7 +694,7 @@ function pRanking(r: R): string {
     : [["נפגעים בני 65+", "ל־10,000 בני 65+ בשנה", h.rankings.age65], ["נפגעים בני 0–19", "ל־10,000 בני 0–19 בשנה", h.rankings.age0_19], ["נפגעים בני 20–64", "ל־10,000 בני 20–64 בשנה", h.rankings.age20_64]];
   const risk = h.missing ? "" : [...ageDefs,
     ["נפגעים על דו־גלגלי חשמלי", "ל־10,000 תושבים בשנה", h.rankings.ebikes], ["אופנועים מעורבים בתאונות", "ל־10,000 תושבים בשנה", h.rankings.motorcycles]].map(([l, u, x]) => row(l as string, u as string, x)).join("");
-  const head = `<thead><tr><th>מדד</th><th class="num">${esc(r.meta.name)}</th><th class="num">ממוצע הקבוצה</th><th>מול הממוצע</th><th class="num">מקום בקבוצה</th><th class="num">מקום בארץ</th><th>רבעון ארצי</th></tr></thead>`;
+  const head = `<thead><tr><th>מדד</th><th class="num">${esc(r.meta.name)}</th><th class="num">ממוצע הקבוצה</th><th>מול הממוצע</th><th class="num ctr">מקום בקבוצה</th><th class="num ctr">מקום בארץ</th><th>רבעון ארצי</th></tr></thead>`;
   const body = `
   <div class="card"><h3>מדדי חומרה · ${yrs(r)} · דרכים עירוניות · ל־10,000 תושבים בשנה</h3><table class="t sm tight wrapok">${head}<tbody>${sev}</tbody></table></div>
   ${risk ? `<div class="card"><h3>קבוצות סיכון · ${rng("01/2021", esc(h.updated))} · כל הנפגעים בשטח השיפוט</h3><table class="t sm tight">${head}<tbody>${risk}</tbody></table>${fineAge ? `<div class="note">גיל: נפגעים ל־10,000 תושבים בקבוצת הגיל בשנה, כל הנפגעים בדרכים עירוניות ${yrs(r)} (נתוני המעורבים). קבוצות הגיל: ${FINE_AGE_GROUPS.map(([, l], i) => `${rng2(l)} ${AGE_NAMES[i]}`).join(" · ")}. בגלל הקבוצה 15–19 בקובצי התאונות, נפגעי 15–17 ו־18–24 מחושבים בחלוקה יחסית (3/5 ו־2/5).</div>` : ""}</div>` : ""}
