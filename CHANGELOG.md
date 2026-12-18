@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Complete en/ru/ar translation (#138). Verified by scanning the rendered report of all 257 authorities in each language: 0 Hebrew leftovers; 32 PDFs and the PowerPoint export checked.
 
 ### Added
+- גרפי העמודות המוערמות: אותה פלטת צבעים בשורת הרשות ובשורת הממוצע הארצי.
 - רמזור עומד (אדום למעלה) בכל מקום בדוח, גם בשורות הטבלאות ובשורות הדירוג.
 - גרף ההולכי רגל לפי שנה ממלא את גובה הכרטיס.
 - אייקון המצבה (ללא סימן) במקום ההולך ברגל בכרטיס ההרוגים בעמוד הולכי הרגל.

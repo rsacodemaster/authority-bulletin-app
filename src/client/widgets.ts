@@ -47,7 +47,7 @@ export interface Seg { v: number | null; label?: string }
 /** One 100% stacked bar per row (authority vs national…); segment colours come from `palette`, one per series. */
 export function stackRows(rows: { label: string; segs: Seg[]; muted?: boolean }[], palette: string[], mutedPalette: string[] = palette, legend: string[] = []): string {
   const body = rows.map((r) => {
-    const pal = r.muted ? mutedPalette : palette;
+    const pal = palette; // every bar of a chart uses the same palette, so the legend matches all of them
     const total = r.segs.reduce((t, s) => t + (s.v ?? 0), 0) || 1;
     const shown = roundTo100(r.segs.map((s) => ((s.v ?? 0) / total) * 100)); // whole numbers that add up to exactly 100
     return `<div class="srow"><div class="slab">${esc(r.label)}</div><div class="sbar">${r.segs.map((s, i) => {
