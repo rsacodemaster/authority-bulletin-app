@@ -120,15 +120,15 @@
 #bulletin .cover .logos-bottom img.mot { height: 14mm; }
 
 /* ---- back page ---- */
-#bulletin .page.back { background: var(--cover); color: #fff; padding: 8mm 9mm 7mm; gap: 3mm; }
+#bulletin .page.back { background: var(--cover); color: #fff; padding: 7mm 9mm 6mm; gap: 2.5mm; }
 #bulletin .back h3 { color: #fff; font-size: 11pt; font-weight: 700; margin: 0 0 2mm; }
 #bulletin .back > div:not(.boxed):not(.logos):not(.made):not(.credit) { border-bottom: .3mm solid rgba(255,255,255,.55); padding-bottom: 3.5mm; }
 #bulletin .back > div:nth-of-type(3) { border-bottom: 0; }
-#bulletin .back p, #bulletin .back li { font-size: 7.2pt; line-height: 1.4; }
+#bulletin .back p, #bulletin .back li { font-size: 6.9pt; line-height: 1.35; }
 #bulletin .back ul { padding-inline-start: 3.5mm; margin: 0; }
 #bulletin .back .hint, #bulletin .back .note { color: #e3eefa; }
 #bulletin .back .boxed { border: .3mm solid rgba(255, 255, 255, .7); border-radius: 2mm; padding: 2.5mm 3mm; }
-#bulletin .back ul.srcs { columns: 1; font-size: 6pt; } #bulletin .back ul.srcs li { font-size: 6pt; line-height: 1.3; }
+#bulletin .back ul.srcs { columns: 2; column-gap: 5mm; font-size: 6pt; } #bulletin .back ul.srcs li { font-size: 6pt; line-height: 1.3; break-inside: avoid; }
 #bulletin .back .credit { text-align: center; font-size: 8.5pt; font-weight: 700; margin-top: auto; }
 #bulletin .back .logos { margin-top: 0; background: #fff; border-radius: 2.5mm; padding: 2.5mm 4mm; display: flex; justify-content: center; gap: 10mm; align-items: center; align-self: center; }
 #bulletin .back .logos img { height: 12mm; } #bulletin .back .logos img.mot { height: 12mm; }
