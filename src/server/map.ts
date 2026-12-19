@@ -30,7 +30,9 @@ export interface StreetBase {
 }
 
 export interface MapOpts { cities: number[]; accWhere: string; junctionPoints: { x: number; y: number }[] }
-export function buildMap(code: number, topJunctions: number[], zi: ZoneIndex | null = null, opts?: MapOpts, street = false): MapData | { missing: string[] } {
+/** Frame (lon/lat) and page-area height of a close-up street map, e.g. one traffic zone of a big city. */
+export interface ZoneFrame { x0: number; x1: number; y0: number; y1: number; sh: number }
+export function buildMap(code: number, topJunctions: number[], zi: ZoneIndex | null = null, opts?: MapOpts, street = false, zf?: ZoneFrame): MapData | { missing: string[] } {
   if (!tableExists("gis_segments")) return { missing: ["gis"] };
   const cities = opts ? opts.cities : [code];
   const rows = q<{ func: string; geom: string; street: number }>(`SELECT func, street, geom FROM gis_segments WHERE city IN (${cities.join(",") || -1})`);
@@ -54,9 +56,11 @@ export function buildMap(code: number, topJunctions: number[], zi: ZoneIndex | n
   x0 -= padX; x1 += padX; y0 -= padY; y1 += padY;
   if (street && !opts) {
     // dedicated full-page map: a wider frame so that neighbouring cities and the roads around the city show, fitted to a near-square page area
+    // (a close-up of one traffic zone uses the zone's own frame instead)
+    if (zf) { x0 = zf.x0; x1 = zf.x1; y0 = zf.y0; y1 = zf.y1; }
     const c0 = Math.cos((((y0 + y1) / 2) * Math.PI) / 180), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    let sx = (x1 - x0) * c0 * 1.3, sy = (y1 - y0) * 1.3;
-    const ratio = W / SH;
+    let sx = (x1 - x0) * c0 * (zf ? 1.12 : 1.3), sy = (y1 - y0) * (zf ? 1.12 : 1.3);
+    const ratio = W / (zf?.sh ?? SH);
     if (sx / sy > ratio) sy = sx / ratio; else sx = sy * ratio;
     x0 = cx - sx / c0 / 2; x1 = cx + sx / c0 / 2; y0 = cy - sy / 2; y1 = cy + sy / 2;
   }

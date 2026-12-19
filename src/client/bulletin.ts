@@ -96,7 +96,7 @@ export function renderBulletin(r: R): string {
   const pages = [cover, pProfileR(r), pAccidentsR(r), pCasualtiesR(r)];
   const sfOk = !!r.sf && r.sf.authority.ksi >= 5; // too few casualties on urban roads -> no person-level pages
   if (sfOk) pages.push(pUsers(r)); else if (r.persons) pages.push(pPersons(r));
-  if (r.smap?.base && !r.smap.missing) { pages.push(pStreetMap(r)); if (geoZones(r)) pages.push(pGeo(r, true)); } else pages.push(pGeo(r));
+  if (r.smap?.base && !r.smap.missing) { pages.push(pStreetMap(r), ...pZoneMaps(r)); if (geoZones(r)) pages.push(pGeo(r, true)); } else pages.push(pGeo(r));
   if (r.regional) pages.push(pMatrix(r), pRoadHotspots(r)); else pages.push(pHotspots(r));
   pages.push(pRoadR(r), pPedestriansR(r));
   if (sfOk) pages.push(pPedDeep(r), pDrivers(r));
@@ -383,7 +383,7 @@ const MAPC = { one: "#43a047", few: "#fbc02d", many: "#e53935" };
 const RATE_SCALE = ["#fff5eb", "#fdd0a2", "#fd8d3c", "#d94801", "#7f2704"];
 
 /** Frame height of the points map (the map is 1000 units wide): tall enough for the in-map key, never taller than a page can hold. */
-export const mapFrameH = (m: R): number => Math.min(540, Math.max(m.h, 340));
+export const mapFrameH = (m: R): number => Math.min(700, Math.max(m.h, 340));
 
 /** The accident map as in the Holon 2026 baseline report: pale-blue built-up area with an outline, major roads in grey, one dot per place
  *  (green 1, yellow 2-4, red 5+), numbered leading junctions, scale bar, north arrow and the key inside the map (top left). */
@@ -428,6 +428,8 @@ type MapMode = "points" | "heat" | "rate" | "sector" | "emp";
 export function mapSvg(r: R, mode: MapMode = "points"): string { return r.smap && !r.smap.missing && r.smap.base ? streetMapSvg(r, mode) : mode === "points" ? pointsMapSvg(r) : otherMapSvg(r, mode); }
 /** The street map without its key strip (the PowerPoint slide shows the key as text next to the picture). */
 export const streetMapOnlySvg = (r: R): string => streetMapSvg(r, "points", false);
+/** Close-up street map of one traffic zone (big cities). */
+export const zoneMapSvg = (r: R, z: R): string => streetMapSvg(r, "points", false, z);
 /** The small accident map used inside the accident chapter. */
 export const miniMapSvg = (r: R): string => pointsMapSvg(r);
 /** Height of the street map including the key strip under it (the strip exists in the accident-points view only). */
@@ -436,9 +438,11 @@ const keyStripH = (r: R): number => 78 + Math.ceil(Math.min(10, ((r.hotspots?.ju
 
 /** Full-page street map (#28, QA feedback of the research division): the whole street network of the city with the main streets named, the
  *  neighbouring cities and the roads around the city in grey, accident places, numbered leading junctions and the key in a strip below. */
-function streetMapSvg(r: R, mode: MapMode, withStrip = true): string {
-  const m = r.smap, b = m.base as R, pts = mode === "points", H = m.h, L = isLtr(), A = (x: number) => (L ? 1000 - x : x), anc = L ? "start" : "end";
+function streetMapSvg(r: R, mode: MapMode, withStrip = true, sec?: R): string {
+  const m = sec ?? r.smap, b = m.base as R, pts = mode === "points", H = m.h, L = isLtr(), A = (x: number) => (L ? 1000 - x : x), anc = L ? "start" : "end";
   const { zonesOn, zones, heat, dots } = overlays(r, m, mode);
+  const foc = sec ? (m.zones as R[]).find((z) => z.taz === sec.focus) : null;
+  const focus = foc ? `<path d="${foc.d}" fill="#7e57c2" fill-opacity=".07" stroke="#5e35b1" stroke-width="3.4" stroke-linejoin="round"/>` : "";
   const all = `${m.minor}${m.secondary}${m.major}`;
   const nb = `<path d="${b.nb.minor}" fill="none" stroke="#e6ebf1" stroke-width="1"/><path d="${b.nb.secondary}" fill="none" stroke="#d3dae3" stroke-width="1.6" stroke-linecap="round"/>
     <path d="${b.nb.major}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="${b.nb.major}" fill="none" stroke="#aab6c4" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -475,7 +479,23 @@ function streetMapSvg(r: R, mode: MapMode, withStrip = true): string {
     strip = k;
   }
   return `<svg class="map" viewBox="0 0 1000 ${SH}" data-w="1000" data-h="${SH}" role="img" aria-label="מפת הרשות"><rect width="1000" height="${H}" fill="#fff"/>
-  <defs><clipPath id="mclip"><rect width="1000" height="${H}"/></clipPath></defs><g clip-path="url(#mclip)">${nb}${tint}${zonesOn ? zones : ""}${own}${zonesOn ? "" : zones}${heat}${dots}${labels}${places}${pts || mode === "heat" ? js : ""}${furniture}</g>${strip}</svg>`;
+  <defs><clipPath id="mclip"><rect width="1000" height="${H}"/></clipPath></defs><g clip-path="url(#mclip)">${nb}${tint}${zonesOn ? zones : ""}${own}${zonesOn ? "" : zones}${focus}${heat}${dots}${labels}${places}${pts || mode === "heat" ? js : ""}${furniture}</g>${strip}</svg>`;
+}
+/** Close-up pages of the traffic zones with the most fatal and severe accidents (big cities only; the rest on request). */
+function pZoneMaps(r: R): string[] {
+  const sec = r.smap?.sectors;
+  if (!sec?.list?.length) return [];
+  const cards = (sec.list as R[]).map((z, i) => {
+    const nm = esc(String(z.name).replace(/^[^:]*:\s*/, ""));
+    return `<div class="card mapcard zmap"><div class="chead"><h3>${i + 1}. אזור תנועה <span>${nm}</span></h3><span class="hint">${z.fs} תאונות קטלניות וקשות באזור</span></div>${streetMapSvg(r, "points", false, z)}</div>`;
+  });
+  const rest = Math.max(0, sec.total - sec.list.length);
+  const out: string[] = [];
+  for (let i = 0; i < cards.length; i += 2) {
+    const last = i + 2 >= cards.length;
+    out.push(page("מפות אזורי תנועה", `${r.meta.name} · ${yrs(r)}`, `${cards.slice(i, i + 2).join("")}${last ? `<div class="note">מוצגים ${sec.list.length} אזורי התנועה עם מספר התאונות הקטלניות והקשות הגבוה ביותר. מפות של שאר אזורי התנועה${rest ? ` (${rest} אזורים נוספים עם תאונות)` : ""} זמינות לפי בקשה. המספרים בעיגולים כהים הם הצמתים המובילים (המקרא במפת הרשות). מסגרת סגולה = גבול אזור התנועה.</div>` : ""}`, r, "mappage"));
+  }
+  return out;
 }
 /** Overlays shared by the small map and the street map: traffic zones (thematic), heat map, accident dots. */
 function overlays(r: R, m: R, mode: "points" | "heat" | "rate" | "sector" | "emp") {
@@ -506,7 +526,7 @@ function overlays(r: R, m: R, mode: "points" | "heat" | "rate" | "sector" | "emp
     }
     return [...cell.values()].sort((a, b) => a.n - b.n);
   };
-  const dsc = m.points.length > 400 ? 0.72 : 1; // dense cities: smaller dots keep the streets readable
+  const dsc = m.points.length > 700 ? 0.6 : m.points.length > 400 ? 0.72 : 1; // dense cities: smaller dots keep the streets readable
   const dots = mode === "points"
     ? cluster().map((c) => `<circle cx="${c.x.toFixed(0)}" cy="${c.y.toFixed(0)}" r="${((c.n >= 5 ? 11 : c.n >= 2 ? 8.5 : 6) * dsc).toFixed(1)}" fill="${c.n >= 5 ? MAPC.many : c.n >= 2 ? MAPC.few : MAPC.one}" fill-opacity=".9" stroke="${c.fatal ? "#293272" : "#fff"}" stroke-width="${c.fatal ? 2.6 : 1.4}"/>${c.n >= 2 ? `<text x="${c.x.toFixed(0)}" y="${(c.y + 4).toFixed(0)}" text-anchor="middle" font-size="${c.n >= 5 ? 12 : 10}" font-weight="700" fill="${c.n >= 5 ? "#fff" : "#293272"}">${c.n}</text>` : ""}`).join("")
     : zonesOn ? m.points.filter((p: R) => p.s !== "light").map((p: R) => p.s === "fatal"

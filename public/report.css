@@ -242,7 +242,7 @@ body.pdf #bulletin .page { margin: 0; box-shadow: none; }
 #bulletin .rankbox .rb { display: flex; gap: 8mm; justify-content: center; align-items: center; }
 #bulletin .rankbox .sbig small { font-size: 8pt; font-weight: 600; }
 #bulletin .mapcard svg { max-height: 128mm; width: 100%; }
-#bulletin .pmap svg { max-height: 74mm; } #bulletin .pmap .maplegend, #bulletin .pmap .legend { font-size: 6pt; }
+#bulletin .pmap svg { max-height: 100mm; } #bulletin .pmap .maplegend, #bulletin .pmap .legend { font-size: 6pt; }
 #bulletin .sm { font-size: 7pt; line-height: 1.45; }
 #bulletin td.rk { color: var(--tile); font-weight: 800; }
 
@@ -342,3 +342,6 @@ body.pdf #bulletin .page { margin: 0; box-shadow: none; }
 #bulletin .mappage .geozones.stack { display: block; }
 #bulletin .mappage .geozones.stack .card { margin-bottom: 3mm; }
 #bulletin .mappage .geozones.stack .mapinset svg { max-height: 150mm; }
+
+#bulletin .zmap svg.map { width: 100%; max-height: 108mm; }
+#bulletin .zmap { margin-bottom: 3mm; }

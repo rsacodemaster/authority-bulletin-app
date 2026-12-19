@@ -1,4 +1,13 @@
 {
+ "מפות אזורי תנועה": "Traffic-zone maps",
+ "תאונות קטלניות וקשות באזור": "fatal and severe crashes in the zone",
+ "מוצגים": "Shown:",
+ "אזורי התנועה עם מספר התאונות הקטלניות והקשות הגבוה ביותר.": "the traffic zones with the most fatal and severe crashes.",
+ "מפות של שאר אזורי התנועה": "Maps of the other traffic zones",
+ "אזורים נוספים עם תאונות": "more zones with crashes",
+ "זמינות לפי בקשה.": "are available on request.",
+ "המספרים בעיגולים כהים הם הצמתים המובילים (המקרא במפת הרשות).": "The numbers in dark circles are the leading junctions (key on the authority map).",
+ "מסגרת סגולה = גבול אזור התנועה.": "Purple outline = traffic-zone boundary.",
  "500 מטר": "500 m",
  "רחוב ראשי": "Main street",
  "רחוב משני": "Secondary street",

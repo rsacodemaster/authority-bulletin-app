@@ -4,7 +4,7 @@
 // Fonts: only fonts built into Windows and macOS (Arial, Arial Black), so the deck looks the same on any computer.
 import PptxGenJS from "pptxgenjs";
 import JSZip from "jszip";
-import { mapFrameH, mapSvg, streetMapOnlySvg } from "./bulletin.ts";
+import { mapFrameH, mapSvg, streetMapOnlySvg, zoneMapSvg } from "./bulletin.ts";
 import { setChartDir } from "./charts.ts";
 import { ICON, type IconName } from "./widgets.ts";
 import { OWN, currentLang, ensureLang, langDir, localizeSync, type Lang } from "./i18n.ts";
@@ -249,6 +249,16 @@ export async function exportPptx(r0: R): Promise<void> {
         ], { ...T, x: kx, y: 1.75, w: 5.9, h: 4.9, valign: "top", paraSpaceAfter: 4 });
       } else fit(s, { data: png, w, h }, 0.5, 1.6, 12.3, 5.25);
     } catch { s.addText("לא ניתן היה להמיר את המפה לתמונה.", { ...T, x: 0.4, y: 3, w: 12.5, h: 0.5, fontSize: 14 }); }
+    // big cities: close-ups of the traffic zones with the most fatal and severe accidents
+    for (const z of (r.smap?.sectors?.list ?? []) as R[]) {
+      const zs = slide("מפות אזורי תנועה", `אזור תנועה ${String(z.name).replace(/^[^:]*:\s*/, "")} · ${z.fs} תאונות קטלניות וקשות באזור`);
+      card(zs, 0.35, 1.45, 12.6, 5.55);
+      try {
+        setChartDir(langDir(LANG));
+        const zw = 1600, zh = Math.round((z.h / 1000) * zw);
+        fit(zs, { data: await svgToPng(localizeSync(zoneMapSvg(r, z), LANG), zw, zh, "#ffffff"), w: zw, h: zh }, 0.5, 1.6, 12.3, 5.3);
+      } catch { zs.addText("לא ניתן היה להמיר את המפה לתמונה.", { ...T, x: 0.4, y: 3, w: 12.5, h: 0.5, fontSize: 14 }); }
+    }
   }
   const h = r.hotspots;
   if (h && !h.missing) {

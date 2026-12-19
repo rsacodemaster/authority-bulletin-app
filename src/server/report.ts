@@ -319,6 +319,7 @@ export function buildReport(code: number) {
   let comparisonNotes: unknown = null;
   let map: unknown = { missing: ["accidents"] };
   let smap: unknown = null;
+  let jCodes: number[] = [];
 
   const avgPopAll = years.reduce((t, y) => t + pop(code, y), 0);
   let L = "locality=? AND is_urban=1";
@@ -443,7 +444,7 @@ export function buildReport(code: number) {
       const locs = councilLocalities(code);
       hotspots = { regional: true, roads: roadsHot, streetNamesLoaded: tableExists("streets"), streetLengthsLoaded: false };
       map = buildMap(code, [], zoneIndex(), { cities: locs.map((l) => l.code), accWhere: L, junctionPoints: roadsHot!.junctions.map((j) => ({ x: j.x, y: j.y })) });
-    } else { map = buildMap(code, topJ.map((j) => j.code), zoneIndex()); smap = buildMap(code, topJ.map((j) => j.code), zoneIndex(), undefined, true); }
+    } else { jCodes = topJ.map((j) => j.code); map = buildMap(code, topJ.map((j) => j.code), zoneIndex()); smap = buildMap(code, topJ.map((j) => j.code), zoneIndex(), undefined, true); }
 
     // road features: speed, road type, darkness & lighting vs national urban
     const feat = (where: string, ...p: (string | number)[]) => q1(`SELECT
@@ -637,6 +638,30 @@ export function buildReport(code: number) {
       calibrationWarning: factor < 0.8 || factor > 1.25,
       note: `אזורי תנועה של המודל הארצי (נתיבי ישראל, גרסה 0.90). אוכלוסיית האזורים: ${zi.dataYear}, מכוילת לאוכלוסיית הרשות לפי הלמ״ס (מקדם ${factor.toFixed(2)}). אוכלוסייה עיקרית: מגזר של 60% ומעלה מתושבי האזור.`,
     };
+  }
+
+  // Big cities: the full-city map is too busy, so close-ups of the traffic zones with the most fatal and severe accidents follow it (#156).
+  {
+    const sm = smap as { missing?: unknown; base?: unknown; pointsShown?: number; sectors?: unknown } | null, zz = zones as { rows?: { taz: number; name: string; fsAccidents: number }[]; applicable?: boolean };
+    if (zi && sm && !sm.missing && sm.base && (sm.pointsShown ?? 0) >= 250 && zz.applicable && zz.rows) {
+      const top = [...zz.rows].sort((a, b) => b.fsAccidents - a.fsAccidents).slice(0, 4).filter((x) => x.fsAccidents >= 5);
+      const out: unknown[] = [];
+      // frame each close-up on the accidents of the zone (the zone polygon may reach into the sea or the neighbouring city)
+      const pts = new Map<number, [number, number][]>();
+      for (const e of q<{ id: number; x: number; y: number }>(`SELECT rowid id, x, y FROM accidents WHERE locality=? AND is_urban=1 AND severity_code IN (811,812) AND x>0 AND y>0`, code)) {
+        const tz = zi.accZone.get(Number(e.id)); if (tz === undefined) continue;
+        (pts.get(tz) ?? pts.set(tz, []).get(tz)!).push(itmToWgs84(Number(e.x), Number(e.y)));
+      }
+      for (const t of top) {
+        const ps = pts.get(t.taz); if (!ps?.length) continue;
+        const lo = ps.map((q) => q[0]).sort((u, v) => u - v), la = ps.map((q) => q[1]).sort((u, v) => u - v);
+        const [a, c, b, d] = [lo[0]!, lo[lo.length - 1]!, la[0]!, la[la.length - 1]!];
+        const padX = Math.max((c - a) * 0.22, 0.0032), padY = Math.max((d - b) * 0.22, 0.0027);
+        const m = buildMap(code, jCodes, zi, undefined, true, { x0: a - padX, x1: c + padX, y0: b - padY, y1: d + padY, sh: 560 });
+        if (!("missing" in m)) out.push({ ...m, focus: t.taz, name: t.name, fs: t.fsAccidents });
+      }
+      if (out.length >= 2) sm.sectors = { list: out, total: zz.rows.filter((x) => x.fsAccidents > 0).length };
+    }
   }
 
   // ---------- risk groups (accid_muni) ----------
