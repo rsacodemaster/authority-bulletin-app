@@ -37,6 +37,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Big cities (250+ fatal and severe accidents, currently Tel Aviv-Yafo): after the authority map, close-up street maps of the 4 traffic zones with the most accidents (two per page, zone outline highlighted, leading-junction numbers), with a note that the other zones are available on request; matching PPTX slides; smaller dots on the city-wide map. The map on the profile page is larger (up to 100 mm high). Translations and 18 more street names added (#156).
 - Profile-page accident map shows the street schematic (minor, secondary and main streets over the built-up area) instead of a plain blue blob (#157).
 - QA-2: table 1 labels no longer wrap (#87); the age-rate definition under the risk-groups table is rewritten (#95). English and Russian are paused (removed from the language picker; catalogues kept) until further notice; Hebrew and Arabic only (#16).
+- All chart columns have rounded corners (yearly stacked bars, percentage columns) (#158).
 
 ## [1.12.0] - 2026-12-18
 

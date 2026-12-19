@@ -244,8 +244,8 @@ export function stackedYears(labels: (string | number)[], bottom: number[], cap:
   let top = "";
   labels.forEach((l, i) => {
     const x0 = pl + i * bw + (bw - wBar) / 2;
-    s += `<rect x="${x0}" y="${y(bottom[i]!)}" width="${wBar}" height="${Math.max(0, y(0) - y(bottom[i]!))}" fill="${COLORS.severe}"/>`;
-    if (cap[i]) s += `<rect x="${x0}" y="${y(tot[i]!)}" width="${wBar}" height="${Math.max(2.5, y(bottom[i]!) - y(tot[i]!) - 1.5)}" rx="1.5" fill="${COLORS.fatal}"/>`;
+    s += `<rect x="${x0}" y="${y(bottom[i]!)}" width="${wBar}" height="${Math.max(0, y(0) - y(bottom[i]!))}" rx="2.5" fill="${COLORS.severe}"/>`;
+    if (cap[i]) s += `<rect x="${x0}" y="${y(tot[i]!)}" width="${wBar}" height="${Math.max(2.5, y(bottom[i]!) - y(tot[i]!) - 1.5)}" rx="2" fill="${COLORS.fatal}"/>`;
     top += `<text x="${x0 + wBar / 2}" y="${y(tot[i]!) - 5}" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4a5578" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${tot[i]}</text>`;
     s += `<text data-mw="${(bw * 0.97).toFixed(1)}" x="${x0 + wBar / 2}" y="${H - 6}" text-anchor="middle" font-size="12.5" font-weight="500" fill="#4a5578">${esc(l)}</text>`;
   });

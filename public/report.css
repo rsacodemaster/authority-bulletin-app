@@ -190,7 +190,7 @@ body.pdf #bulletin .page { margin: 0; box-shadow: none; }
 #bulletin .scol { display: flex; flex-direction: column; align-items: center; gap: .6mm; }
 #bulletin .scol .sv { font-size: 12pt; font-weight: 800; color: var(--navy); }
 #bulletin .scol .sbarv { height: 17mm; width: 74%; display: flex; align-items: flex-end; }
-#bulletin .scol .sbarv i { display: block; width: 100%; border-radius: .6mm .6mm 0 0; border-bottom: .3mm solid #c5dbef; }
+#bulletin .scol .sbarv i { display: block; width: 100%; border-radius: 1mm; }
 #bulletin .scol .sicon { color: var(--navy); width: 5.2mm; height: 5.2mm; margin-top: 1mm; } #bulletin .scol .sicon svg { width: 100%; height: 100%; }
 #bulletin .scol .slab2 { font-size: 6.8pt; font-weight: 700; color: var(--navy); text-align: center; }
 
