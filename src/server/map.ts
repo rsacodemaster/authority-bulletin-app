@@ -132,7 +132,6 @@ export function buildMap(code: number, topJunctions: number[], zi: ZoneIndex | n
 }
 
 type Pt = [number, number];
-const LABELLED = new Set(["Highway", "Main Road", "Major Road", "Main Circular Road", "Secondary Road", "Urban Circular Road"]);
 const polyLen = (p: Pt[]) => p.reduce((t, c, i) => (i ? t + Math.hypot(c[0] - p[i - 1]![0], c[1] - p[i - 1]![1]) : 0), 0);
 
 /** Joins polylines that share an end point (the GIS splits a street into many short segments). */
@@ -200,26 +199,28 @@ function streetBase(code: number, own: { func: string; street: number; parts: [n
 
   // street names: join each named street's segments, keep the longest, label along the middle of the chain
   const nameOf = new Map(q<{ street_code: number; name: string }>("SELECT street_code, name FROM streets WHERE locality=?", code).map((r) => [Number(r.street_code), String(r.name)]));
+  // research-division rule: a street is named only when it had at least 4 accidents with casualties (2021-2025), at most 5 names per map
+  const cnt = new Map(q<{ s: number; c: number }>("SELECT street1 s, COUNT(*) c FROM accidents WHERE locality=? AND is_urban=1 AND street1>0 AND severity_code IN (811,812,813) GROUP BY street1", code).map((r) => [Number(r.s), Number(r.c)]));
   const byStreet = new Map<number, Pt[][]>();
   for (const s of own) {
-    if (!s.street || !LABELLED.has(s.func) || !nameOf.has(s.street)) continue;
+    if (!s.street || !nameOf.has(s.street) || (cnt.get(s.street) ?? 0) < 4) continue;
     for (const part of s.parts) {
       const pts: Pt[] = []; let last = "";
       for (const [lon, lat] of part) { const p = proj(lon, lat); const k = p.join(" "); if (k !== last) { pts.push(p); last = k; } }
       if (pts.length >= 2) (byStreet.get(s.street) ?? byStreet.set(s.street, []).get(s.street)!).push(pts);
     }
   }
-  const cand: { t: string; pts: Pt[]; len: number }[] = [];
+  const cand: { t: string; pts: Pt[]; len: number; n: number }[] = [];
   for (const [st, parts] of byStreet) {
     const best = chain(parts).map((p) => ({ p, len: polyLen(p) })).sort((a, b) => b.len - a.len)[0];
-    if (best) cand.push({ t: nameOf.get(st)!, pts: best.p, len: best.len });
+    if (best) cand.push({ t: nameOf.get(st)!, pts: best.p, len: best.len, n: cnt.get(st) ?? 0 });
   }
-  cand.sort((a, b) => b.len - a.len);
+  cand.sort((a, b) => b.n - a.n || b.len - a.len);
   const labels: StreetBase["labels"] = [], seen = new Set<string>();
   for (const c of cand) {
-    if (labels.length >= 18) break;
+    if (labels.length >= 5) break;
     const width = [...c.t].length * 9.5;
-    if (c.len < width * 0.9 || seen.has(c.t)) continue;
+    if (c.len < width * 0.6 || seen.has(c.t)) continue;
     // point and direction at half the chain length
     let acc = 0, mid: Pt = c.pts[0]!, dir: Pt = [1, 0];
     for (let i = 1; i < c.pts.length; i++) {

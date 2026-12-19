@@ -42,6 +42,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Back page data sources: plain names with the publisher in brackets (e.g. "אזורי תנועה – גבולות (נתיבי ישראל, מודל ארצי)"), a link to the publisher's site for public sources only (cbs.gov.il, data.gov.il, mapa.co.il, iroads.co.il); internal Ralbad sources keep a general name and no link (#84).
 - Localities above 100,000 residents: no accident dots on the authority map and the profile map (too busy); numbered leading junctions and the street network stay, with a note; the traffic-zone close-up pages are not produced for them (#159).
 - Fatal accidents and killed are light red (the traffic-light red) in every chart, legend and the PPTX instead of green (#160).
+- Map street names follow the accidents, not the road class: only streets with at least 4 accidents with casualties (2021-2025), at most 5 names per map, ranked by accident count; neighbouring-city names are small and quiet (13 px, 60% opacity) (#161).
 - All chart columns have rounded corners (yearly stacked bars, percentage columns) (#158).
 
 ## [1.12.0] - 2026-12-18
