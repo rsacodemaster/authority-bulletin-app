@@ -214,7 +214,7 @@ function pProfileR(r: R): string {
     { k: "גברים / נשים:", v: `${pct(p.malePct)} / ${p.malePct === null ? "—" : pct(100 - p.malePct)}`, cap: "(הלמ״ס, 2024)" },
     ...(p.settlements ? [{ k: "יישובים במועצה:", v: String(p.settlements) }] : r.zones && !r.zones.missing && r.zones.count ? [{ k: "אזורי תנועה (מודל ארצי):", v: String(r.zones.count) }] : []),
   ])}</div>`;
-  const mapCard = r.map && !r.map.missing ? `<div class="card mapcard pmap"><div class="chead"><h3>מפת תאונות קטלניות וקשות</h3><span class="hint">${yrs(r)} · ${mapCount(r.map)}</span></div>${miniMapSvg(r)}${mapLegend(r, "points")}</div>` : "";
+  const mapCard = r.map && !r.map.missing ? `<div class="card mapcard pmap"><div class="chead"><h3>מפת תאונות קטלניות וקשות</h3><span class="hint">${yrs(r)}${noDotsCity(r) ? "" : ` · ${mapCount(r.map)}`}</span></div>${miniMapSvg(r)}${mapLegend(r, "points")}</div>` : "";
   const body = `<div class="heros" style="grid-template-columns:1fr 1.15fr">${popCard}${areaCard}</div>${agesCard}${kvCard}${mapCard}
   <div class="note">* בסוף דצמבר ${gy - 1} היו ב${esc(a)} ${fmt(p.population)} תושבים (הלמ״ס, אומדן ארעי). המספר מעוגל כלפי מעלה: עד 2,000 תושבים ל־100 הקרובים, עד 20,000 ל־1,000, עד 100,000 ל־2,000, ומעל 100,000 ל־2,500.</div>${commBox(r)}`;
   return page("פרופיל הרשות", `${a}${star(r)} · תחילת ${gy}`, body, r);
@@ -387,6 +387,9 @@ const SECTOR_COLOR: Record<string, string> = { general: "#90caf9", haredi: "#ffc
 const MAPC = { one: "#43a047", few: "#fbc02d", many: "#e53935" };
 const RATE_SCALE = ["#fff5eb", "#fdd0a2", "#fd8d3c", "#d94801", "#7f2704"];
 
+/** Residents above which the maps show no accident dots (research division rule: too busy in big cities); the leading junctions stay. */
+export const noDotsCity = (r: R): boolean => (r.profile?.population ?? 0) > 100000;
+
 /** Frame height of the points map (the map is 1000 units wide): tall enough for the in-map key, never taller than a page can hold. */
 export const mapFrameH = (m: R): number => Math.min(700, Math.max(m.h, 340));
 
@@ -400,7 +403,7 @@ function pointsMapSvg(r: R): string {
     if (c) { c.x = (c.x * c.n + p.x) / (c.n + 1); c.y = (c.y * c.n + p.y) / (c.n + 1); c.n++; } else cell.set(key, { x: p.x, y: p.y, n: 1 });
   }
   const ks = Math.max(1, 0.8 / k) , rad = (n: number) => (n >= 5 ? 12 : n >= 2 ? 8.5 : 5.5), col = (n: number) => (n >= 5 ? MAPC.many : n >= 2 ? MAPC.few : MAPC.one);
-  const dots = [...cell.values()].sort((a, b) => a.n - b.n).map((c) => `<circle cx="${c.x.toFixed(0)}" cy="${c.y.toFixed(0)}" r="${(rad(c.n) * ks).toFixed(1)}" fill="${col(c.n)}" fill-opacity=".95" stroke="#fff" stroke-width="${(1.6 * ks).toFixed(1)}"/>`).join("");
+  const dots = noDotsCity(r) ? "" : [...cell.values()].sort((a, b) => a.n - b.n).map((c) => `<circle cx="${c.x.toFixed(0)}" cy="${c.y.toFixed(0)}" r="${(rad(c.n) * ks).toFixed(1)}" fill="${col(c.n)}" fill-opacity=".95" stroke="#fff" stroke-width="${(1.6 * ks).toFixed(1)}"/>`).join("");
   const all = `${m.minor}${m.secondary}${m.major}`;
   const built = `<path d="${all}" fill="none" stroke="#8db3d9" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/><path d="${all}" fill="none" stroke="#dcebf8" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>`;
   // street schematic over the pale built-up halo: minor streets thin, secondary and main streets heavier (white-cased); widths are corrected for the map scale
@@ -419,8 +422,8 @@ function pointsMapSvg(r: R): string {
   const L = isLtr(), A = (x: number) => (L ? X + 22 - x : x), anc = L ? "start" : "end";
   let y = by + 24, key = `<text x="${A(X)}" y="${y}" text-anchor="${anc}" font-size="17" font-weight="800" fill="#105194">מקרא</text>`;
   y += 22; key += `<rect x="${L ? A(X) : X - 22}" y="${y - 14}" width="22" height="15" rx="2" fill="#dcebf8" stroke="#8db3d9" stroke-width="1.5"/><text x="${A(X - 30)}" y="${y - 1.5}" text-anchor="${anc}" font-size="14.5" fill="#293272">שטח בנוי (קירוב)</text>`;
-  y += rowH + 4; key += `<text x="${A(X)}" y="${y - 2}" text-anchor="${anc}" font-size="13.5" fill="#293272">תאונות קטלניות וקשות באותו מקום</text>`;
-  y += 22; key += [[1, "1"], [3, "2–4"], [5, "5+"]].map(([n, l], i) => { const cx = X - 8 - i * 82; return `<circle cx="${A(cx)}" cy="${y - 5}" r="${rad(n as number)}" fill="${col(n as number)}" stroke="#fff" stroke-width="1.4"/><text x="${A(cx - 16)}" y="${y}" text-anchor="${anc}" font-size="14" fill="#293272">${l}</text>`; }).join("");
+  if (!noDotsCity(r)) { y += rowH + 4; key += `<text x="${A(X)}" y="${y - 2}" text-anchor="${anc}" font-size="13.5" fill="#293272">תאונות קטלניות וקשות באותו מקום</text>`;
+ }
   if (listed.length) {
     y += rowH + 4; key += `<text x="${A(X)}" y="${y - 2}" text-anchor="${anc}" font-size="14.5" font-weight="800" fill="#105194">צמתים מובילים</text>`;
     for (const j of listed) {
@@ -475,9 +478,11 @@ function streetMapSvg(r: R, mode: MapMode, withStrip = true, sec?: R): string {
     const item = (draw: (cx: number) => string, label: string) => { const w = 10 + label.length * 8.6; k += draw(x); k += `<text x="${A(x - 38)}" y="${y1 + 5}" text-anchor="${anc}" font-size="15" fill="#293272">${rtlText(esc(label))}</text>`; x -= 38 + w + 22; };
     const line = (c: string, w: number) => (cx: number) => `<path d="M${A(cx)} ${y1}h${L ? 30 : -30}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
     item(line("#3c5878", 5), "רחוב ראשי"); item(line("#6f8aa6", 3), "רחוב משני"); item(line("#aab6c4", 3.4), "כבישים סביב העיר");
-    item((cx) => `<circle cx="${A(cx - 15)}" cy="${y1}" r="8" fill="${MAPC.one}" stroke="#fff" stroke-width="1.5"/>`, "תאונה קטלנית או קשה");
-    item((cx) => `<circle cx="${A(cx - 15)}" cy="${y1}" r="10" fill="${MAPC.few}" stroke="#fff" stroke-width="1.5"/>`, "2–4 באותו מקום");
-    item((cx) => `<circle cx="${A(cx - 15)}" cy="${y1}" r="12" fill="${MAPC.many}" stroke="#fff" stroke-width="1.5"/>`, "5+");
+    if (!noDotsCity(r)) {
+      item((cx) => `<circle cx="${A(cx - 15)}" cy="${y1}" r="8" fill="${MAPC.one}" stroke="#fff" stroke-width="1.5"/>`, "תאונה קטלנית או קשה");
+      item((cx) => `<circle cx="${A(cx - 15)}" cy="${y1}" r="10" fill="${MAPC.few}" stroke="#fff" stroke-width="1.5"/>`, "2–4 באותו מקום");
+      item((cx) => `<circle cx="${A(cx - 15)}" cy="${y1}" r="12" fill="${MAPC.many}" stroke="#fff" stroke-width="1.5"/>`, "5+");
+    }
     if (listed.length) {
       k += `<text x="${A(985)}" y="${H + 68}" text-anchor="${anc}" font-size="15.5" font-weight="800" fill="#105194">צמתים מובילים</text>`;
       listed.forEach((j: R, i: number) => {
@@ -536,7 +541,7 @@ function overlays(r: R, m: R, mode: "points" | "heat" | "rate" | "sector" | "emp
     return [...cell.values()].sort((a, b) => a.n - b.n);
   };
   const dsc = m.points.length > 700 ? 0.6 : m.points.length > 400 ? 0.72 : 1; // dense cities: smaller dots keep the streets readable
-  const dots = mode === "points"
+  const dots = noDotsCity(r) ? "" : mode === "points"
     ? cluster().map((c) => `<circle cx="${c.x.toFixed(0)}" cy="${c.y.toFixed(0)}" r="${((c.n >= 5 ? 11 : c.n >= 2 ? 8.5 : 6) * dsc).toFixed(1)}" fill="${c.n >= 5 ? MAPC.many : c.n >= 2 ? MAPC.few : MAPC.one}" fill-opacity=".9" stroke="${c.fatal ? "#293272" : "#fff"}" stroke-width="${c.fatal ? 2.6 : 1.4}"/>${c.n >= 2 ? `<text x="${c.x.toFixed(0)}" y="${(c.y + 4).toFixed(0)}" text-anchor="middle" font-size="${c.n >= 5 ? 12 : 10}" font-weight="700" fill="${c.n >= 5 ? "#fff" : "#293272"}">${c.n}</text>` : ""}`).join("")
     : zonesOn ? m.points.filter((p: R) => p.s !== "light").map((p: R) => p.s === "fatal"
       ? `<circle cx="${p.x}" cy="${p.y}" r="7" fill="${COLORS.fatal}" stroke="#fff" stroke-width="1.5"/>`
@@ -599,7 +604,7 @@ function pStreetMap(r: R): string {
   const body = `
   <div class="mapbar no-print">${modes.map(([k, l], i) => `<button class="mapmode${i === 0 ? " active" : ""}" data-mode="${k}">${l}</button>`).join("")}<button class="mapzoom secondary">⤢ הגדלה</button></div>
   <div class="card mapcard bigmap"><div class="mapholder" data-mode="points">${mapSvg(r, "points")}</div><div class="maplegend">${mapLegend(r, "points")}</div>
-  <div class="note">${mapCount(m, true)} המספרים על המפה הם הצמתים המובילים, ושמותיהם במקרא מתחת למפה. רשת הרחובות והכבישים: חברת מפה. מפה סכמטית להמחשה בלבד.</div></div>`;
+  <div class="note">${noDotsCity(r) ? "ביישובים מעל 100,000 תושבים נקודות התאונות אינן מוצגות על המפה, כדי שתישאר קריאה." : mapCount(m, true)} המספרים על המפה הם הצמתים המובילים, ושמותיהם במקרא מתחת למפה. רשת הרחובות והכבישים: חברת מפה. מפה סכמטית להמחשה בלבד.</div></div>`;
   return page("מפת הרשות", `${r.meta.name} · ${yrs(r)}`, body, r, "mappage");
 }
 

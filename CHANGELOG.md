@@ -40,6 +40,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Risk-groups page and national ranking: "נפגעים רוכבי כלים זעירים חשמליים" and "נפגעים רוכבי אופנוע" (killed and severely injured motorcycle riders from the person-level file, ranked per 10,000 residents) replace "motorcycles involved" (#94).
 - Age groups of the risk-groups page, national ranking and insights are exact: 0–14, 15–64 and 65+ (was 0–19 and 20–64, which cut across the 15–17 and 18–24 groups); casualties, residents and national shares are all recomputed on these bands (#103). When the person-level file is missing, the fallback still uses the hatzav 0–19 columns.
 - Back page data sources: plain names with the publisher in brackets (e.g. "אזורי תנועה – גבולות (נתיבי ישראל, מודל ארצי)"), a link to the publisher's site for public sources only (cbs.gov.il, data.gov.il, mapa.co.il, iroads.co.il); internal Ralbad sources keep a general name and no link (#84).
+- Localities above 100,000 residents: no accident dots on the authority map and the profile map (too busy); numbered leading junctions and the street network stay, with a note; the traffic-zone close-up pages are not produced for them (#159).
+- Fatal accidents and killed are light red (the traffic-light red) in every chart, legend and the PPTX instead of green (#160).
 - All chart columns have rounded corners (yearly stacked bars, percentage columns) (#158).
 
 ## [1.12.0] - 2026-12-18

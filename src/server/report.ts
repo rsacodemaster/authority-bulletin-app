@@ -643,7 +643,7 @@ export function buildReport(code: number) {
   // Big cities: the full-city map is too busy, so close-ups of the traffic zones with the most fatal and severe accidents follow it (#156).
   {
     const sm = smap as { missing?: unknown; base?: unknown; pointsShown?: number; sectors?: unknown } | null, zz = zones as { rows?: { taz: number; name: string; fsAccidents: number }[]; applicable?: boolean };
-    if (zi && sm && !sm.missing && sm.base && (sm.pointsShown ?? 0) >= 250 && zz.applicable && zz.rows) {
+    if (zi && sm && !sm.missing && sm.base && (sm.pointsShown ?? 0) >= 250 && au.pop <= 100000 && zz.applicable && zz.rows) {
       const top = [...zz.rows].sort((a, b) => b.fsAccidents - a.fsAccidents).slice(0, 4).filter((x) => x.fsAccidents >= 5);
       const out: unknown[] = [];
       // frame each close-up on the accidents of the zone (the zone polygon may reach into the sea or the neighbouring city)

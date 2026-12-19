@@ -14,7 +14,7 @@ import { exportFileName } from "../shared/filename.ts";
 type R = any;
 
 const C = {
-  navy: "293272", teal: "00A388", tile: "105194", blue: "369FD9", sky: "9ACAE8", pale: "CFE6F6", card: "EBF5FD", cover: "4390CE", sub: "2F80C8",
+  navy: "293272", teal: "00A388", red: "EE8B8B", tile: "105194", blue: "369FD9", sky: "9ACAE8", pale: "CFE6F6", card: "EBF5FD", cover: "4390CE", sub: "2F80C8",
   num: "DFECF7", muted: "6B7A90", above: "E0604E", line: "C9DCEE", white: "FFFFFF",
 };
 const FONT = "Arial", HEAVY = "Arial", MED = "Arial", NUMF = "Arial Black";
@@ -203,7 +203,7 @@ export async function exportPptx(r0: R): Promise<void> {
     const s = slide("תאונות דרכים", `${r.meta.name} · ${r.scopeLabel}`);
     const last = a.lastYear;
     kpis(s, [[fmt(last.fatal), `תאונות קטלניות ב־${last.year} (נהרגו ${fmt(last.killed)})`, "crash"], [fmt(last.severe), `תאונות קשות ב־${last.year}`, "car"], [fmt(last.fatal + last.severe), `קטלניות וקשות ב־${last.year}`, "crash"], [pct(a.junction.sharePct), "מהקטלניות והקשות בצמתים", "junction"], [pct(a.darkPct), "בשעות החשכה", "moon"]]);
-    bar(s, a.years.map(String), [{ name: "קשות", values: a.byYear.map((x: R) => x.severe), color: C.blue }, { name: "קטלניות", values: a.byYear.map((x: R) => x.fatal), color: C.teal }], { x: 5.15, y: 2.8, w: 7.8, h: 3.25, title: "תאונות קטלניות וקשות לפי שנה", stacked: true });
+    bar(s, a.years.map(String), [{ name: "קשות", values: a.byYear.map((x: R) => x.severe), color: C.blue }, { name: "קטלניות", values: a.byYear.map((x: R) => x.fatal), color: C.red }], { x: 5.15, y: 2.8, w: 7.8, h: 3.25, title: "תאונות קטלניות וקשות לפי שנה", stacked: true });
     const jt = a.junctionTypes;
     if (jt) bar(s, ["מרומזר", "מעגל תנועה", "לא מרומזר"], [{ name: r.meta.name, values: [jt.authority.pct.signal, jt.authority.pct.roundabout, jt.authority.pct.other], color: C.blue },
       { name: "ארצי", values: [jt.national.pct.signal, jt.national.pct.roundabout, jt.national.pct.other], color: C.navy }], { x: 0.35, y: 2.8, w: 4.65, h: 3.25, title: "קטלניות וקשות בצמתים, לפי סוג", dir: "bar", pct: true });
@@ -219,7 +219,7 @@ export async function exportPptx(r0: R): Promise<void> {
     const s = slide("נפגעים", `${r.meta.name} · ${r.scopeLabel}`);
     kpis(s, [[fmt(c.last.killed), `הרוגים ב־${y1}`, "medical"], [fmt(c.last.severeInjured), `פצועים קשה ב־${y1}`, "wheelchair"], [fmt(c.totals.killed), `הרוגים ב־${r.meta.years.length} שנים`, "medical"], [fmt(c.avgRate, 2), "הרוגים ופצועים קשה ל־10,000 תושבים בשנה", "people"],
       [c.vsNationalPct === null ? "—" : `${c.vsNationalPct >= 0 ? "+" : ""}${fmt(c.vsNationalPct)}%`, "מול השיעור הארצי", "chart"]]);
-    bar(s, r.meta.years.map(String), [{ name: "פצועים קשה", values: c.byYear.map((x: R) => x.severeInjured), color: C.blue }, { name: "הרוגים", values: c.byYear.map((x: R) => x.killed), color: C.teal }], { x: 6.75, y: 2.8, w: 6.2, h: 3.25, title: "הרוגים ופצועים קשה לפי שנה", stacked: true });
+    bar(s, r.meta.years.map(String), [{ name: "פצועים קשה", values: c.byYear.map((x: R) => x.severeInjured), color: C.blue }, { name: "הרוגים", values: c.byYear.map((x: R) => x.killed), color: C.red }], { x: 6.75, y: 2.8, w: 6.2, h: 3.25, title: "הרוגים ופצועים קשה לפי שנה", stacked: true });
     card(s, 0.35, 2.8, 6.25, 3.25, "הרוגים ופצועים קשה ל־10,000 תושבים");
     s.addChart(p.ChartType.line, [{ name: r.meta.name, labels: r.meta.years.map(String), values: c.rate.map((x: R) => x.authority ?? 0) }, { name: tl("ארצי"), labels: r.meta.years.map(String), values: c.rate.map((x: R) => x.national ?? 0) }],
       { ...chartBase, x: 0.5, y: 3.3, w: 5.95, h: 2.65, chartColors: [C.blue, C.teal], showValue: true, dataLabelFormatCode: "0.00", showLegend: true, legendPos: "b", lineDataSymbolSize: 8, lineSize: 3 });
@@ -286,7 +286,7 @@ export async function exportPptx(r0: R): Promise<void> {
     const s = slide("הולכי רגל", `${r.meta.name} · תאונות קטלניות וקשות`);
     const last = pd.byYear[pd.byYear.length - 1];
     kpis(s, [[fmt(last.killed), `הרוגים ב־${last.year}`, "ped"], [fmt(pd.accidents), "תאונות פגיעה בהולך רגל", "crash"], [pct(pd.sharePct), "מהתאונות הקטלניות והקשות", "chart"], [pct(pd.nationalSharePct), "ארצי", "chart"], [pct(pd.dayNight.nightPct), "בלילה", "moon"]]);    const loc = pd.location.rows.filter((x: R) => (x.a ?? 0) > 0).sort((x: R, y: R) => (y.a ?? 0) - (x.a ?? 0));
-    bar(s, pd.byYear.map((x: R) => String(x.year)), [{ name: "הרוגים", values: pd.byYear.map((x: R) => x.killed), color: C.teal }, { name: "פצועים קשה", values: pd.byYear.map((x: R) => x.severe), color: C.blue }], { x: 7.35, y: 2.8, w: 5.6, h: 4.2, title: "הרוגים ופצועים קשה בפגיעה בהולכי רגל" });
+    bar(s, pd.byYear.map((x: R) => String(x.year)), [{ name: "הרוגים", values: pd.byYear.map((x: R) => x.killed), color: C.red }, { name: "פצועים קשה", values: pd.byYear.map((x: R) => x.severe), color: C.blue }], { x: 7.35, y: 2.8, w: 5.6, h: 4.2, title: "הרוגים ופצועים קשה בפגיעה בהולכי רגל" });
     bar(s, loc.map((x: R) => x.label), [{ name: r.meta.name, values: loc.map((x: R) => x.a ?? 0), color: C.blue }, { name: "ארצי", values: loc.map((x: R) => x.b ?? 0), color: C.navy }], { x: 0.35, y: 2.8, w: 6.85, h: 4.2, title: "מיקום ההיפגעות", dir: "bar", pct: true });
   }
   // ---------- Superfile (person level): road users, pedestrians in depth, drivers and time ----------
@@ -390,7 +390,7 @@ export async function exportPptx(r0: R): Promise<void> {
   }
   for (const t of r.micro?.topics ?? []) {
     const s = slide(`ניתוח עומק: ${t.label}`, `${r.meta.name} · ${fmt(t.value, 1)} ${t.unit} · ארצי ${fmt(t.national, 1)}`);
-    bar(s, t.byYear.map((x: R) => String(x.year)), [{ name: "הרוגים", values: t.byYear.map((x: R) => x.killed), color: C.teal }, { name: "פצועים קשה", values: t.byYear.map((x: R) => x.severe), color: C.blue }], { x: 6.75, y: 1.45, w: 6.2, h: 3.0, title: "לפי שנה" });
+    bar(s, t.byYear.map((x: R) => String(x.year)), [{ name: "הרוגים", values: t.byYear.map((x: R) => x.killed), color: C.red }, { name: "פצועים קשה", values: t.byYear.map((x: R) => x.severe), color: C.blue }], { x: 6.75, y: 1.45, w: 6.2, h: 3.0, title: "לפי שנה" });
     bar(s, t.breakdown.map((b: R) => b.label), [{ name: "%", values: t.breakdown.map((b: R) => b.pct ?? 0), color: C.blue }], { x: 0.35, y: 1.45, w: 6.25, h: 5.55, title: "מאפייני ההיפגעות", dir: "bar", pct: true });
     if (t.topPlaces.length) { card(s, 6.75, 4.6, 6.2, 2.4, "המוקדים המובילים בנושא"); table(s, ["מוקד", "תאונות"], t.topPlaces.slice(0, 5).map((x: R) => [x.name, x.accidents]), { x: 6.9, y: 5.05, w: 5.9, fontSize: 10.5 }); }
   }
