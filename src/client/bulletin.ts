@@ -96,7 +96,7 @@ export function renderBulletin(r: R): string {
   const pages = [cover, pProfileR(r), pAccidentsR(r), pCasualtiesR(r)];
   const sfOk = !!r.sf && r.sf.authority.ksi >= 5; // too few casualties on urban roads -> no person-level pages
   if (sfOk) pages.push(pUsers(r)); else if (r.persons) pages.push(pPersons(r));
-  pages.push(pGeo(r));
+  if (r.smap?.base && !r.smap.missing) { pages.push(pStreetMap(r)); if (geoZones(r)) pages.push(pGeo(r, true)); } else pages.push(pGeo(r));
   if (r.regional) pages.push(pMatrix(r), pRoadHotspots(r)); else pages.push(pHotspots(r));
   pages.push(pRoadR(r), pPedestriansR(r));
   if (sfOk) pages.push(pPedDeep(r), pDrivers(r));
@@ -209,7 +209,7 @@ function pProfileR(r: R): string {
     { k: "גברים / נשים:", v: `${pct(p.malePct)} / ${p.malePct === null ? "—" : pct(100 - p.malePct)}`, cap: "(הלמ״ס, 2024)" },
     ...(p.settlements ? [{ k: "יישובים במועצה:", v: String(p.settlements) }] : r.zones && !r.zones.missing && r.zones.count ? [{ k: "אזורי תנועה (מודל ארצי):", v: String(r.zones.count) }] : []),
   ])}</div>`;
-  const mapCard = r.map && !r.map.missing ? `<div class="card mapcard pmap"><div class="chead"><h3>מפת תאונות קטלניות וקשות</h3><span class="hint">${yrs(r)} · ${mapCount(r.map)}</span></div>${mapSvg(r, "points")}${mapLegend(r, "points")}</div>` : "";
+  const mapCard = r.map && !r.map.missing ? `<div class="card mapcard pmap"><div class="chead"><h3>מפת תאונות קטלניות וקשות</h3><span class="hint">${yrs(r)} · ${mapCount(r.map)}</span></div>${miniMapSvg(r)}${mapLegend(r, "points")}</div>` : "";
   const body = `<div class="heros" style="grid-template-columns:1fr 1.15fr">${popCard}${areaCard}</div>${agesCard}${kvCard}${mapCard}
   <div class="note">* בסוף דצמבר ${gy - 1} היו ב${esc(a)} ${fmt(p.population)} תושבים (הלמ״ס, אומדן ארעי). המספר מעוגל כלפי מעלה: עד 2,000 תושבים ל־100 הקרובים, עד 20,000 ל־1,000, עד 100,000 ל־2,000, ומעל 100,000 ל־2,500.</div>${commBox(r)}`;
   return page("פרופיל הרשות", `${a}${star(r)} · תחילת ${gy}`, body, r);
@@ -424,9 +424,61 @@ function pointsMapSvg(r: R): string {
   <g transform="scale(1.25)"><rect x="${bx}" y="${by}" width="${X - bx + 12}" height="${boxH}" rx="7" fill="#fff" fill-opacity=".94" stroke="#cfe0ee" stroke-width="1.5"/>${key}</g></svg>`;
 }
 
-export function mapSvg(r: R, mode: "points" | "heat" | "rate" | "sector" | "emp" = "points"): string { return mode === "points" ? pointsMapSvg(r) : otherMapSvg(r, mode); }
-function otherMapSvg(r: R, mode: "points" | "heat" | "rate" | "sector" | "emp"): string {
-  const m = r.map;
+type MapMode = "points" | "heat" | "rate" | "sector" | "emp";
+export function mapSvg(r: R, mode: MapMode = "points"): string { return r.smap && !r.smap.missing && r.smap.base ? streetMapSvg(r, mode) : mode === "points" ? pointsMapSvg(r) : otherMapSvg(r, mode); }
+/** The street map without its key strip (the PowerPoint slide shows the key as text next to the picture). */
+export const streetMapOnlySvg = (r: R): string => streetMapSvg(r, "points", false);
+/** The small accident map used inside the accident chapter. */
+export const miniMapSvg = (r: R): string => pointsMapSvg(r);
+/** Height of the street map including the key strip under it (the strip exists in the accident-points view only). */
+export function streetMapH(r: R, mode: MapMode = "points"): number { const m = r.smap; return m.h + (mode === "points" ? keyStripH(r) : 0); }
+const keyStripH = (r: R): number => 78 + Math.ceil(Math.min(10, ((r.hotspots?.junctions?.top ?? []) as R[]).length) / 2) * 25;
+
+/** Full-page street map (#28, QA feedback of the research division): the whole street network of the city with the main streets named, the
+ *  neighbouring cities and the roads around the city in grey, accident places, numbered leading junctions and the key in a strip below. */
+function streetMapSvg(r: R, mode: MapMode, withStrip = true): string {
+  const m = r.smap, b = m.base as R, pts = mode === "points", H = m.h, L = isLtr(), A = (x: number) => (L ? 1000 - x : x), anc = L ? "start" : "end";
+  const { zonesOn, zones, heat, dots } = overlays(r, m, mode);
+  const all = `${m.minor}${m.secondary}${m.major}`;
+  const nb = `<path d="${b.nb.minor}" fill="none" stroke="#e6ebf1" stroke-width="1"/><path d="${b.nb.secondary}" fill="none" stroke="#d3dae3" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="${b.nb.major}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="${b.nb.major}" fill="none" stroke="#aab6c4" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const tint = zonesOn ? "" : `<path d="${all}" fill="none" stroke="#e7f1fa" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const own = `<path d="${m.minor}" fill="none" stroke="#9db0c5" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="${m.secondary}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="${m.secondary}" fill="none" stroke="#6f8aa6" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="${m.major}" fill="none" stroke="#fff" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round"/><path d="${m.major}" fill="none" stroke="#3c5878" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const places = (b.places as R[]).map((p) => `<text x="${p.x}" y="${p.y}" text-anchor="middle" font-size="24" font-weight="700" fill="#8493a6" letter-spacing="1.5" stroke="#fff" stroke-width="4" paint-order="stroke">${rtlText(esc(p.t))}</text>`).join("");
+  const labels = (b.labels as R[]).map((l) => `<text transform="translate(${l.x} ${l.y}) rotate(${l.a})" dy="5" text-anchor="middle" font-size="17" font-weight="700" fill="#1e2a63" stroke="#fff" stroke-width="4.5" paint-order="stroke" stroke-linejoin="round">${rtlText(esc(l.t))}</text>`).join("");
+  const js = m.junctions.slice(0, 10).map((j: R) => `<circle cx="${j.x}" cy="${j.y}" r="15" fill="${COLORS.ink}" stroke="#fff" stroke-width="3"/><text x="${j.x}" y="${j.y + 5.8}" text-anchor="middle" font-size="16.5" font-weight="700" fill="#fff">${j.rank}</text>`).join("");
+  const kmU = m.mpu ? 1000 / m.mpu : 0, step = kmU >= 150 ? 1 : 0.5, su = kmU * step, sx = 960 - su, sy = H - 26;
+  const furniture = `${su > 30 && su < 480 ? `<g font-size="15" fill="#293272" stroke="#fff" stroke-width="3" paint-order="stroke"><path d="M${sx} ${sy}h${su}M${sx} ${sy - 6}v12M${sx + su} ${sy - 6}v12" stroke="#293272" stroke-width="2.4"/><text x="${sx + su / 2}" y="${sy - 10}" text-anchor="middle" stroke="none">${step === 1 ? "1 ק״מ" : "500 מטר"}</text></g>` : ""}
+    <g transform="translate(${L ? 960 : 44} 52)"><path d="M0 -26L11 10L0 3L-11 10Z" fill="#293272"/><text y="32" text-anchor="middle" font-size="16" font-weight="700" fill="#293272">צפון</text></g>`;
+  let strip = "", SH = H;
+  if (pts && withStrip) {
+    // key strip under the map: line classes, accident dots, then the leading junctions by name in two columns
+    const jn = (r.hotspots?.junctions?.top ?? []) as R[], listed = m.junctions.slice(0, 10).filter((j: R) => jn[j.rank - 1]);
+    const sh = keyStripH(r); SH = H + sh;
+    let k = `<rect x="0" y="${H}" width="1000" height="${sh}" fill="#f6f9fc"/><path d="M0 ${H}h1000" stroke="#cfe0ee" stroke-width="2"/>`;
+    const y1 = H + 34; let x = 985;
+    const item = (draw: (cx: number) => string, label: string) => { const w = 10 + label.length * 8.6; k += draw(x); k += `<text x="${A(x - 38)}" y="${y1 + 5}" text-anchor="${anc}" font-size="15" fill="#293272">${rtlText(esc(label))}</text>`; x -= 38 + w + 22; };
+    const line = (c: string, w: number) => (cx: number) => `<path d="M${A(cx)} ${y1}h${L ? 30 : -30}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+    item(line("#3c5878", 5), "רחוב ראשי"); item(line("#6f8aa6", 3), "רחוב משני"); item(line("#aab6c4", 3.4), "כבישים סביב העיר");
+    item((cx) => `<circle cx="${A(cx - 15)}" cy="${y1}" r="8" fill="${MAPC.one}" stroke="#fff" stroke-width="1.5"/>`, "תאונה קטלנית או קשה");
+    item((cx) => `<circle cx="${A(cx - 15)}" cy="${y1}" r="10" fill="${MAPC.few}" stroke="#fff" stroke-width="1.5"/>`, "2–4 באותו מקום");
+    item((cx) => `<circle cx="${A(cx - 15)}" cy="${y1}" r="12" fill="${MAPC.many}" stroke="#fff" stroke-width="1.5"/>`, "5+");
+    if (listed.length) {
+      k += `<text x="${A(985)}" y="${H + 68}" text-anchor="${anc}" font-size="15.5" font-weight="800" fill="#105194">צמתים מובילים</text>`;
+      listed.forEach((j: R, i: number) => {
+        const col = i % 2, row = Math.floor(i / 2), cx0 = col ? 490 : 985, yy = H + 96 + row * 25;
+        k += `<circle cx="${A(cx0 - 10)}" cy="${yy - 5}" r="10" fill="${COLORS.ink}"/><text x="${A(cx0 - 10)}" y="${yy - 0.5}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">${j.rank}</text><text x="${A(cx0 - 28)}" y="${yy}" text-anchor="${anc}" font-size="14.5" fill="#293272">${rtlText(esc(String(jn[j.rank - 1].name).slice(0, 38)))}</text>`;
+      });
+    }
+    strip = k;
+  }
+  return `<svg class="map" viewBox="0 0 1000 ${SH}" data-w="1000" data-h="${SH}" role="img" aria-label="מפת הרשות"><rect width="1000" height="${H}" fill="#fff"/>
+  <defs><clipPath id="mclip"><rect width="1000" height="${H}"/></clipPath></defs><g clip-path="url(#mclip)">${nb}${tint}${zonesOn ? zones : ""}${own}${zonesOn ? "" : zones}${heat}${dots}${labels}${places}${pts || mode === "heat" ? js : ""}${furniture}</g>${strip}</svg>`;
+}
+/** Overlays shared by the small map and the street map: traffic zones (thematic), heat map, accident dots. */
+function overlays(r: R, m: R, mode: "points" | "heat" | "rate" | "sector" | "emp") {
   const zr = new Map<number, R>((r.zones?.rows ?? []).map((z: R) => [z.taz, z]));
   const rates = [...zr.values()].map((z: R) => z.injPer1000).filter((v: number | null) => v !== null).sort((a: number, b: number) => a - b);
   const qcut = (v: number) => { const i = rates.findIndex((x: number) => x >= v); return Math.min(4, Math.floor(((i < 0 ? rates.length - 1 : i) / Math.max(1, rates.length)) * 5)); };
@@ -454,11 +506,18 @@ function otherMapSvg(r: R, mode: "points" | "heat" | "rate" | "sector" | "emp"):
     }
     return [...cell.values()].sort((a, b) => a.n - b.n);
   };
+  const dsc = m.points.length > 400 ? 0.72 : 1; // dense cities: smaller dots keep the streets readable
   const dots = mode === "points"
-    ? cluster().map((c) => `<circle cx="${c.x.toFixed(0)}" cy="${c.y.toFixed(0)}" r="${c.n >= 5 ? 11 : c.n >= 2 ? 8.5 : 6}" fill="${c.n >= 5 ? MAPC.many : c.n >= 2 ? MAPC.few : MAPC.one}" fill-opacity=".9" stroke="${c.fatal ? "#293272" : "#fff"}" stroke-width="${c.fatal ? 2.6 : 1.4}"/>${c.n >= 2 ? `<text x="${c.x.toFixed(0)}" y="${(c.y + 4).toFixed(0)}" text-anchor="middle" font-size="${c.n >= 5 ? 12 : 10}" font-weight="700" fill="${c.n >= 5 ? "#fff" : "#293272"}">${c.n}</text>` : ""}`).join("")
+    ? cluster().map((c) => `<circle cx="${c.x.toFixed(0)}" cy="${c.y.toFixed(0)}" r="${((c.n >= 5 ? 11 : c.n >= 2 ? 8.5 : 6) * dsc).toFixed(1)}" fill="${c.n >= 5 ? MAPC.many : c.n >= 2 ? MAPC.few : MAPC.one}" fill-opacity=".9" stroke="${c.fatal ? "#293272" : "#fff"}" stroke-width="${c.fatal ? 2.6 : 1.4}"/>${c.n >= 2 ? `<text x="${c.x.toFixed(0)}" y="${(c.y + 4).toFixed(0)}" text-anchor="middle" font-size="${c.n >= 5 ? 12 : 10}" font-weight="700" fill="${c.n >= 5 ? "#fff" : "#293272"}">${c.n}</text>` : ""}`).join("")
     : zonesOn ? m.points.filter((p: R) => p.s !== "light").map((p: R) => p.s === "fatal"
       ? `<circle cx="${p.x}" cy="${p.y}" r="7" fill="${COLORS.fatal}" stroke="#fff" stroke-width="1.5"/>`
       : `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="${COLORS.severe}" stroke="#fff" stroke-width="1"/>`).join("") : "";
+  return { zonesOn, zones, heat, dots };
+}
+
+function otherMapSvg(r: R, mode: "points" | "heat" | "rate" | "sector" | "emp"): string {
+  const m = r.map;
+  const { zonesOn, zones, heat, dots } = overlays(r, m, mode);
   const allPaths = `${m.minor}${m.secondary}${m.major}`;
   const halo = mode === "points" ? `<path d="${allPaths}" fill="none" stroke="#d3e6f6" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>` : "";
   const kmU = m.mpu ? 1000 / m.mpu : 0, sx = m.w - 24 - kmU, sy = m.h - 22;
@@ -502,8 +561,21 @@ function pMap(r: R): string {
   return page("מפת הרשות", `${r.meta.name} · ${yrs(r)}`, body, r, "mappage");
 }
 
+const geoZones = (r: R): boolean => { const m = r.map, z = r.zones; return !!m && !m.missing && (m.zones?.length ?? 0) > 0 && !!z && !z.missing && !!z.applicable; };
+
+/** Dedicated full-page street map (display modes and zoom are available in the on-screen version). */
+function pStreetMap(r: R): string {
+  const m = r.map, hasZones = geoZones(r);
+  const modes: [string, string][] = [["points", "תאונות קטלניות וקשות"], ["heat", "מפת חום"], ...(hasZones ? [["rate", "שיעור לפי אזור תנועה"], ["sector", "אוכלוסייה עיקרית"], ["emp", "מוקדי תעסוקה"]] as [string, string][] : [])];
+  const body = `
+  <div class="mapbar no-print">${modes.map(([k, l], i) => `<button class="mapmode${i === 0 ? " active" : ""}" data-mode="${k}">${l}</button>`).join("")}<button class="mapzoom secondary">⤢ הגדלה</button></div>
+  <div class="card mapcard bigmap"><div class="mapholder" data-mode="points">${mapSvg(r, "points")}</div><div class="maplegend">${mapLegend(r, "points")}</div>
+  <div class="note">${mapCount(m, true)} המספרים על המפה הם הצמתים המובילים, ושמותיהם במקרא מתחת למפה. רשת הרחובות והכבישים: חברת מפה. מפה סכמטית להמחשה בלבד.</div></div>`;
+  return page("מפת הרשות", `${r.meta.name} · ${yrs(r)}`, body, r, "mappage");
+}
+
 /** Geographic mapping page: the accident map (half a page), the ten traffic zones with the most accidents, and a thematic map of all zones. */
-function pGeo(r: R): string {
+function pGeo(r: R, noMap = false): string {
   const m = r.map;
   if (!m || m.missing) return page("מיפוי גיאוגרפי", "", missingBox(m?.missing ?? ["gis"]), r);
   const z = r.zones, hasZones = (m.zones?.length ?? 0) > 0 && z && !z.missing && z.applicable;
@@ -516,14 +588,14 @@ function pGeo(r: R): string {
   if (hasZones) {
     const top = [...z.rows].sort((a: R, b: R) => b.fsAccidents - a.fsAccidents).slice(0, 10);
     const zn = (x: R) => esc(String(x.name).replace(/^[^:]*:\s*/, ""));
-    zonesHtml = `<div class="cols geozones">
+    zonesHtml = `<div class="cols geozones${noMap ? " stack" : ""}">
     <div class="card"><h3>10 אזורי התנועה עם מספר התאונות הגבוה ביותר</h3>
       <table class="t sm"><thead><tr><th>#</th><th>אזור תנועה</th><th class="num">תאונות קטלניות וקשות</th><th class="num">תאונות קטלניות וקשות ל־1,000 תושבים בשנה</th></tr></thead><tbody>
       ${top.map((x: R, i: number) => `<tr><td class="rk">${i + 1}</td><td>${zn(x)}</td><td class="num">${x.fsAccidents}</td><td class="num">${x.injPer1000 === null ? "—" : fmt(x.injPer1000, 2)}</td></tr>`).join("")}
       </tbody></table></div>
     <div class="card mapinset"><h3>שיעור תאונות לפי אזור תנועה</h3>${mapSvg(r, "rate")}<div class="maplegend">${mapLegend(r, "rate")}</div><div class="note">אזור תנועה הוא יחידת תכנון של משרד התחבורה ונתיבי ישראל (${z.count} אזורים ב${esc(r.meta.name)}). השיעורים לפי אוכלוסיית האזור, ולכן באזורים קטנים הם תנודתיים.</div></div></div>`;
   }
-  const body = `${mapCardHtml}${zonesHtml}${z?.calibrationWarning ? `<div class="note">⚠ סך אוכלוסיית אזורי התנועה שונה מאוכלוסיית הרשות לפי הלמ״ס; יש לפרש את השיעורים בזהירות.</div>` : ""}${hasZones ? srcNote(r, `${z.note}`) : ""}`;
+  const body = `${noMap ? "" : mapCardHtml}${zonesHtml}${z?.calibrationWarning ? `<div class="note">⚠ סך אוכלוסיית אזורי התנועה שונה מאוכלוסיית הרשות לפי הלמ״ס; יש לפרש את השיעורים בזהירות.</div>` : ""}${hasZones ? srcNote(r, `${z.note}`) : ""}`;
   return page("מיפוי גיאוגרפי", `${r.meta.name} · ${yrs(r)}`, body, r, "mappage");
 }
 

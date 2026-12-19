@@ -4,7 +4,7 @@
 // Fonts: only fonts built into Windows and macOS (Arial, Arial Black), so the deck looks the same on any computer.
 import PptxGenJS from "pptxgenjs";
 import JSZip from "jszip";
-import { mapFrameH, mapSvg } from "./bulletin.ts";
+import { mapFrameH, mapSvg, streetMapOnlySvg } from "./bulletin.ts";
 import { setChartDir } from "./charts.ts";
 import { ICON, type IconName } from "./widgets.ts";
 import { OWN, currentLang, ensureLang, langDir, localizeSync, type Lang } from "./i18n.ts";
@@ -228,12 +228,26 @@ export async function exportPptx(r0: R): Promise<void> {
   if (r.map && !r.map.missing) {
     const s = slide("מפת הרשות", "תאונות קטלניות וקשות וצמתים מובילים");
     card(s, 0.35, 1.45, 12.6, 5.55);
-    const w = 1600, h = Math.round((mapFrameH(r.map) / 1000) * w);
+    const sm = r.smap && !r.smap.missing && r.smap.base ? r.smap : null;
+    const w = 1600, h = Math.round(((sm ? sm.h : mapFrameH(r.map)) / 1000) * w);
     try {
-      // the map (with its key) is built in Hebrew: translate its texts and mirror the key for LTR decks
+      // the map is built in Hebrew: translate its texts and mirror it for LTR decks
       setChartDir(langDir(LANG));
-      const png = await svgToPng(localizeSync(mapSvg(r, "points"), LANG), w, h, "#ffffff");
-      fit(s, { data: png, w, h }, 0.5, 1.6, 12.3, 5.25);
+      const png = await svgToPng(localizeSync(sm ? streetMapOnlySvg(r) : mapSvg(r, "points"), LANG), w, h, "#ffffff");
+      if (sm) {
+        // street map on one side, the key (street classes, accident dots, leading junctions by name) as text on the other
+        const mapRight = isRtl(), jn = (r.hotspots?.junctions?.top ?? []) as R[], listed = (sm.junctions as R[]).slice(0, 10).filter((j: R) => jn[j.rank - 1]);
+        fit(s, { data: png, w, h }, mapRight ? 6.9 : 0.5, 1.55, 5.9, 5.35, mapRight ? "right" : "left");
+        const kx = mapRight ? 0.5 : 6.9;
+        s.addText([
+          { text: "מקרא", options: { bold: true, fontSize: 14, breakLine: true } },
+          { text: "רחוב ראשי · רחוב משני · כבישים סביב העיר (באפור)", options: { fontSize: 11, color: C.muted, breakLine: true } },
+          { text: "נקודה = תאונה קטלנית או קשה; צבע לפי מספר התאונות באותו מקום (ירוק 1, צהוב 2–4, אדום 5+)", options: { fontSize: 11, color: C.muted, breakLine: true } },
+          { text: " ", options: { fontSize: 6, breakLine: true } },
+          { text: "צמתים מובילים", options: { bold: true, fontSize: 13, breakLine: true } },
+          ...listed.map((j: R) => ({ text: `${j.rank}.  ${String(jn[j.rank - 1].name)}`, options: { fontSize: 11, breakLine: true } })),
+        ], { ...T, x: kx, y: 1.75, w: 5.9, h: 4.9, valign: "top", paraSpaceAfter: 4 });
+      } else fit(s, { data: png, w, h }, 0.5, 1.6, 12.3, 5.25);
     } catch { s.addText("לא ניתן היה להמיר את המפה לתמונה.", { ...T, x: 0.4, y: 3, w: 12.5, h: 0.5, fontSize: 14 }); }
   }
   const h = r.hotspots;

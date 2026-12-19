@@ -1,5 +1,5 @@
-/* Bulletin styling – follows the Holon 2026 reference design (עלון_מגמות_חולון_2026-2.pdf):
-   130×210 mm pages, Rubik + Anton, blue palette, light-blue cards, navy KPI tiles, outlined chapter numbers. */
+/* Bulletin styling â€“ follows the Holon 2026 reference design (×¢×œ×•×Ÿ_×ž×’×ž×•×ª_×—×•×œ×•×Ÿ_2026-2.pdf):
+   130Ã—210 mm pages, Rubik + Anton, blue palette, light-blue cards, navy KPI tiles, outlined chapter numbers. */
 @font-face { font-family: "Rubik"; font-weight: 400; src: url(fonts/rubik-hebrew-400-normal.woff2) format("woff2"); unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
 @font-face { font-family: "Rubik"; font-weight: 400; src: url(fonts/rubik-latin-400-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F, U+2190-22FF; }
 @font-face { font-family: "Rubik"; font-weight: 500; src: url(fonts/rubik-hebrew-500-normal.woff2) format("woff2"); unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
@@ -154,7 +154,7 @@ body.pdf #bulletin .page { margin: 0; box-shadow: none; }
 #bulletin table.heat td.num { text-align: center; }
 #bulletin table.heat th.num { text-align: center; font-size: 6.2pt; }
 
-/* ======== reference-bulletin widgets (עלון_מגמות_חולון_2026-2) ======== */
+/* ======== reference-bulletin widgets (×¢×œ×•×Ÿ_×ž×’×ž×•×ª_×—×•×œ×•×Ÿ_2026-2) ======== */
 #bulletin .heros { display: grid; gap: 2.2mm; grid-template-columns: repeat(var(--n, 3), 1fr); margin: 0; }
 #bulletin .hero { background: var(--card); border-radius: 2.4mm; padding: 3mm 2.4mm 2.6mm; color: var(--navy); display: flex; }
 #bulletin .hero.dark { background: var(--tile); color: #fff; }
@@ -337,3 +337,8 @@ body.pdf #bulletin .page { margin: 0; box-shadow: none; }
 /* QA-2 #86: back-page logos in white on the blue background, no white rectangle. */
 #bulletin .back .logos { background: none; padding: 0; }
 #bulletin .back .logos img { filter: brightness(0) invert(1); }
+/* Dedicated street-map page and the stacked traffic-zone page. */
+#bulletin .mappage .bigmap svg.map { max-height: 236mm; width: 100%; }
+#bulletin .mappage .geozones.stack { display: block; }
+#bulletin .mappage .geozones.stack .card { margin-bottom: 3mm; }
+#bulletin .mappage .geozones.stack .mapinset svg { max-height: 150mm; }

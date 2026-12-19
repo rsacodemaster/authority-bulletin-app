@@ -318,6 +318,7 @@ export function buildReport(code: number) {
   let ranking: unknown = { missing: ["accidents"] };
   let comparisonNotes: unknown = null;
   let map: unknown = { missing: ["accidents"] };
+  let smap: unknown = null;
 
   const avgPopAll = years.reduce((t, y) => t + pop(code, y), 0);
   let L = "locality=? AND is_urban=1";
@@ -442,7 +443,7 @@ export function buildReport(code: number) {
       const locs = councilLocalities(code);
       hotspots = { regional: true, roads: roadsHot, streetNamesLoaded: tableExists("streets"), streetLengthsLoaded: false };
       map = buildMap(code, [], zoneIndex(), { cities: locs.map((l) => l.code), accWhere: L, junctionPoints: roadsHot!.junctions.map((j) => ({ x: j.x, y: j.y })) });
-    } else map = buildMap(code, topJ.map((j) => j.code), zoneIndex());
+    } else { map = buildMap(code, topJ.map((j) => j.code), zoneIndex()); smap = buildMap(code, topJ.map((j) => j.code), zoneIndex(), undefined, true); }
 
     // road features: speed, road type, darkness & lighting vs national urban
     const feat = (where: string, ...p: (string | number)[]) => q1(`SELECT
@@ -833,7 +834,7 @@ export function buildReport(code: number) {
       sources: q("SELECT source_id id, filename, uploaded_at, row_count rows, detail FROM data_sources"),
       missing, warnings,
     },
-    profile, accidents, casualties, hotspots, road, pedestrians, risk, peers, ranking, comparisonNotes, map, zones, sourceNote: SOURCE_NOTE,
+    profile, accidents, casualties, hotspots, road, pedestrians, risk, peers, ranking, comparisonNotes, map, smap, zones, sourceNote: SOURCE_NOTE,
     regional, matrix: regional && hasAcc ? settlementMatrix(code, years) : null,
     scopeLabel: regional ? "יישובי המועצה והדרכים הבין־עירוניות בשטחה" : "דרכים עירוניות",
   };

@@ -11,6 +11,7 @@ const MAJOR = new Set(["Highway", "Main Road", "Major Road", "Main Circular Road
 const SECONDARY = new Set(["Secondary Road", "Complex Junction", "Urban Circular Road", "Secondary Bridge", "Connector"]);
 
 const W = 1000;
+const SH = 1020; // height of the street map frame
 
 export interface MapData {
   w: number; h: number; mpu: number; // metres per map unit
@@ -19,16 +20,23 @@ export interface MapData {
   zones: { taz: number; d: string; cx: number; cy: number }[];
   junctions: { x: number; y: number; rank: number }[];
   pointsShown: number; pointsTotal: number; fsTotal: number;
+  /** Street-map extras (full-page map): the network around the city, street-name labels and neighbouring place names. */
+  base?: StreetBase;
+}
+export interface StreetBase {
+  nb: { major: string; secondary: string; minor: string };
+  labels: { x: number; y: number; a: number; t: string }[];
+  places: { x: number; y: number; t: string }[];
 }
 
 export interface MapOpts { cities: number[]; accWhere: string; junctionPoints: { x: number; y: number }[] }
-export function buildMap(code: number, topJunctions: number[], zi: ZoneIndex | null = null, opts?: MapOpts): MapData | { missing: string[] } {
+export function buildMap(code: number, topJunctions: number[], zi: ZoneIndex | null = null, opts?: MapOpts, street = false): MapData | { missing: string[] } {
   if (!tableExists("gis_segments")) return { missing: ["gis"] };
   const cities = opts ? opts.cities : [code];
-  const rows = q<{ func: string; geom: string }>(`SELECT func, geom FROM gis_segments WHERE city IN (${cities.join(",") || -1})`);
+  const rows = q<{ func: string; geom: string; street: number }>(`SELECT func, street, geom FROM gis_segments WHERE city IN (${cities.join(",") || -1})`);
   if (!rows.length && !opts) return { missing: ["gis: אין קטעי דרך לרשות זו"] };
 
-  const segs = rows.map((r) => ({ func: String(r.func), parts: decodeParts(String(r.geom)) }));
+  const segs = rows.map((r) => ({ func: String(r.func), street: Number(r.street), parts: decodeParts(String(r.geom)) }));
   const xs: number[] = [], ys: number[] = [];
   for (const s of segs) for (const p of s.parts) for (const [x, y] of p) { xs.push(x); ys.push(y); }
   const acc = q<{ x: number; y: number; sc: number }>(
@@ -44,6 +52,14 @@ export function buildMap(code: number, topJunctions: number[], zi: ZoneIndex | n
   let x0 = pick(xs, 0.005), x1 = pick(xs, 0.995), y0 = pick(ys, 0.005), y1 = pick(ys, 0.995);
   const padX = (x1 - x0) * 0.03, padY = (y1 - y0) * 0.03;
   x0 -= padX; x1 += padX; y0 -= padY; y1 += padY;
+  if (street && !opts) {
+    // dedicated full-page map: a wider frame so that neighbouring cities and the roads around the city show, fitted to a near-square page area
+    const c0 = Math.cos((((y0 + y1) / 2) * Math.PI) / 180), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    let sx = (x1 - x0) * c0 * 1.3, sy = (y1 - y0) * 1.3;
+    const ratio = W / SH;
+    if (sx / sy > ratio) sy = sx / ratio; else sx = sy * ratio;
+    x0 = cx - sx / c0 / 2; x1 = cx + sx / c0 / 2; y0 = cy - sy / 2; y1 = cy + sy / 2;
+  }
   const cosLat = Math.cos((((y0 + y1) / 2) * Math.PI) / 180);
   const spanX = (x1 - x0) * cosLat, spanY = y1 - y0;
   const scale = W / spanX;
@@ -52,7 +68,7 @@ export function buildMap(code: number, topJunctions: number[], zi: ZoneIndex | n
   const inside = (lon: number, lat: number) => lon >= x0 && lon <= x1 && lat >= y0 && lat <= y1;
   if (opts && hasBbox()) {
     for (const r of q<{ func: string; geom: string }>(`SELECT func, geom FROM gis_segments WHERE city=0 AND maxx>=? AND minx<=? AND maxy>=? AND miny<=?`, x0, x1, y0, y1))
-      segs.push({ func: String(r.func), parts: decodeParts(String(r.geom)) });
+      segs.push({ func: String(r.func), street: 0, parts: decodeParts(String(r.geom)) });
   }
 
   const paths = { major: [] as string[], secondary: [] as string[], minor: [] as string[] };
@@ -102,10 +118,117 @@ export function buildMap(code: number, topJunctions: number[], zi: ZoneIndex | n
     junctions.push({ x: px, y: py, rank: i + 1 });
   });
 
+  const base = street && !opts ? streetBase(code, segs, { x0, x1, y0, y1 }, proj, inside) : undefined;
   return {
     w: W, h: H, mpu: (spanX * 111320) / W, major: paths.major.join(""), secondary: paths.secondary.join(""), minor: paths.minor.join(""),
-    points, junctions, zones,
+    points, junctions, zones, base,
     pointsShown: points.filter((p) => p.s !== "light").length, pointsTotal: acc.filter((a) => Number(a.sc) !== 813).length,
     fsTotal: Number(q<{ v: number }>(`SELECT COUNT(*) v FROM accidents WHERE ${opts ? opts.accWhere : "locality=? AND is_urban=1"} AND severity_code IN (811,812)`, code)[0]?.v ?? 0),
   };
+}
+
+type Pt = [number, number];
+const LABELLED = new Set(["Highway", "Main Road", "Major Road", "Main Circular Road", "Secondary Road", "Urban Circular Road"]);
+const polyLen = (p: Pt[]) => p.reduce((t, c, i) => (i ? t + Math.hypot(c[0] - p[i - 1]![0], c[1] - p[i - 1]![1]) : 0), 0);
+
+/** Joins polylines that share an end point (the GIS splits a street into many short segments). */
+function chain(parts: Pt[][]): Pt[][] {
+  const out: Pt[][] = [];
+  const byEnd = new Map<string, Pt[]>();
+  const key = (p: Pt) => p[0] + "_" + p[1];
+  for (const part of parts) {
+    let cur = part.slice();
+    for (let again = true; again;) {
+      again = false;
+      for (const [end, other] of [[key(cur[0]!), "start"], [key(cur[cur.length - 1]!), "end"]] as const) {
+        const m = byEnd.get(end);
+        if (m && m !== cur) {
+          byEnd.delete(key(m[0]!)); byEnd.delete(key(m[m.length - 1]!));
+          const ms = key(m[0]!) === end, ce = other === "end";
+          const a = ce ? cur : cur.slice().reverse(), b = ms ? m : m.slice().reverse();
+          cur = a.concat(b.slice(1)); again = true; break;
+        }
+      }
+    }
+    byEnd.set(key(cur[0]!), cur); byEnd.set(key(cur[cur.length - 1]!), cur);
+    out.push(cur);
+  }
+  return [...new Set([...byEnd.values()])];
+}
+
+/** The network around the city, street-name labels for the longest named streets and the names of the neighbouring cities. */
+function streetBase(code: number, own: { func: string; street: number; parts: [number, number][][] }[], f: { x0: number; x1: number; y0: number; y1: number },
+  proj: (lon: number, lat: number) => [number, number], inside: (lon: number, lat: number) => boolean): StreetBase {
+  const nb = { major: [] as string[], secondary: [] as string[], minor: [] as string[] };
+  const cen = new Map<number, { x: number; y: number; n: number }>();
+  const pathOf = (part: [number, number][]) => {
+    let last = ""; const pts: string[] = [];
+    for (const [lon, lat] of part) { const k = proj(lon, lat).join(" "); if (k !== last) { pts.push(k); last = k; } }
+    return pts.length < 2 ? "" : "M" + pts.join("L");
+  };
+  if (hasBbox()) {
+    for (const r of q<{ city: number; func: string; geom: string }>(`SELECT city, func, geom FROM gis_segments WHERE city<>? AND maxx>=? AND minx<=? AND maxy>=? AND miny<=?`, code, f.x0, f.x1, f.y0, f.y1)) {
+      const fn = String(r.func), bucket = MAJOR.has(fn) ? nb.major : SECONDARY.has(fn) ? nb.secondary : nb.minor;
+      for (const part of decodeParts(String(r.geom))) {
+        if (part.length < 2 || !part.some(([lon, lat]) => inside(lon, lat))) continue;
+        const d = pathOf(part);
+        if (!d) continue;
+        if (bucket === nb.minor && d.length < 14) continue;
+        bucket.push(d);
+        const c = Number(r.city);
+        if (c > 0) {
+          const [mx, my] = proj(part[part.length >> 1]![0], part[part.length >> 1]![1]);
+          const e = cen.get(c) ?? cen.set(c, { x: 0, y: 0, n: 0 }).get(c)!;
+          e.x += mx; e.y += my; e.n++;
+        }
+      }
+    }
+  }
+  const places: StreetBase["places"] = [];
+  const big = [...cen.entries()].filter(([, e]) => e.n >= 80).sort((a, b) => b[1].n - a[1].n).slice(0, 10);
+  if (big.length) {
+    const names = new Map(q<{ code: number; name: string }>(`SELECT code, name FROM localities WHERE code IN (${big.map(([c]) => c).join(",")})`).map((r) => [Number(r.code), String(r.name)]));
+    for (const [c, e] of big) {
+      const x = e.x / e.n, y = e.y / e.n, t = names.get(c);
+      if (t && x > 70 && x < W - 70 && y > 40 && y < SH - 40) places.push({ x: Math.round(x), y: Math.round(y), t });
+    }
+  }
+
+  // street names: join each named street's segments, keep the longest, label along the middle of the chain
+  const nameOf = new Map(q<{ street_code: number; name: string }>("SELECT street_code, name FROM streets WHERE locality=?", code).map((r) => [Number(r.street_code), String(r.name)]));
+  const byStreet = new Map<number, Pt[][]>();
+  for (const s of own) {
+    if (!s.street || !LABELLED.has(s.func) || !nameOf.has(s.street)) continue;
+    for (const part of s.parts) {
+      const pts: Pt[] = []; let last = "";
+      for (const [lon, lat] of part) { const p = proj(lon, lat); const k = p.join(" "); if (k !== last) { pts.push(p); last = k; } }
+      if (pts.length >= 2) (byStreet.get(s.street) ?? byStreet.set(s.street, []).get(s.street)!).push(pts);
+    }
+  }
+  const cand: { t: string; pts: Pt[]; len: number }[] = [];
+  for (const [st, parts] of byStreet) {
+    const best = chain(parts).map((p) => ({ p, len: polyLen(p) })).sort((a, b) => b.len - a.len)[0];
+    if (best) cand.push({ t: nameOf.get(st)!, pts: best.p, len: best.len });
+  }
+  cand.sort((a, b) => b.len - a.len);
+  const labels: StreetBase["labels"] = [], seen = new Set<string>();
+  for (const c of cand) {
+    if (labels.length >= 18) break;
+    const width = [...c.t].length * 9.5;
+    if (c.len < width * 0.9 || seen.has(c.t)) continue;
+    // point and direction at half the chain length
+    let acc = 0, mid: Pt = c.pts[0]!, dir: Pt = [1, 0];
+    for (let i = 1; i < c.pts.length; i++) {
+      const a = c.pts[i - 1]!, b = c.pts[i]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (acc + l >= c.len / 2) { const u = (c.len / 2 - acc) / (l || 1); mid = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; dir = [b[0] - a[0], b[1] - a[1]]; break; }
+      acc += l;
+    }
+    let ang = (Math.atan2(dir[1], dir[0]) * 180) / Math.PI;
+    if (ang > 90) ang -= 180; else if (ang < -90) ang += 180;
+    if (labels.some((l) => Math.hypot(l.x - mid[0], l.y - mid[1]) < 75)) continue;
+    if (mid[0] < 30 || mid[0] > W - 30 || mid[1] < 20 || mid[1] > SH - 20) continue;
+    seen.add(c.t);
+    labels.push({ x: Math.round(mid[0]), y: Math.round(mid[1]), a: Math.round(ang), t: c.t });
+  }
+  return { nb: { major: nb.major.join(""), secondary: nb.secondary.join(""), minor: nb.minor.join("") }, labels, places };
 }
