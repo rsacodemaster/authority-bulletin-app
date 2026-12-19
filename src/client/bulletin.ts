@@ -701,6 +701,7 @@ function pRanking(r: R): string {
   ${risk ? `<div class="card"><h3>קבוצות סיכון · ${rng("01/2021", esc(h.updated))} · כל הנפגעים בשטח השיפוט</h3><table class="t sm tight">${head}<tbody>${risk}</tbody></table>${fineAge ? `<div class="note">גיל: נפגעים ל־10,000 תושבים בקבוצת הגיל בשנה, כל הנפגעים בדרכים עירוניות ${yrs(r)} (נתוני המעורבים). קבוצות הגיל: ${FINE_AGE_GROUPS.map(([, l], i) => `${rng2(l)} ${AGE_NAMES[i]}`).join(" · ")}. בגלל הקבוצה 15–19 בקובצי התאונות, נפגעי 15–17 ו־18–24 מחושבים בחלוקה יחסית (3/5 ו־2/5).</div>` : ""}</div>` : ""}
   <div class="legend"><span>${quartileLight("green")} העיגול הגדול מסמן את מיקום הרשות ביחס לכלל הרשויות בארץ: ירוק = הרבע עם השיעור הנמוך ביותר (טוב), אדום = הרבע עם השיעור הגבוה ביותר</span></div>
   <div class="legend"><span><i style="background:${COLORS.avg}"></i>קו: ממוצע הקבוצה</span><span><i style="background:${COLORS.above}"></i>מעל הממוצע</span><span><i style="background:${COLORS.primary}"></i>מתחת לממוצע</span></div>
+  <div class="note">איך קוראים את הטבלאות: ״ממוצע הקבוצה״ הוא ממוצע השיעורים של הרשויות בקבוצת ההשוואה (אותו מגזר וגודל דומה). ״מקום בקבוצה״ הוא מקום הרשות בקבוצת ההשוואה, ו״מקום בארץ״ הוא מקומה בין כל הרשויות בדירוג הארצי; מקום 1 = השיעור הנמוך ביותר.</div>
   ${notesBox(r)}
   ${srcNote(r, `${esc(k.note)}${k.nationalSetSize > 230 ? "" : ` הדירוג ב־${k.nationalSetSize} עיריות ומועצות מקומיות; מועצות אזוריות אינן מדורגות כי תאונות משויכות לפי היישוב.`}${commNote(r)}`)}`;
   return page("דירוג ארצי", `${r.meta.name} מול ${k.nationalSetSize > 230 ? "הרשויות המקומיות" : "עיריות ומועצות מקומיות"}${star(r)}`, body, r);
@@ -779,7 +780,7 @@ function pUsers(r: R): string {
   <div class="cols"><div class="card"><h3>קבוצת גיל <span class="hint">${a.ages.known} מתוך ${a.ksi} נפגעים חמור (הרוגים ופצועים קשה) שגילם ידוע</span></h3>${pairBars(ageRows.map((x: R) => ({ label: x.l, a: x.a, b: x.b })), "%", false, 360, 40)}${legendAuth(r.meta.name, natLabel(r))}</div>
   ${sectorCard}</div>
   ${resCard || `<div class="note">אין נתוני יישוב מגורים.</div>`}
-  <div class="insight">${top ? `קבוצת המשתמשים הגדולה בנפגעים חמור: <b>${esc(top.label)}</b> (${pct(top.a)}; ${pct(top.b)} ארצי). ` : ""}משתמשי הדרך הפגיעים (הולכי רגל, אופנוע, אופניים וקורקינט) הם <b>${pct(vA)}</b> מהנפגעים חמור${vN !== null ? ` לעומת ${pct(vN)} ארצית` : ""}.</div>
+  <div class="insight">${top ? `קבוצת המשתמשים הגדולה בין ההרוגים והפצועים קשה: <b>${esc(top.label)}</b> (${pct(top.a)}; ${pct(top.b)} ארצי). ` : ""}משתמשי הדרך הפגיעים (הולכי רגל, רוכבי אופנוע, אופניים וקורקינט) הם <b>${pct(vA)}</b> מההרוגים והפצועים קשה${vN !== null ? ` לעומת ${pct(vN)} ארצית` : ""}.</div>
   ${sfNote(r)}`;
   return page("משתמשי דרך נפגעים", `${r.meta.name} · נפגעים חמור לפי סוג משתמש דרך, קבוצת גיל, מגדר וחברה`, body, r);
 }

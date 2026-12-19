@@ -277,7 +277,7 @@ export async function exportPptx(r0: R): Promise<void> {
 
     // 1 · road users
     {
-      const s = slide("משתמשי דרך נפגעים", `${nm} · הרוגים ופצועים קשה לפי סוג משתמש, גיל ומגדר`);
+      const s = slide("משתמשי דרך נפגעים", `${nm} · נפגעים חמור לפי סוג משתמש דרך, קבוצת גיל, מגדר וחברה`);
       const vA = sh(vul(A), A.ksi), vN = sh(vul(N), N.ksi);
       kpis(s, [[fmt(A.ksi), `הרוגים ופצועים קשה ${years}`], [fmt(A.killed), "מהם הרוגים"], [pct(vA), "משתמשי דרך פגיעים (הולכי רגל, דו־גלגלי)"], [pct(vN), natName]]);
       const rows = A.users.map((u: R, i: number) => ({ label: u.label, a: sh(u.total, A.ksi), b: sh(N.users[i].total, N.ksi), cnt: u.total }))
@@ -295,7 +295,7 @@ export async function exportPptx(r0: R): Promise<void> {
     // 2 · pedestrians in depth + hitter matrix
     if (A.ped.total) {
       const P = A.ped, PN = N.ped;
-      const s = slide("הולכי רגל – מי נפגע, איפה ועל ידי מי", `${nm} · הרוגים ופצועים קשה · ${years}`);
+      const s = slide("הולכי רגל – מי נפגע, היכן ובמעורבות מי", `${nm} · הרוגים ופצועים קשה · ${years}`);
       const ped = A.users.find((u: R) => u.key === "ped"), pedN = N.users.find((u: R) => u.key === "ped");
       kpis(s, [[fmt(P.total), "הולכי רגל שנהרגו או נפצעו קשה"], [fmt(P.killed), "מהם הרוגים"], [pct(sh(ped.total, A.ksi)), "מכלל הנפגעים הקשים"], [pct(sh(pedN.total, N.ksi)), natName]], 1.4, 1.0);
       bar(s, P.ages.labels, [{ name: nm, values: P.ages.counts.map((c: number) => round1(sh(c, P.ages.known))), color: C.blue }, { name: "ארצי", values: PN.ages.counts.map((c: number) => round1(sh(c, PN.ages.known))), color: C.navy }],
@@ -312,7 +312,7 @@ export async function exportPptx(r0: R): Promise<void> {
     // 3 · drivers, time of day, junction control
     {
       const d = A.drivers, dn = N.drivers, t = A.time, tn = N.time, j = A.junction, jn = N.junction;
-      const s = slide("נהגים, שעות ותנאי התאונה", `${nm} · תאונות קטלניות וקשות · ${years}`);
+      const s = slide("נהגים, שעות ומאפייני התאונה", `${nm} · תאונות קטלניות וקשות · ${years}`);
       kpis(s, [[fmt(d.accidents), "תאונות קטלניות וקשות"], [fmt(d.young), "מהן עם נהג צעיר (עד גיל 24)"], [pct(d.youngPct), "מהתאונות"], [pct(dn.youngPct), natName], [fmt(d.newDrivers), "עם נהג חדש (פחות משנתיים)"]], 1.4, 1.0);
       const hourLabels = t.hours.map((_: number, i: number) => String(i));
       bar(s, hourLabels, [{ name: nm, values: t.hours.map((v: number) => round1(sh(v, d.accidents))), color: C.blue }, { name: "ארצי", values: tn.hours.map((v: number) => round1(sh(v, dn.accidents))), color: C.navy }],
