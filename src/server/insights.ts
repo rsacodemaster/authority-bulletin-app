@@ -56,7 +56,7 @@ function candidates(r: R): Candidate[] {
     const g = (id: string, label: string, x: R, cnt: number | null, where: string | null) => x && x.groupAvg ? add(id, label, x.value, x.groupAvg, "ל־10,000 בשנה, מול ממוצע הקבוצה", where, cnt ?? 0) : undefined;
     const inj = tableExists("injured");
     g("elderly", "נפגעים בני 65+", k.rankings.age65, k.over65, inj ? "EXISTS (SELECT 1 FROM injured i WHERE i.arow = a.rowid AND i.age>=65)" : null);
-    g("children", "נפגעים בני 0–19", k.rankings.age0_19, k.under20, inj ? "EXISTS (SELECT 1 FROM injured i WHERE i.arow = a.rowid AND i.age<20)" : null);
+    g("children", "נפגעים בני 0–14", k.rankings.age0_14, k.under20, inj ? "EXISTS (SELECT 1 FROM injured i WHERE i.arow = a.rowid AND i.age<15)" : null);
     g("ebikes", "כלים זעירים חשמליים", k.rankings.ebikes, k.electric, null);
     g("motorcycles", "אופנועים", k.rankings.motorcycles, k.motorcycles, null);
   }
@@ -179,7 +179,7 @@ export function recommendations(r: R, micro: R): Rec[] {
     const pos = (x: R) => `מקום ${x.rank} מתוך ${x.of} בארץ${x.groupOf > 1 ? `; ממוצע הקבוצה ${fmt(x.groupAvg, 1)}` : ""}`;
     if (q4(k.rankings.age65)) out.push({ priority: 1.4, topic: "בני 65+", finding: `${fmt(k.rankings.age65.value, 1)} נפגעים בני 65+ ל־10,000 בני 65+ בשנה (${pos(k.rankings.age65)}).`,
       actions: ["הארכת זמני חצייה סביב מרכזי יום, מרפאות ומרכזי קניות", "ספסלים ואיי מנוחה במעברים רחבים", "הסברה בשיתוף מרכזי הגיל השלישי"], refs: ["תכנון הולכי רגל בערים", "Child-friendly / Age-friendly street design"] });
-    if (q4(k.rankings.age0_19)) out.push({ priority: 1.4, topic: "ילדים ובני נוער", finding: `${fmt(k.rankings.age0_19.value, 1)} נפגעים בני 0–19 ל־10,000 בני 0–19 בשנה (${pos(k.rankings.age0_19)}).`,
+    if (q4(k.rankings.age0_14)) out.push({ priority: 1.4, topic: "ילדים", finding: `${fmt(k.rankings.age0_14.value, 1)} נפגעים בני 0–14 ל־10,000 בני 0–14 בשנה (${pos(k.rankings.age0_14)}).`,
       actions: ["אזורי 30 קמ״ש והסדרי תנועה סביב מוסדות חינוך", "מסלולי הליכה בטוחים לבית הספר"], refs: ["הנחיות לתכנון הסדרי תנועה בקרבת מוסדות חינוך", "תכנון מרחב הרחוב לילדים צעירים (Urban95)"] });
     if (q4(k.rankings.ebikes)) out.push({ priority: 1.3, topic: "כלים זעירים חשמליים", finding: `${fmt(k.rankings.ebikes.value, 1)} נפגעים רוכבי כלים זעירים חשמליים ל־10,000 תושבים בשנה (${pos(k.rankings.ebikes)}).`,
       actions: ["רשת שבילי אופניים רציפה ומופרדת בצירים הראשיים", "אכיפה והסברה לבני נוער"], refs: ["הנחיות לתכנון רחובות – תנועת אופניים", "LTN 1/20 Cycle Infrastructure Design"] });

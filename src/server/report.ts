@@ -697,7 +697,7 @@ export function buildReport(code: number) {
       for (const [l, g] of sfRisk.byLoc) {
         if (locs && !locs.includes(l)) continue;
         t.ksi += g.ksi; t.ped += g.ped; t.electric += g.electric; t.moto += g.moto;
-        for (const x of g.ages) { if (x.age < 20) t.young += x.c; else if (x.age < 65) t.mid += x.c; else t.old += x.c; }
+        for (const x of g.ages) { if (x.age < 15) t.young += x.c; else if (x.age < 65) t.mid += x.c; else t.old += x.c; }
       }
       return t;
     };
@@ -727,13 +727,13 @@ export function buildReport(code: number) {
     // killed + severely injured (Superfile, urban, 2021-2025) per 10,000 residents (of the age group) per year
     const metrics: Metric[] = sfRisk ? [
       { key: "age65", f: (_r, a) => perSf(sfSum(locsOfAuth(a)).old, a.pop * ageShare(8, 8, a)) },
-      { key: "age0_19", f: (_r, a) => perSf(sfSum(locsOfAuth(a)).young, a.pop * ageShare(0, 3, a)) },
-      { key: "age20_64", f: (_r, a) => perSf(sfSum(locsOfAuth(a)).mid, a.pop * ageShare(4, 7, a)) },
+      { key: "age0_14", f: (_r, a) => perSf(sfSum(locsOfAuth(a)).young, a.pop * ageShare(0, 2, a)) },
+      { key: "age15_64", f: (_r, a) => perSf(sfSum(locsOfAuth(a)).mid, a.pop * ageShare(3, 7, a)) },
       { key: "ebikes", f: (_r, a) => perSf(sfSum(locsOfAuth(a)).electric, a.pop) },
     ] : [
       { key: "age65", f: (r, a) => (r ? per(n(r.INJ65_) ?? 0, a.pop * ageShare(8, 8, a)) : null) },
-      { key: "age0_19", f: (r, a) => (r ? per(n(r.INJ0_19) ?? 0, a.pop * ageShare(0, 3, a)) : null) },
-      { key: "age20_64", f: (r, a) => (r ? per(n(r.INJ20_64) ?? 0, a.pop * ageShare(4, 7, a)) : null) },
+      { key: "age0_14", f: (r, a) => (r ? per(n(r.INJ0_19) ?? 0, a.pop * ageShare(0, 3, a)) : null) },
+      { key: "age15_64", f: (r, a) => (r ? per(n(r.INJ20_64) ?? 0, a.pop * ageShare(4, 7, a)) : null) },
       { key: "ebikes", f: (r, a) => (r ? per(n(r.ELECTRIC_INJ) ?? 0, a.pop) : null) },
     ];
     metrics.push({ key: "motorcycles", f: sfRisk ? (_r, a) => perSf(sfSum(locsOfAuth(a)).moto, a.pop) : (r, a) => (r ? per(n(r.MOTORCYCLE) ?? 0, a.pop) : null) });
@@ -803,7 +803,7 @@ export function buildReport(code: number) {
     if (!h) { risk = { missing: ["hatzav: הרשות לא נמצאה בקובץ"] }; }
     else {
       const known = (n(h.INJ0_19) ?? 0) + (n(h.INJ20_64) ?? 0) + (n(h.INJ65_) ?? 0);
-      const resShare = [ageShare(0, 3, au), ageShare(4, 7, au), ageShare(8, 8, au)];
+      const resShare = [ageShare(0, 2, au), ageShare(3, 7, au), ageShare(8, 8, au)];
       // The Ministry of Transport file uses its own three bands (0-19, 20-64, 65+); national resident shares come from the
       // CBS nine-band table, weighted by population (independent of the bulletin's 7 Ralbad age groups).
       const natAge = AGE_LABELS.map((_, i) => {
@@ -830,7 +830,7 @@ export function buildReport(code: number) {
         shares: {
           injured: cKnown ? sfRisk ? [sa!.young / cKnown * 100, sa!.mid / cKnown * 100, sa!.old / cKnown * 100] : [(n(h.INJ0_19) ?? 0) / cKnown * 100, (n(h.INJ20_64) ?? 0) / cKnown * 100, (n(h.INJ65_) ?? 0) / cKnown * 100] : null,
           national: cNat ? [cas.a / cNat * 100, cas.b / cNat * 100, cas.c / cNat * 100] : null, knownAge: cKnown,
-          residents: resShare.map((v) => v * 100), nationalResidents: [sum(natAge, 0, 3) * 100, sum(natAge, 4, 7) * 100, sum(natAge, 8, 8) * 100],
+          residents: resShare.map((v) => v * 100), nationalResidents: [sum(natAge, 0, 2) * 100, sum(natAge, 3, 7) * 100, sum(natAge, 8, 8) * 100],
         },
         pedestrianShare: cas.total ? ((cas.ped ?? 0) / Number(cas.total)) * 100 : null,
         electricShare: cas.total ? ((cas.electric ?? 0) / Number(cas.total)) * 100 : null,

@@ -8,15 +8,20 @@ import { donut, genderInfographic, hero, insights, keyvals, splitCols, stackRows
 type R = any;
 
 const SOURCE_LABEL: Record<string, string> = {
-  authorities: "קובץ הרשויות המקומיות (למ״ס)", accidents: "מאגר התאונות והנפגעים של הרלב״ד", hatzav: "נפגעים לפי רשות (accid_muni)",
-  streets: "רשימת הרחובות", population: "אוכלוסייה לפי שנה", gis: "רשת הרחובות (GIS)",
-  taz_zones: "אזורי תנועה – גבולות", taz_data: "אזורי תנועה – אוכלוסייה", roundabouts: "מעגלי תנועה", signals: "צמתים מרומזרים",
-  injured: "קובץ נפגעים", involved: "קובץ מעורבים", superfile: "נתוני הרלב״ד – מעורבים בתאונות", localities: "קובץ היישובים", ages: "אוכלוסייה לפי גיל בודד",
-  authority_master: "טבלת הרשויות (נתוני יסוד)", authority_notes: "הערות לפי רשות", authority_names: "שמות הרשויות", street_lengths: "אורכי רחובות לפי רשות",
+  authorities: "נתוני הרשויות המקומיות (הלמ״ס)", accidents: "מאגר התאונות והנפגעים של הרלב״ד", hatzav: "נפגעים לפי רשות מוניציפלית (משרד התחבורה)",
+  streets: "רשימת הרחובות (הלמ״ס)", population: "אוכלוסייה לפי יישוב ושנה (הלמ״ס)", gis: "רשת הרחובות והכבישים (חברת מפה)",
+  taz_zones: "אזורי תנועה – גבולות (נתיבי ישראל, מודל ארצי)", taz_data: "אזורי תנועה – אוכלוסייה ותעסוקה (נתיבי ישראל, מודל ארצי)", roundabouts: "מעגלי תנועה (משרד התחבורה)", signals: "צמתים מרומזרים (משרד התחבורה)",
+  injured: "נתוני הרלב״ד – נפגעים", involved: "נתוני הרלב״ד – מעורבים", superfile: "נתוני הרלב״ד – מעורבים בתאונות", localities: "רשימת היישובים (הלמ״ס)", ages: "אוכלוסייה לפי גיל בודד (הלמ״ס)",
+  authority_master: "נתוני היסוד של הרשויות (הרלב״ד)", authority_notes: "הערות מתודולוגיות לפי רשות (הרלב״ד)", authority_names: "שמות הרשויות בשפות נוספות (הרלב״ד)", street_lengths: "אורכי רחובות לפי רשות (הרלב״ד, על בסיס שכבת מפה)",
   poi_schools: "מוסדות חינוך", poi_bus: "תחנות אוטובוס", poi_elderly: "מרכזים לגיל השלישי", poi_leisure: "מרכזי בילוי ומסחר",
 };
 
 /** Shared source credit (#66): Ralbad data incl. the quality work of its analytics team, partners and the regional safety managers' investigations. */
+/** Public sources link to their publisher; internal Ralbad sources carry a general name only (#84). */
+const SOURCE_URL: Record<string, string> = {
+  authorities: "cbs.gov.il", streets: "cbs.gov.il", population: "cbs.gov.il", localities: "cbs.gov.il", ages: "cbs.gov.il", hatzav: "data.gov.il", roundabouts: "data.gov.il", signals: "data.gov.il",
+  gis: "mapa.co.il", street_lengths: "mapa.co.il", taz_zones: "iroads.co.il", taz_data: "iroads.co.il", poi_schools: "data.gov.il", poi_bus: "data.gov.il", poi_elderly: "data.gov.il", poi_leisure: "data.gov.il",
+};
 const SRC_CREDIT = "מקור הנתונים: נתוני הרלב״ד (הרשות הלאומית לבטיחות בדרכים), לרבות עבודת שיפור איכות הנתונים של צוות האנליטיקה ברלב״ד; נתוני שותפים – משטרת ישראל, הלמ״ס, מכון גרטנר ומשרד התחבורה; ותחקירי מנהלי בטיחות אזוריים (מב״אים)";
 const missingBox = (ids: string[]) =>
   `<div class="missing"><b>אין נתונים להצגה.</b><br/>חסר מקור נתונים: ${ids.map((i) => esc(SOURCE_LABEL[i] ?? i)).join(", ")}. אפשר להעלות אותו בלשונית <b>הגדרות</b>.</div>`;
@@ -308,7 +313,7 @@ function pRiskR(r: R): string {
   const rank = (x: R) => (x?.rank ? `${quartileLight(x.quartile)} <b>מקום ${x.rank} מתוך ${x.of} בארץ</b>` : "");
   const card = (icon: IconName, value: string, label: string, x: R | null, unit: string, dark = false) =>
     hero({ icon, value, label, sub: x ? rate(x, unit) : undefined, sub2: x ? rank(x) : undefined, dark });
-  const row1 = `<div class="heros">${card("people", fmt(k.over65), "נפגעים בני 65+", rk.age65, "ל־10,000 בני 65+ בשנה", true)}${card("scooter", fmt(k.electric), "נפגעים רוכבי כלים זעירים חשמליים", rk.ebikes, "ל־10,000 תושבים בשנה")}${card("ped", fmt(k.under20), "נפגעים בני 0–19", rk.age0_19, "ל־10,000 בני 0–19 בשנה")}</div>`;
+  const row1 = `<div class="heros">${card("people", fmt(k.over65), "נפגעים בני 65+", rk.age65, "ל־10,000 בני 65+ בשנה", true)}${card("scooter", fmt(k.electric), "נפגעים רוכבי כלים זעירים חשמליים", rk.ebikes, "ל־10,000 תושבים בשנה")}${card("ped", fmt(k.under20), "נפגעים בני 0–14", rk.age0_14, "ל־10,000 בני 0–14 בשנה")}</div>`;
   const row2 = `<div class="heros">${hero({ icon: "ped", value: fmt(k.pedestrians), label: "הולכי רגל נפגעים", sub: `${pct(k.pedestrianShare)} מכלל הנפגעים` })}${card("moto", fmt(k.motorcycles), "נפגעים רוכבי אופנוע", rk.motorcycles, "ל־10,000 תושבים בשנה")}${hero({ icon: "truck", value: fmt(k.trucks), label: "משאיות מעל 3.5 טון מעורבות", sub: `${pct(k.vehicleShare.truck, 1)} מכלי הרכב (${pct(k.vehicleShare.nationalTruck, 1)} ארצי)` })}</div>`;
   const sfa = r.sf?.authority?.ages, sfn = r.sf?.national?.ages;
   const pc = (c: number, t: number) => (t > 0 ? (c / t) * 100 : null);
@@ -320,11 +325,11 @@ function pRiskR(r: R): string {
       <div class="note">תושבי הרשות בני 65+: ${pct(sh.residents[2])} מהאוכלוסייה (${pct(sh.nationalResidents[2])} ארצי).</div></div>`
     : `<div class="card white"><div class="chead"><h3>גיל הנפגעים <span class="hint">הרוגים ופצועים, כל דרגות החומרה, מתוך הנפגעים שגילם ידוע</span></h3></div>${stackRows([
       { label: `נפגעים ב${name}`, segs: (sh.injured ?? [null, null, null]).map((v: number | null) => ({ v })) }, { label: `תושבי ${name}`, segs: sh.residents.map((v: number) => ({ v })) }, { label: "נפגעים – כלל הרשויות", segs: (sh.national ?? [null, null, null]).map((v: number | null) => ({ v })), muted: true }],
-      ["#105194", "#369fd9", "#9acae8"], ["#7f9fc4", "#a9c4e0", "#d3e1ef"], ["0–19", "20–64", "65+"])}</div>`;
+      ["#105194", "#369fd9", "#9acae8"], ["#7f9fc4", "#a9c4e0", "#d3e1ef"], ["0–14", "15–64", "65+"])}</div>`;
   const ins = insights("people", [
     `בשטח הרשות נפגעו <b>${fmt(k.over65)}</b> בני 65+ – ${pct(sh.injured?.[2])} מהנפגעים שגילם ידוע, לעומת ${pct(sh.residents[2])} מהתושבים (ארצי: ${pct(sh.national?.[2])}).`,
     `${fmt(k.electric)} נפגעים רכבו על אופניים או קורקינטים חשמליים – ${pct(k.electricShare, 1)} מהנפגעים (ארצי: ${pct(k.nationalElectricShare, 1)}).`,
-    `${fmt(k.under20)} נפגעים היו בני 0–19 (${pct(sh.injured?.[0])} מהנפגעים שגילם ידוע, לעומת ${pct(sh.residents[0])} מהתושבים) ו־${fmt(k.pedestrians)} היו הולכי רגל (${pct(k.pedestrianShare)}).`,
+    `${fmt(k.under20)} נפגעים היו בני 0–14 (${pct(sh.injured?.[0])} מהנפגעים שגילם ידוע, לעומת ${pct(sh.residents[0])} מהתושבים) ו־${fmt(k.pedestrians)} היו הולכי רגל (${pct(k.pedestrianShare)}).`,
     `מבין כלי הרכב המעורבים: ${pct(k.vehicleShare.motorcycle, 1)} אופנועים (ארצי: ${pct(k.vehicleShare.nationalMotorcycle, 1)}) ו־${pct(k.vehicleShare.truck, 1)} משאיות מעל 3.5 טון (ארצי: ${pct(k.vehicleShare.nationalTruck, 1)}).`]);
   const body = `${row1}${row2}${ageCard}${ins}${srcNote(r, `משרד התחבורה, מערכת "חצב" – תאונות לפי אזור מוניציפלי (data.gov.il), עדכון ${esc(k.updated)}. סכומי הנפגעים וההתפלגות לפי גיל: הרוגים ופצועים קשה בדרכים עירוניות, לפי נתוני הרלב״ד. הכרטיסים של אופנועים ומשאיות מבוססים על קובץ חצב הכולל את כל הדרכים ואת כל דרגות החומרה. שיעורי הגיל לפי אוכלוסיית קבוצת הגיל ברשות. מקום 1 = השיעור הנמוך ביותר.`)}`;
   return page("קבוצות סיכון ומשתמשי דרך", `הרוגים ופצועים קשה בדרכים עירוניות · ${rng("01/2021", esc(k.updated))}`, body, r);
@@ -729,14 +734,14 @@ function pRisk(r: R): string {
     ? `<div class="card"><h3>גיל הנפגעים – כל הנפגעים בדרכים עירוניות (${sfa.known} שגילם ידוע)</h3>${pairBars(sfa.labels.map((l: string, i: number) => ({ label: l, a: pc(sfa.counts[i], sfa.known), b: pc(sfn.counts[i], sfn.known) })), "%", false, 560, 36)}${legendAuth(r.meta.name, "ארצי")}
       <div class="note">תושבי הרשות בני 65+: ${pct(sh.residents[2])} מהאוכלוסייה (${pct(sh.nationalResidents[2])} ארצי).</div></div>`
     : `<div class="card"><h3>גיל הנפגעים</h3>${pairBars(sh.injured ? [
-      { label: "נפגעים 0–19", a: sh.injured[0], b: sh.national?.[0] ?? null }, { label: "נפגעים 20–64", a: sh.injured[1], b: sh.national?.[1] ?? null }, { label: "נפגעים 65+", a: sh.injured[2], b: sh.national?.[2] ?? null },
+      { label: "נפגעים 0–14", a: sh.injured[0], b: sh.national?.[0] ?? null }, { label: "נפגעים 15–64", a: sh.injured[1], b: sh.national?.[1] ?? null }, { label: "נפגעים 65+", a: sh.injured[2], b: sh.national?.[2] ?? null },
       { label: "תושבים בני 65+", a: sh.residents[2], b: sh.nationalResidents[2] }] : [], "%", false, 560)}${legendAuth(r.meta.name, "ארצי")}
       <div class="note">חלוקה מפורטת לפי גיל מוצגת כשנטענים נתוני המעורבים.</div></div>`;
   const body = `
   <div class="sub" style="margin-top:-6px">כל הנפגעים בשטח הרשות (כולל פצועים קל וכבישים בין־עירוניים) · ${rng("01/2021", esc(k.updated))}</div>
   <div class="cols3">
    ${card("נפגעים בני 65+", fmt(k.over65), rk.age65, "ל־10,000 בני 65+ בשנה")}
-   ${card("נפגעים בני 0–19", fmt(k.under20), rk.age0_19, "ל־10,000 בני 0–19 בשנה")}
+   ${card("נפגעים בני 0–14", fmt(k.under20), rk.age0_14, "ל־10,000 בני 0–14 בשנה")}
    ${card("נפגעים רוכבי כלים זעירים חשמליים", fmt(k.electric), rk.ebikes, "ל־10,000 תושבים בשנה")}
    ${card("נפגעים רוכבי אופנוע", fmt(k.motorcycles), rk.motorcycles, "ל־10,000 תושבים בשנה")}
    <div class="card"><h3>הולכי רגל נפגעים</h3><div class="kpi" style="border:0;padding:0"><div class="v">${fmt(k.pedestrians)}</div></div><div>${pct(k.pedestrianShare)} מכלל הנפגעים</div></div>
@@ -757,7 +762,7 @@ function pPeers(r: R): string {
   const p = r.peers, h = r.risk;
   if (p.missing) return page("השוואה בין רשויות", "", missingBox(p.missing), r);
   const ageGroups: [string, R][] = !h || h.missing ? [] : h.rankings.a0_4 ? FINE_AGE_GROUPS.map(([key, l]) => [`בני ${rng2(l)}`, h.rankings[key]] as [string, R])
-    : [["בני 0–19", h.rankings.age0_19], ["בני 20–64", h.rankings.age20_64], ["בני 65+", h.rankings.age65]];
+    : [["בני 0–14", h.rankings.age0_14], ["בני 15–64", h.rankings.age15_64], ["בני 65+", h.rankings.age65]];
   const ageRows = !h || h.missing ? "" : ageGroups.map(([l, x]: R) =>
     `<tr><td>נפגעים ${l}${h.rankings.a0_4 ? "" : `<div class="hint">ל־10,000 תושבים ${l} בשנה</div>`}</td><td class="num ${x.value !== null && x.groupAvg !== null && x.value > x.groupAvg ? "above" : ""}">${fmt(x.value, 1)}</td><td class="num">${fmt(x.groupAvg, 1)}</td>
      <td>${gauge(x.value, x.groupAvg, Math.max(x.value ?? 0, x.groupAvg ?? 0) * 1.6)}</td><td class="num ctr">${x.groupRank ?? "—"}/${x.groupOf ?? "—"}</td></tr>`).join("");
@@ -788,7 +793,7 @@ function pRanking(r: R): string {
   const sev = k.severity.map((x: R) => row(x.label, x.unit, x)).join("");
   const fineAge = !h.missing && !!h.rankings.a0_4;
   const ageDefs = h.missing ? [] : fineAge ? FINE_AGE_GROUPS.filter(([key]) => h.rankings[key]?.value != null).map(([key, l]) => [`בני ${rng2(l)}`, "", h.rankings[key]])
-    : [["נפגעים בני 65+", "ל־10,000 בני 65+ בשנה", h.rankings.age65], ["נפגעים בני 0–19", "ל־10,000 בני 0–19 בשנה", h.rankings.age0_19], ["נפגעים בני 20–64", "ל־10,000 בני 20–64 בשנה", h.rankings.age20_64]];
+    : [["נפגעים בני 65+", "ל־10,000 בני 65+ בשנה", h.rankings.age65], ["נפגעים בני 0–14", "ל־10,000 בני 0–14 בשנה", h.rankings.age0_14], ["נפגעים בני 15–64", "ל־10,000 בני 15–64 בשנה", h.rankings.age15_64]];
   const risk = h.missing ? "" : [...ageDefs,
     ["נפגעים רוכבי כלים זעירים חשמליים", "ל־10,000 תושבים בשנה", h.rankings.ebikes], ["נפגעים רוכבי אופנוע", "ל־10,000 תושבים בשנה", h.rankings.motorcycles]].map(([l, u, x]) => row(l as string, u as string, x)).join("");
   const head = `<thead><tr><th>מדד</th><th class="num">${esc(r.meta.name)}</th><th class="num">ממוצע הקבוצה</th><th>מול הממוצע</th><th class="num ctr">מקום בקבוצה</th><th class="num ctr">מקום בארץ</th><th>רבעון ארצי</th></tr></thead>`;
@@ -997,7 +1002,7 @@ function pMicro(r: R, t: R, i: number): string {
 function pAbout(r: R): string {
   const hasSf = r.meta.sources.some((s: R) => s.id === "superfile");
   const srcItems = r.meta.sources.filter((s: R) => s.id !== "streets" && !(hasSf && (s.id === "injured" || s.id === "involved")))
-    .map((s: R) => `<li><b>${esc(SOURCE_LABEL[s.id] ?? s.id)}</b> <span class="hint">(${esc(String(s.uploaded_at).slice(0, 4))})</span></li>`).join("");
+    .map((s: R) => `<li><b>${esc(SOURCE_LABEL[s.id] ?? s.id)}</b> <span class="hint">(${esc(String(s.uploaded_at).slice(0, 4))})</span>${SOURCE_URL[s.id] ? ` <a class="srclink" href="https://${SOURCE_URL[s.id]}">${SOURCE_URL[s.id]}</a>` : ""}</li>`).join("");
   return `<section class="page back">
   <div><h3>על העלון</h3><p>בעלון מוצגים עיקרי המגמות בבטיחות בדרכים ב${esc(r.meta.name)} בשנים ${yrs(r)}, לצד השוואה לרשויות דומות, כדי לזהות מוקדי סיכון, לעקוב אחר שינויים ולתעדף פעולות.</p></div>
   <div><h3>הגדרות</h3><ul>
