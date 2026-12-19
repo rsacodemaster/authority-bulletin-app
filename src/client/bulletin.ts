@@ -590,8 +590,8 @@ function pGeo(r: R, noMap = false): string {
     const zn = (x: R) => esc(String(x.name).replace(/^[^:]*:\s*/, ""));
     zonesHtml = `<div class="cols geozones${noMap ? " stack" : ""}">
     <div class="card"><h3>10 אזורי התנועה עם מספר התאונות הגבוה ביותר</h3>
-      <table class="t sm"><thead><tr><th>#</th><th>אזור תנועה</th><th class="num">תאונות קטלניות וקשות</th><th class="num">תאונות קטלניות וקשות ל־1,000 תושבים בשנה</th></tr></thead><tbody>
-      ${top.map((x: R, i: number) => `<tr><td class="rk">${i + 1}</td><td>${zn(x)}</td><td class="num">${x.fsAccidents}</td><td class="num">${x.injPer1000 === null ? "—" : fmt(x.injPer1000, 2)}</td></tr>`).join("")}
+      <table class="t sm"><thead><tr><th>#</th><th>אזור תנועה</th><th class="num ctr">תאונות קטלניות וקשות</th><th class="num ctr">תאונות קטלניות וקשות ל־1,000 תושבים בשנה</th></tr></thead><tbody>
+      ${top.map((x: R, i: number) => `<tr><td class="rk">${i + 1}</td><td>${zn(x)}</td><td class="num ctr">${x.fsAccidents}</td><td class="num ctr">${x.injPer1000 === null ? "—" : fmt(x.injPer1000, 2)}</td></tr>`).join("")}
       </tbody></table></div>
     <div class="card mapinset"><h3>שיעור תאונות לפי אזור תנועה</h3>${mapSvg(r, "rate")}<div class="maplegend">${mapLegend(r, "rate")}</div><div class="note">אזור תנועה הוא יחידת תכנון של משרד התחבורה ונתיבי ישראל (${z.count} אזורים ב${esc(r.meta.name)}). השיעורים לפי אוכלוסיית האזור, ולכן באזורים קטנים הם תנודתיים.</div></div></div>`;
   }
@@ -681,7 +681,7 @@ function pZones(r: R): string {
   ${sec.length > 1 ? `<div class="card"><h3>תאונות קטלניות וקשות ל־1,000 תושבים בשנה, לפי אוכלוסייה עיקרית באזור</h3>
     ${hbars(sec.map((s: R) => ({ label: `${s.label} (${s.zones} אזורים)`, v: s.injPer1000 })), { decimals: 2, avg: z.totalInjury && r.meta.population ? z.totalInjury / r.meta.population / r.meta.years.length * 1000 : null, avgLabel: "כלל הרשות", width: 480 })}</div>` : ""}
   <div class="card"><h3>אזורי התנועה עם מספר התאונות הגבוה ביותר</h3>
-  <table class="t sm"><thead><tr><th>אזור</th><th>אוכלוסייה עיקרית</th><th class="num">מספר התושבים באזור</th><th class="num">מספר המועסקים באזור</th><th class="num">תאונות קטלניות וקשות</th><th class="num">תאונות קטלניות וקשות ל־1,000 תושבים בשנה</th></tr></thead><tbody>
+  <table class="t sm"><thead><tr><th>אזור</th><th>אוכלוסייה עיקרית</th><th class="num">מספר התושבים באזור</th><th class="num">מספר המועסקים באזור</th><th class="num ctr">תאונות קטלניות וקשות</th><th class="num ctr">תאונות קטלניות וקשות ל־1,000 תושבים בשנה</th></tr></thead><tbody>
   ${top.map((x: R) => `<tr><td>${esc(x.name.replace(/^[^:]*:\s*/, ""))}</td><td>${esc(x.sectorLabel)}</td><td class="num">${fmt(x.pop)}</td><td class="num">${fmt(x.emp)}</td><td class="num">${x.fsAccidents}</td><td class="num">${fmt(x.injPer1000, 2)}</td></tr>`).join("")}
   </tbody></table></div>
   <div class="insight">באזור <b>${esc(top[0]?.name.replace(/^[^:]*:\s*/, "") ?? "—")}</b> אירעו ${top[0]?.fsAccidents ?? 0} תאונות קטלניות וקשות –הגבוה ברשות. אזורים עם שיעור גבוה ומעט תושבים הם לרוב מוקדי תעסוקה ומסחר: מבקרים רבים, תושבים מעטים.</div>
