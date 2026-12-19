@@ -347,3 +347,5 @@ body.pdf #bulletin .page { margin: 0; box-shadow: none; }
 #bulletin .zmap { margin-bottom: 3mm; }
 
 #bulletin a.srclink { color: inherit; text-decoration: underline; opacity: .85; }
+
+#bulletin .cover svg.wave.brush { top: 138mm; height: 42mm; }

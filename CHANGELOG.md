@@ -44,6 +44,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Fatal accidents and killed are light red (the traffic-light red) in every chart, legend and the PPTX instead of green (#160).
 - Map street names follow the accidents, not the road class: only streets with at least 4 accidents with casualties (2021-2025), at most 5 names per map, ranked by accident count; neighbouring-city names are small and quiet (13 px, 60% opacity) (#161).
 - Users page: the national card now reads "משתמשי דרך פגיעים – ממוצע ארצי (דרכים עירוניות בישראל)" instead of only "דרכים עירוניות בישראל" (#50).
+- Cover: the wave is replaced by a rough dry-brush edge (a white sweep with many thin bristle streaks, gaps and a jagged edge, drawn as one fixed SVG) (#26).
 - All chart columns have rounded corners (yearly stacked bars, percentage columns) (#158).
 
 ## [1.12.0] - 2026-12-18
