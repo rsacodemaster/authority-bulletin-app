@@ -683,7 +683,7 @@ function pRoad(r: R): string {
     ${hbars([{ label: "עד 30 קמ״ש", v: nw.speedPct.s30 }, { label: "40 קמ״ש", v: nw.speedPct.s40 }, { label: "50 קמ״ש", v: nw.speedPct.s50 }, { label: "60 קמ״ש ומעלה", v: nw.speedPct.s60 }], { unit: "%", decimals: 0 })}
     <div class="note">% מאורך הרחובות שהמהירות בהם ידועה (${pct(nw.knownPct)}). מקור: חברת מפה (שכבת הרחובות).</div></div>
     ${nw.lanesPct ? `<div class="card"><h3>רשת הרחובות לפי מספר נתיבים</h3>${hbars([{ label: "נתיב אחד", v: nw.lanesPct.l1 }, { label: "2 נתיבים", v: nw.lanesPct.l2 }, { label: "3 נתיבים ומעלה", v: nw.lanesPct.l3 }], { unit: "%", decimals: 0 })}
-    <div class="note">% מאורך הרחובות שמספר הנתיבים בהם ידוע (לפי סימון הנתיבים בשכבה).</div></div>` : ""}</div>` : ""}
+    <div class="note">% מאורך הרחובות שמספר הנתיבים בהם ידוע (לפי סימון הנתיבים בשכבה). מספר הנתיבים מסומן ב־${pct(nw.lanesKnownPct)} מרשת הרחובות בלבד, ולכן הנתונים חלקיים; חלק מהקטעים עם 3 נתיבים ומעלה הם נתיבי כניסה וצמתים.</div></div>` : ""}</div>` : ""}
   <div class="card"><h3>שעות החשכה</h3><div class="kpis">${kpi(pct(d.dark.pct), "מהתאונות הקטלניות והקשות בחשכה")}${kpi(pct(d.dark.nationalPct), "ארצי (עירוני)")}${kpi(fmt(d.dark.count), "תאונות בחשכה")}${kpi(fmt(d.dark.lightingWorked), "התאורה פעלה")}${kpi(fmt(d.dark.lightingUnknown), "אין מידע על התאורה")}</div></div>
   <div class="insight">${pct(d.speed.upTo50Pct)} מהתאונות הקטלניות והקשות (שהמהירות המותרת בהן ידועה) אירעו בדרכים עד 50 קמ״ש. ${pct(d.speed.over60Pct)} אירעו בדרכים של 60 קמ״ש ומעלה (${pct(d.speed.nationalOver60Pct)} בדרכים העירוניות בישראל).</div>
   ${srcNote(r, `שדות הדרך בתיק התאונה, דרכים עירוניות, מכלל התאונות הקטלניות והקשות (${d.total}). ההתפלגות מבוססת על התאונות שבהן הנתון ידוע.`)}`;
@@ -890,6 +890,7 @@ function pUsers(r: R): string {
   ${sectorCard}</div>
   ${resCard || `<div class="note">אין נתוני יישוב מגורים.</div>`}
   <div class="insight">${top ? `קבוצת המשתמשים הגדולה בין ההרוגים והפצועים קשה: <b>${esc(top.label)}</b> (${pct(top.a)}; ${pct(top.b)} ארצי). ` : ""}משתמשי הדרך הפגיעים (הולכי רגל, רוכבי אופנוע, אופניים וקורקינט) הם <b>${pct(vA)}</b> מההרוגים והפצועים קשה${vN !== null ? ` לעומת ${pct(vN)} ארצית` : ""}.</div>
+  <div class="note">משתמשי דרך פגיעים: הולכי רגל, רוכבי אופנוע וקטנוע, רוכבי אופניים, רוכבי אופניים חשמליים ורוכבי קורקינט חשמלי.</div>
   ${sfNote(r)}`;
   return page("משתמשי דרך נפגעים", `${r.meta.name} · נפגעים חמור לפי סוג משתמש דרך, קבוצת גיל, מגדר וחברה`, body, r);
 }
