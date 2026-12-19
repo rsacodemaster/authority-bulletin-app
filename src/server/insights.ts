@@ -57,7 +57,7 @@ function candidates(r: R): Candidate[] {
     const inj = tableExists("injured");
     g("elderly", "נפגעים בני 65+", k.rankings.age65, k.over65, inj ? "EXISTS (SELECT 1 FROM injured i WHERE i.arow = a.rowid AND i.age>=65)" : null);
     g("children", "נפגעים בני 0–19", k.rankings.age0_19, k.under20, inj ? "EXISTS (SELECT 1 FROM injured i WHERE i.arow = a.rowid AND i.age<20)" : null);
-    g("ebikes", "דו־גלגלי חשמלי", k.rankings.ebikes, k.electric, null);
+    g("ebikes", "כלים זעירים חשמליים", k.rankings.ebikes, k.electric, null);
     g("motorcycles", "אופנועים", k.rankings.motorcycles, k.motorcycles, null);
   }
   return c.sort((x, y) => y.ratio - x.ratio);
@@ -181,7 +181,7 @@ export function recommendations(r: R, micro: R): Rec[] {
       actions: ["הארכת זמני חצייה סביב מרכזי יום, מרפאות ומרכזי קניות", "ספסלים ואיי מנוחה במעברים רחבים", "הסברה בשיתוף מרכזי הגיל השלישי"], refs: ["תכנון הולכי רגל בערים", "Child-friendly / Age-friendly street design"] });
     if (q4(k.rankings.age0_19)) out.push({ priority: 1.4, topic: "ילדים ובני נוער", finding: `${fmt(k.rankings.age0_19.value, 1)} נפגעים בני 0–19 ל־10,000 בני 0–19 בשנה (${pos(k.rankings.age0_19)}).`,
       actions: ["אזורי 30 קמ״ש והסדרי תנועה סביב מוסדות חינוך", "מסלולי הליכה בטוחים לבית הספר"], refs: ["הנחיות לתכנון הסדרי תנועה בקרבת מוסדות חינוך", "תכנון מרחב הרחוב לילדים צעירים (Urban95)"] });
-    if (q4(k.rankings.ebikes)) out.push({ priority: 1.3, topic: "דו־גלגלי חשמלי", finding: `${fmt(k.rankings.ebikes.value, 1)} נפגעים על דו־גלגלי חשמלי ל־10,000 תושבים בשנה (${pos(k.rankings.ebikes)}).`,
+    if (q4(k.rankings.ebikes)) out.push({ priority: 1.3, topic: "כלים זעירים חשמליים", finding: `${fmt(k.rankings.ebikes.value, 1)} נפגעים בכלים זעירים חשמליים ל־10,000 תושבים בשנה (${pos(k.rankings.ebikes)}).`,
       actions: ["רשת שבילי אופניים רציפה ומופרדת בצירים הראשיים", "אכיפה והסברה לבני נוער"], refs: ["הנחיות לתכנון רחובות – תנועת אופניים", "LTN 1/20 Cycle Infrastructure Design"] });
     if (q4(k.rankings.motorcycles)) out.push({ priority: 1.2, topic: "אופנועים", finding: `${fmt(k.rankings.motorcycles.value, 1)} אופנועים מעורבים ל־10,000 תושבים בשנה (${pos(k.rankings.motorcycles)}).`,
       actions: ["בחינת הצמתים המובילים לתאונות אופנועים (פנייה שמאלה, נראות)", "אכיפת מהירות בצירים ראשיים"], refs: ["Proven Safety Countermeasures (FHWA)"] });

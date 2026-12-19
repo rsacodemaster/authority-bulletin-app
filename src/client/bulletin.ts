@@ -308,7 +308,7 @@ function pRiskR(r: R): string {
   const rank = (x: R) => (x?.rank ? `${quartileLight(x.quartile)} <b>מקום ${x.rank} מתוך ${x.of} בארץ</b>` : "");
   const card = (icon: IconName, value: string, label: string, x: R | null, unit: string, dark = false) =>
     hero({ icon, value, label, sub: x ? rate(x, unit) : undefined, sub2: x ? rank(x) : undefined, dark });
-  const row1 = `<div class="heros">${card("people", fmt(k.over65), "נפגעים בני 65+", rk.age65, "ל־10,000 בני 65+ בשנה", true)}${card("scooter", fmt(k.electric), "נפגעים בדו־גלגלי חשמלי", rk.ebikes, "ל־10,000 תושבים בשנה")}${card("ped", fmt(k.under20), "נפגעים בני 0–19", rk.age0_19, "ל־10,000 בני 0–19 בשנה")}</div>`;
+  const row1 = `<div class="heros">${card("people", fmt(k.over65), "נפגעים בני 65+", rk.age65, "ל־10,000 בני 65+ בשנה", true)}${card("scooter", fmt(k.electric), "נפגעים בכלים זעירים חשמליים", rk.ebikes, "ל־10,000 תושבים בשנה")}${card("ped", fmt(k.under20), "נפגעים בני 0–19", rk.age0_19, "ל־10,000 בני 0–19 בשנה")}</div>`;
   const row2 = `<div class="heros">${hero({ icon: "ped", value: fmt(k.pedestrians), label: "הולכי רגל נפגעים", sub: `${pct(k.pedestrianShare)} מכלל הנפגעים` })}${card("moto", fmt(k.motorcycles), "אופנועים מעורבים", rk.motorcycles, "ל־10,000 תושבים בשנה")}${hero({ icon: "truck", value: fmt(k.trucks), label: "משאיות מעל 3.5 טון מעורבות", sub: `${pct(k.vehicleShare.truck, 1)} מכלי הרכב (${pct(k.vehicleShare.nationalTruck, 1)} ארצי)` })}</div>`;
   const sfa = r.sf?.authority?.ages, sfn = r.sf?.national?.ages;
   const pc = (c: number, t: number) => (t > 0 ? (c / t) * 100 : null);
@@ -346,6 +346,7 @@ function rankList(members: R[], selfCode: number, total: number, max: number, me
     const at = sorted.findIndex((x: R) => x.rate > median);
     rows.splice(at < 0 ? rows.length : at, 0, line);
   }
+  rows.unshift(`<div class="rl rhead"><span class="rn"></span><span class="rt"></span><span class="rbar"></span><b class="rv">שיעור</b><span class="rp">תושבים</span></div>`);
   return `<div class="rlist">${rows.join("")}</div>`;
 }
 
@@ -358,7 +359,7 @@ function pPeersR(r: R): string {
   const row = r.ranking && !r.ranking.missing ? r.ranking.severity?.[0] : null;
   const rankbox = row ? `<div class="sumcard dark rankbox"><div class="stt">בדירוג הארצי – כל ${row.nationalOf} ${row.nationalOf > 230 ? "הרשויות המקומיות" : r.regional ? "המועצות האזוריות" : "העיריות והמועצות המקומיות"} · ממוצע שנתי ${yrs(r)}</div>
     <div class="rb">${quartileLight(row.quartile, "v")}<div><div class="ssub">${esc(r.meta.name)}</div><div class="sbig">${row.nationalRank}<small> מתוך ${row.nationalOf}</small></div></div>
-    <div><div class="ssub">ממוצע הקבוצה</div><div class="sbig">${fmt(row.groupAvg, 2)}</div></div></div><div class="sfoot">${fmt(row.value, 2)} הרוגים ופצועים קשה ל־10,000 תושבים בשנה</div></div>` : "";
+    <div><div class="ssub">ממוצע קבוצת ההשוואה</div><div class="sbig">${fmt(row.groupAvg, 2)}</div></div></div><div class="sfoot">${fmt(row.value, 2)} הרוגים ופצועים קשה ל־10,000 תושבים בשנה</div></div>` : "";
   const body = `
   <div class="cols"><div class="card tint"><h3>מה המדד?</h3><div class="sm">הרוגים ופצועים קשה על כל 10,000 תושבים בשנה, בממוצע לשנים ${yrs(r)}. למשל, ${fmt(p.value, 2)} פירושו שבכל שנה נהרגו או נפצעו קשה ${fmt(p.value, 2)} בני אדם על כל 10,000 תושבים ב${esc(r.meta.name)}. מקום 1 = השיעור הנמוך ביותר.</div></div>
   <div class="card tint"><h3>מול מי משווים, ולמה?</h3><div class="sm">${esc(r.meta.name)} נמצאת בקבוצה: <b>${esc(p.groupLabel)}</b> – ${p.size} רשויות. ${r.regional ? "ההשוואה היא לשאר המועצות האזוריות, כולל הדרכים הבין־עירוניות בשטחן." : "ההשוואה היא לרשויות מאותו מגזר ובגודל דומה, ולא לכלל הארץ."}</div></div></div>
@@ -640,7 +641,7 @@ function pRisk(r: R): string {
   <div class="cols3">
    ${card("נפגעים בני 65+", fmt(k.over65), rk.age65, "ל־10,000 בני 65+ בשנה")}
    ${card("נפגעים בני 0–19", fmt(k.under20), rk.age0_19, "ל־10,000 בני 0–19 בשנה")}
-   ${card("נפגעים בדו־גלגלי חשמלי", fmt(k.electric), rk.ebikes, "ל־10,000 תושבים בשנה")}
+   ${card("נפגעים בכלים זעירים חשמליים", fmt(k.electric), rk.ebikes, "ל־10,000 תושבים בשנה")}
    ${card("אופנועים מעורבים", fmt(k.motorcycles), rk.motorcycles, "ל־10,000 תושבים בשנה")}
    <div class="card"><h3>הולכי רגל נפגעים</h3><div class="kpi" style="border:0;padding:0"><div class="v">${fmt(k.pedestrians)}</div></div><div>${pct(k.pedestrianShare)} מכלל הנפגעים</div></div>
    <div class="card"><h3>משאיות מעל 3.5 טון מעורבות</h3><div class="kpi" style="border:0;padding:0"><div class="v">${fmt(k.trucks)}</div></div><div>${pct(k.vehicleShare.truck, 1)} מכלי הרכב המעורבים (${pct(k.vehicleShare.nationalTruck, 1)} ארצי)</div></div></div>
@@ -685,7 +686,7 @@ function pRanking(r: R): string {
   if (k.missing) return page("דירוג ארצי", "", missingBox(k.missing), r);
   const row = (label: string, unit: string, x: R) => {
     const above = x.value !== null && x.groupAvg !== null && x.value > x.groupAvg;
-    return `<tr><td>${label}<div class="hint">${unit}</div></td><td class="num ${above ? "above" : ""}">${fmt(x.value, 2)}${above ? " ▲" : ""}</td><td class="num">${fmt(x.groupAvg, 2)}</td>
+    return `<tr><td>${label}<div class="hint">${unit}</div></td><td class="num ${above ? "above" : ""}">${fmt(x.value, 2)}</td><td class="num">${fmt(x.groupAvg, 2)}</td>
     <td>${gauge(x.value, x.groupAvg, Math.max(x.value ?? 0, x.groupAvg ?? 0) * 1.6)}</td><td class="num ctr">${x.groupRank ?? "—"}/${x.groupOf ?? "—"}</td><td class="num ctr">${x.nationalRank ?? x.rank ?? "—"}/${x.nationalOf ?? x.of ?? "—"}</td><td>${quartileLight(x.quartile)}</td></tr>`;
   };
   const sev = k.severity.map((x: R) => row(x.label, x.unit, x)).join("");
@@ -693,13 +694,13 @@ function pRanking(r: R): string {
   const ageDefs = h.missing ? [] : fineAge ? FINE_AGE_GROUPS.filter(([key]) => h.rankings[key]?.value != null).map(([key, l]) => [`בני ${rng2(l)}`, "", h.rankings[key]])
     : [["נפגעים בני 65+", "ל־10,000 בני 65+ בשנה", h.rankings.age65], ["נפגעים בני 0–19", "ל־10,000 בני 0–19 בשנה", h.rankings.age0_19], ["נפגעים בני 20–64", "ל־10,000 בני 20–64 בשנה", h.rankings.age20_64]];
   const risk = h.missing ? "" : [...ageDefs,
-    ["נפגעים על דו־גלגלי חשמלי", "ל־10,000 תושבים בשנה", h.rankings.ebikes], ["אופנועים מעורבים בתאונות", "ל־10,000 תושבים בשנה", h.rankings.motorcycles]].map(([l, u, x]) => row(l as string, u as string, x)).join("");
+    ["נפגעים בכלים זעירים חשמליים", "ל־10,000 תושבים בשנה", h.rankings.ebikes], ["אופנועים מעורבים בתאונות", "ל־10,000 תושבים בשנה", h.rankings.motorcycles]].map(([l, u, x]) => row(l as string, u as string, x)).join("");
   const head = `<thead><tr><th>מדד</th><th class="num">${esc(r.meta.name)}</th><th class="num">ממוצע הקבוצה</th><th>מול הממוצע</th><th class="num ctr">מקום בקבוצה</th><th class="num ctr">מקום בארץ</th><th>רבעון ארצי</th></tr></thead>`;
   const body = `
   <div class="card"><h3>מדדי חומרה · ${yrs(r)} · דרכים עירוניות · ל־10,000 תושבים בשנה</h3><table class="t sm tight wrapok">${head}<tbody>${sev}</tbody></table></div>
   ${risk ? `<div class="card"><h3>קבוצות סיכון · ${rng("01/2021", esc(h.updated))} · כל הנפגעים בשטח השיפוט</h3><table class="t sm tight">${head}<tbody>${risk}</tbody></table>${fineAge ? `<div class="note">גיל: נפגעים ל־10,000 תושבים בקבוצת הגיל בשנה, כל הנפגעים בדרכים עירוניות ${yrs(r)} (נתוני המעורבים). קבוצות הגיל: ${FINE_AGE_GROUPS.map(([, l], i) => `${rng2(l)} ${AGE_NAMES[i]}`).join(" · ")}. בגלל הקבוצה 15–19 בקובצי התאונות, נפגעי 15–17 ו־18–24 מחושבים בחלוקה יחסית (3/5 ו־2/5).</div>` : ""}</div>` : ""}
-  <div class="legend"><span>${quartileLight("green")} העיגול הגדול מסמן את רבעון הרשות: ירוק = רבע נמוך (טוב), אדום = רבע גבוה</span></div>
-  <div class="legend"><span><i style="background:${COLORS.avg}"></i>קו: ממוצע הקבוצה</span><span><i style="background:${COLORS.above}"></i>מעל הממוצע (▲)</span><span><i style="background:${COLORS.primary}"></i>מתחת לממוצע</span></div>
+  <div class="legend"><span>${quartileLight("green")} העיגול הגדול מסמן את מיקום הרשות ביחס לכלל הרשויות בארץ: ירוק = הרבע עם השיעור הנמוך ביותר (טוב), אדום = הרבע עם השיעור הגבוה ביותר</span></div>
+  <div class="legend"><span><i style="background:${COLORS.avg}"></i>קו: ממוצע הקבוצה</span><span><i style="background:${COLORS.above}"></i>מעל הממוצע</span><span><i style="background:${COLORS.primary}"></i>מתחת לממוצע</span></div>
   ${notesBox(r)}
   ${srcNote(r, `${esc(k.note)}${k.nationalSetSize > 230 ? "" : ` הדירוג ב־${k.nationalSetSize} עיריות ומועצות מקומיות; מועצות אזוריות אינן מדורגות כי תאונות משויכות לפי היישוב.`}${commNote(r)}`)}`;
   return page("דירוג ארצי", `${r.meta.name} מול ${k.nationalSetSize > 230 ? "הרשויות המקומיות" : "עיריות ומועצות מקומיות"}${star(r)}`, body, r);
@@ -913,9 +914,10 @@ function pAbout(r: R): string {
    <li><b>תאונה במעגל תנועה:</b> תאונה בצומת, במרחק של עד 35 מ׳ ממעגל תנועה בשכבת משרד התחבורה.</li>
    <li><b>אורך רחוב:</b> ${r.hotspots?.streets?.lengthSource?.fromFile ? "חישוב צוות ה־GIS ברלב״ד על בסיס שכבת הרחובות של חברת מפה" : "לפי שכבת הרחובות של חברת מפה (GIS)"}; רחוב דו־מסלולי נספר פעם אחת.</li>
    <li><b>אזור תנועה:</b> יחידה מרחבית של המודל הארצי של משרד התחבורה ונתיבי ישראל.</li>
+   <li><b>כלים זעירים חשמליים:</b> אופניים חשמליים וקורקינטים חשמליים.</li>
    <li><b>מב״א:</b> מנהל בטיחות אזורי.</li></ul></div>
   <div><h3>שיטה</h3><ul>
-   <li><b>מקורות:</b> נתוני הרלב״ד, הלמ״ס, משטרת ישראל, מכון גרטנר ומשרד התחבורה, ותחקירי מב״אים (פירוט ברשימת מקורות הנתונים להלן).</li>
+   <li><b>מקורות:</b> נתוני הרלב״ד, הלמ״ס, משטרת ישראל, מכון גרטנר ומשרד התחבורה, ותחקירי מנהלי בטיחות אזוריים (מב״אים) (פירוט ברשימת מקורות הנתונים להלן).</li>
    <li><b>תקופה:</b> ${yrs(r)}.</li>
    <li><b>היקף:</b> ${r.regional ? "כלל הדרכים בשטח המועצה (עירוניות ובין־עירוניות)" : "דרכים עירוניות"}. תאונה משויכת לרשות לפי סמל היישוב שבו אירעה.</li>
    <li><b>קבוצות השוואה:</b> לפי סיווג הלמ״ס, לפי מגזר וגודל אוכלוסייה. מקום 1 = השיעור הנמוך ביותר.</li>

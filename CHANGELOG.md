@@ -31,6 +31,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - PowerPoint recommendations slide: bullets sit at the start edge of each line (right in Hebrew/Arabic) instead of at the far end (#151).
 - PowerPoint charts: bars have soft rounded corners (round outline join in the bar's own colour); charts stay editable (#152).
 - PowerPoint: the map slide's key and texts are translated to the deck language and mirrored in LTR decks (#153); chart value labels are white inside stacked bars and navy elsewhere (#154); wider gaps between paired bars and smaller paired labels (#153).
+- QA-2 quick wins: "two-wheeled electric" renamed "electric micro-mobility devices" (כלים זעירים חשמליים) with a glossary definition (#93, #104); regional-manager abbreviation spelled out in the method text (#85); ranking tables: no arrow on above-average values, centred column headers and values (#92, #88); "rate"/"residents" headings on the comparison chart (#99); "comparison-group average" in the national-rank box (#100); clearer traffic-light key (#96); back-page logos in white without a rectangle (#86). English, Russian and Arabic strings added (Russian/Arabic pending translator review, #14).
 
 ## [1.12.0] - 2026-12-18
 

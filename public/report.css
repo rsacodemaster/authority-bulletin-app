@@ -331,3 +331,9 @@ body.pdf #bulletin .page { margin: 0; box-shadow: none; }
 #bulletin.ltr table.heat td.num, #bulletin.ltr table.heat th.num { text-align: center; }
 /* rank columns: figures centred under their (two-line) headers */
 #bulletin table.t td.ctr, #bulletin table.t th.ctr, #bulletin.ltr table.t td.ctr, #bulletin.ltr table.t th.ctr { text-align: center; }
+#bulletin .rl.rhead { font-size: 6pt; color: #7a849a; } #bulletin .rl.rhead .rv { font-weight: 600; }
+/* QA-2 #88: headers and values of the ranking tables share one (centred) alignment. */
+#bulletin table.t.tight th:not(:first-child), #bulletin table.t.tight td:not(:first-child) { text-align: center; }
+/* QA-2 #86: back-page logos in white on the blue background, no white rectangle. */
+#bulletin .back .logos { background: none; padding: 0; }
+#bulletin .back .logos img { filter: brightness(0) invert(1); }
