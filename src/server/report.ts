@@ -673,16 +673,17 @@ export function buildReport(code: number) {
     // Person-level Superfile (urban roads, 2021-2025): killed + severely injured per settlement. The casualty figures of the
     // risk-groups page and the age / e-bike rankings come from here, so every number on the page has the same scope
     // (the hatzav file also holds light injuries, interurban roads and months of 2026 and is used only for the vehicle shares).
-    type SfAgg = { ksi: number; ages: { age: number; c: number }[]; ped: number; electric: number };
+    type SfAgg = { ksi: number; ages: { age: number; c: number }[]; ped: number; electric: number; moto: number };
     const sfRisk = tableExists("sf_persons") ? memo("sfRiskAgg", () => {
       const byLoc = new Map<number, SfAgg>();
       for (const r of q("SELECT loc, age_lo a, road_user ru, inv_type it, COUNT(*) c FROM sf_persons WHERE inj_sev IN ('הרוג','פצוע קשה') GROUP BY loc, age_lo, road_user, inv_type")) {
         const l = Number(r.loc), c = Number(r.c);
-        const g = byLoc.get(l) ?? byLoc.set(l, { ksi: 0, ages: [], ped: 0, electric: 0 }).get(l)!;
+        const g = byLoc.get(l) ?? byLoc.set(l, { ksi: 0, ages: [], ped: 0, electric: 0, moto: 0 }).get(l)!;
         g.ksi += c;
         if (r.a !== null) g.ages.push({ age: Number(r.a), c });
         if (r.ru === "הולך רגל" || r.it === "הולך רגל") g.ped += c;
         if (r.ru === "אופניים חשמליים" || r.ru === "קורקינט חשמלי") g.electric += c;
+        if (r.ru === "אופנוע וקטנוע") g.moto += c;
       }
       const yrs = q("SELECT DISTINCT year y FROM sf_persons WHERE year IS NOT NULL ORDER BY 1").map((r) => Number(r.y));
       const lastYear = yrs[yrs.length - 1] ?? 0;
@@ -691,11 +692,11 @@ export function buildReport(code: number) {
     }) : null;
     const locsOfAuth = (a: AuthorityRow) => (isRegional(a.status) && tableExists("localities") ? councilLocalities(a.code).map((l) => l.code) : [a.code]);
     const sfSum = (locs: number[] | null) => {
-      const t = { ksi: 0, ped: 0, electric: 0, young: 0, mid: 0, old: 0 };
+      const t = { ksi: 0, ped: 0, electric: 0, moto: 0, young: 0, mid: 0, old: 0 };
       if (!sfRisk) return t;
       for (const [l, g] of sfRisk.byLoc) {
         if (locs && !locs.includes(l)) continue;
-        t.ksi += g.ksi; t.ped += g.ped; t.electric += g.electric;
+        t.ksi += g.ksi; t.ped += g.ped; t.electric += g.electric; t.moto += g.moto;
         for (const x of g.ages) { if (x.age < 20) t.young += x.c; else if (x.age < 65) t.mid += x.c; else t.old += x.c; }
       }
       return t;
@@ -735,7 +736,7 @@ export function buildReport(code: number) {
       { key: "age20_64", f: (r, a) => (r ? per(n(r.INJ20_64) ?? 0, a.pop * ageShare(4, 7, a)) : null) },
       { key: "ebikes", f: (r, a) => (r ? per(n(r.ELECTRIC_INJ) ?? 0, a.pop) : null) },
     ];
-    metrics.push({ key: "motorcycles", f: (r, a) => (r ? per(n(r.MOTORCYCLE) ?? 0, a.pop) : null) });
+    metrics.push({ key: "motorcycles", f: sfRisk ? (_r, a) => perSf(sfSum(locsOfAuth(a)).moto, a.pop) : (r, a) => (r ? per(n(r.MOTORCYCLE) ?? 0, a.pop) : null) });
     // Ralbad's official abridged age groups (AGE_BANDS, 7 groups) from the person-level data (all injured people on urban roads):
     // injured per 10,000 residents of the age group per year. Age-group populations come from the CBS single-age file (pop_bands).
     const FINE_AGE = AGE_BANDS.map(([lo, hi], i) => ({ key: hi >= 200 ? `a${lo}p` : `a${lo}_${hi}`, lo, hi, band: i }));
@@ -821,7 +822,7 @@ export function buildReport(code: number) {
         periodMonths: sfRisk ? sfRisk.years * 12 : months, yearsSpan: sfYears, updated: sfRisk ? sfRisk.updated : `${String(ym).slice(4)}/${String(ym).slice(0, 4)}`,
         casualtyBasis: sfRisk ? "ksi-urban-superfile" : "hatzav-all",
         totalInjured: cas.total, over65: cas.over65, under20: cas.under20, pedestrians: cas.ped,
-        electric: cas.electric, motorcycles: n(h.MOTORCYCLE), trucks: n(h.TRUCK), vehicles: n(h.VEHICLE),
+        electric: cas.electric, motorcycles: sa ? sa.moto : n(h.MOTORCYCLE), trucks: n(h.TRUCK), vehicles: n(h.VEHICLE),
         vehicleShare: {
           motorcycle: n(h.VEHICLE) ? ((n(h.MOTORCYCLE) ?? 0) / Number(h.VEHICLE)) * 100 : null, nationalMotorcycle: natHz.v ? (natHz.m / natHz.v) * 100 : null,
           truck: n(h.VEHICLE) ? ((n(h.TRUCK) ?? 0) / Number(h.VEHICLE)) * 100 : null, nationalTruck: natHz.v ? (natHz.trk / natHz.v) * 100 : null,

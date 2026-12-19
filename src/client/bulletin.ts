@@ -308,8 +308,8 @@ function pRiskR(r: R): string {
   const rank = (x: R) => (x?.rank ? `${quartileLight(x.quartile)} <b>מקום ${x.rank} מתוך ${x.of} בארץ</b>` : "");
   const card = (icon: IconName, value: string, label: string, x: R | null, unit: string, dark = false) =>
     hero({ icon, value, label, sub: x ? rate(x, unit) : undefined, sub2: x ? rank(x) : undefined, dark });
-  const row1 = `<div class="heros">${card("people", fmt(k.over65), "נפגעים בני 65+", rk.age65, "ל־10,000 בני 65+ בשנה", true)}${card("scooter", fmt(k.electric), "נפגעים בכלים זעירים חשמליים", rk.ebikes, "ל־10,000 תושבים בשנה")}${card("ped", fmt(k.under20), "נפגעים בני 0–19", rk.age0_19, "ל־10,000 בני 0–19 בשנה")}</div>`;
-  const row2 = `<div class="heros">${hero({ icon: "ped", value: fmt(k.pedestrians), label: "הולכי רגל נפגעים", sub: `${pct(k.pedestrianShare)} מכלל הנפגעים` })}${card("moto", fmt(k.motorcycles), "אופנועים מעורבים", rk.motorcycles, "ל־10,000 תושבים בשנה")}${hero({ icon: "truck", value: fmt(k.trucks), label: "משאיות מעל 3.5 טון מעורבות", sub: `${pct(k.vehicleShare.truck, 1)} מכלי הרכב (${pct(k.vehicleShare.nationalTruck, 1)} ארצי)` })}</div>`;
+  const row1 = `<div class="heros">${card("people", fmt(k.over65), "נפגעים בני 65+", rk.age65, "ל־10,000 בני 65+ בשנה", true)}${card("scooter", fmt(k.electric), "נפגעים רוכבי כלים זעירים חשמליים", rk.ebikes, "ל־10,000 תושבים בשנה")}${card("ped", fmt(k.under20), "נפגעים בני 0–19", rk.age0_19, "ל־10,000 בני 0–19 בשנה")}</div>`;
+  const row2 = `<div class="heros">${hero({ icon: "ped", value: fmt(k.pedestrians), label: "הולכי רגל נפגעים", sub: `${pct(k.pedestrianShare)} מכלל הנפגעים` })}${card("moto", fmt(k.motorcycles), "נפגעים רוכבי אופנוע", rk.motorcycles, "ל־10,000 תושבים בשנה")}${hero({ icon: "truck", value: fmt(k.trucks), label: "משאיות מעל 3.5 טון מעורבות", sub: `${pct(k.vehicleShare.truck, 1)} מכלי הרכב (${pct(k.vehicleShare.nationalTruck, 1)} ארצי)` })}</div>`;
   const sfa = r.sf?.authority?.ages, sfn = r.sf?.national?.ages;
   const pc = (c: number, t: number) => (t > 0 ? (c / t) * 100 : null);
   const fine = sfa && sfn && sfa.known >= 20;
@@ -737,8 +737,8 @@ function pRisk(r: R): string {
   <div class="cols3">
    ${card("נפגעים בני 65+", fmt(k.over65), rk.age65, "ל־10,000 בני 65+ בשנה")}
    ${card("נפגעים בני 0–19", fmt(k.under20), rk.age0_19, "ל־10,000 בני 0–19 בשנה")}
-   ${card("נפגעים בכלים זעירים חשמליים", fmt(k.electric), rk.ebikes, "ל־10,000 תושבים בשנה")}
-   ${card("אופנועים מעורבים", fmt(k.motorcycles), rk.motorcycles, "ל־10,000 תושבים בשנה")}
+   ${card("נפגעים רוכבי כלים זעירים חשמליים", fmt(k.electric), rk.ebikes, "ל־10,000 תושבים בשנה")}
+   ${card("נפגעים רוכבי אופנוע", fmt(k.motorcycles), rk.motorcycles, "ל־10,000 תושבים בשנה")}
    <div class="card"><h3>הולכי רגל נפגעים</h3><div class="kpi" style="border:0;padding:0"><div class="v">${fmt(k.pedestrians)}</div></div><div>${pct(k.pedestrianShare)} מכלל הנפגעים</div></div>
    <div class="card"><h3>משאיות מעל 3.5 טון מעורבות</h3><div class="kpi" style="border:0;padding:0"><div class="v">${fmt(k.trucks)}</div></div><div>${pct(k.vehicleShare.truck, 1)} מכלי הרכב המעורבים (${pct(k.vehicleShare.nationalTruck, 1)} ארצי)</div></div></div>
   ${ageCard}
@@ -790,7 +790,7 @@ function pRanking(r: R): string {
   const ageDefs = h.missing ? [] : fineAge ? FINE_AGE_GROUPS.filter(([key]) => h.rankings[key]?.value != null).map(([key, l]) => [`בני ${rng2(l)}`, "", h.rankings[key]])
     : [["נפגעים בני 65+", "ל־10,000 בני 65+ בשנה", h.rankings.age65], ["נפגעים בני 0–19", "ל־10,000 בני 0–19 בשנה", h.rankings.age0_19], ["נפגעים בני 20–64", "ל־10,000 בני 20–64 בשנה", h.rankings.age20_64]];
   const risk = h.missing ? "" : [...ageDefs,
-    ["נפגעים בכלים זעירים חשמליים", "ל־10,000 תושבים בשנה", h.rankings.ebikes], ["אופנועים מעורבים בתאונות", "ל־10,000 תושבים בשנה", h.rankings.motorcycles]].map(([l, u, x]) => row(l as string, u as string, x)).join("");
+    ["נפגעים רוכבי כלים זעירים חשמליים", "ל־10,000 תושבים בשנה", h.rankings.ebikes], ["נפגעים רוכבי אופנוע", "ל־10,000 תושבים בשנה", h.rankings.motorcycles]].map(([l, u, x]) => row(l as string, u as string, x)).join("");
   const head = `<thead><tr><th>מדד</th><th class="num">${esc(r.meta.name)}</th><th class="num">ממוצע הקבוצה</th><th>מול הממוצע</th><th class="num ctr">מקום בקבוצה</th><th class="num ctr">מקום בארץ</th><th>רבעון ארצי</th></tr></thead>`;
   const body = `
   <div class="card"><h3>מדדי חומרה · ${yrs(r)} · דרכים עירוניות · ל־10,000 תושבים בשנה</h3><table class="t sm tight">${head}<tbody>${sev}</tbody></table></div>
