@@ -2,11 +2,10 @@
 // Hebrew text fragment with its translation from public/i18n/<lang>.json (the fragment list is public/i18n/catalog.json,
 // produced by `npm run i18n:extract`). Names that come from the data (authorities, streets) stay as they are.
 export type Lang = "he" | "en" | "ar" | "ru";
+// English and Russian are paused until further notice (Hebrew and Arabic only); their catalogues stay in public/i18n.
 export const LANGS: { code: Lang; label: string; dir: "rtl" | "ltr" }[] = [
   { code: "he", label: "עברית", dir: "rtl" },
-  { code: "en", label: "English", dir: "ltr" },
   { code: "ar", label: "العربية", dir: "rtl" },
-  { code: "ru", label: "Русский", dir: "ltr" },
 ];
 
 // The default is always Hebrew: the language is chosen per document (picker, or ?lang= for the PDF renderer) and is not remembered.

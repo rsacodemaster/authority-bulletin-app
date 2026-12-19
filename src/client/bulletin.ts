@@ -398,7 +398,11 @@ function pointsMapSvg(r: R): string {
   const dots = [...cell.values()].sort((a, b) => a.n - b.n).map((c) => `<circle cx="${c.x.toFixed(0)}" cy="${c.y.toFixed(0)}" r="${(rad(c.n) * ks).toFixed(1)}" fill="${col(c.n)}" fill-opacity=".95" stroke="#fff" stroke-width="${(1.6 * ks).toFixed(1)}"/>`).join("");
   const all = `${m.minor}${m.secondary}${m.major}`;
   const built = `<path d="${all}" fill="none" stroke="#8db3d9" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/><path d="${all}" fill="none" stroke="#dcebf8" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const roads = `<path d="${m.major}" fill="none" stroke="#c3ccd7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // street schematic over the pale built-up halo: minor streets thin, secondary and main streets heavier (white-cased); widths are corrected for the map scale
+  const sw = (w: number) => (w / Math.max(k, 0.5)).toFixed(2);
+  const roads = `<path d="${m.minor}" fill="none" stroke="#7f98b3" stroke-width="${sw(1.3)}" stroke-linecap="round"/>
+    <path d="${m.secondary}" fill="none" stroke="#fff" stroke-width="${sw(4.6)}" stroke-linecap="round"/><path d="${m.secondary}" fill="none" stroke="#5f7f9f" stroke-width="${sw(2.6)}" stroke-linecap="round"/>
+    <path d="${m.major}" fill="none" stroke="#fff" stroke-width="${sw(7)}" stroke-linecap="round" stroke-linejoin="round"/><path d="${m.major}" fill="none" stroke="#2f4a6b" stroke-width="${sw(4.4)}" stroke-linecap="round" stroke-linejoin="round"/>`;
   const js = m.junctions.slice(0, 10).map((j: R) => `<circle cx="${j.x}" cy="${j.y}" r="${(14 * ks).toFixed(1)}" fill="${COLORS.ink}" stroke="#fff" stroke-width="${(3 * ks).toFixed(1)}"/><text x="${j.x}" y="${(j.y + 5.5 * ks).toFixed(1)}" text-anchor="middle" font-size="${(16 * ks).toFixed(1)}" font-weight="700" fill="#fff">${j.rank}</text>`).join("");
   const kmU = m.mpu ? (1000 / m.mpu) * k : 0, sx = 1000 - 26 - kmU, sy = FH - 24;
   const scale = kmU > 30 && kmU < 460 ? `<g font-size="14" fill="#293272"><path d="M${sx} ${sy}h${kmU}M${sx} ${sy - 5}v10M${sx + kmU} ${sy - 5}v10" stroke="#293272" stroke-width="2"/><text x="${sx + kmU / 2}" y="${sy - 9}" text-anchor="middle">1 ק״מ</text></g>` : "";
@@ -420,7 +424,7 @@ function pointsMapSvg(r: R): string {
   }
   const boxH = y - by + 12;
   return `<svg class="map" viewBox="0 0 1000 ${FH}" data-w="1000" data-h="${FH}" role="img" aria-label="מפת הרשות"><rect width="1000" height="${FH}" fill="#fff"/>
-  <g transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${k.toFixed(4)})">${roads}${built}${dots}${js}</g>${scale}${north}
+  <g transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${k.toFixed(4)})">${built}${roads}${dots}${js}</g>${scale}${north}
   <g transform="scale(1.25)"><rect x="${bx}" y="${by}" width="${X - bx + 12}" height="${boxH}" rx="7" fill="#fff" fill-opacity=".94" stroke="#cfe0ee" stroke-width="1.5"/>${key}</g></svg>`;
 }
 
@@ -789,8 +793,8 @@ function pRanking(r: R): string {
     ["נפגעים בכלים זעירים חשמליים", "ל־10,000 תושבים בשנה", h.rankings.ebikes], ["אופנועים מעורבים בתאונות", "ל־10,000 תושבים בשנה", h.rankings.motorcycles]].map(([l, u, x]) => row(l as string, u as string, x)).join("");
   const head = `<thead><tr><th>מדד</th><th class="num">${esc(r.meta.name)}</th><th class="num">ממוצע הקבוצה</th><th>מול הממוצע</th><th class="num ctr">מקום בקבוצה</th><th class="num ctr">מקום בארץ</th><th>רבעון ארצי</th></tr></thead>`;
   const body = `
-  <div class="card"><h3>מדדי חומרה · ${yrs(r)} · דרכים עירוניות · ל־10,000 תושבים בשנה</h3><table class="t sm tight wrapok">${head}<tbody>${sev}</tbody></table></div>
-  ${risk ? `<div class="card"><h3>קבוצות סיכון · ${rng("01/2021", esc(h.updated))} · כל הנפגעים בשטח השיפוט</h3><table class="t sm tight">${head}<tbody>${risk}</tbody></table>${fineAge ? `<div class="note">גיל: נפגעים ל־10,000 תושבים בקבוצת הגיל בשנה, כל הנפגעים בדרכים עירוניות ${yrs(r)} (נתוני המעורבים). קבוצות הגיל: ${FINE_AGE_GROUPS.map(([, l], i) => `${rng2(l)} ${AGE_NAMES[i]}`).join(" · ")}. בגלל הקבוצה 15–19 בקובצי התאונות, נפגעי 15–17 ו־18–24 מחושבים בחלוקה יחסית (3/5 ו־2/5).</div>` : ""}</div>` : ""}
+  <div class="card"><h3>מדדי חומרה · ${yrs(r)} · דרכים עירוניות · ל־10,000 תושבים בשנה</h3><table class="t sm tight">${head}<tbody>${sev}</tbody></table></div>
+  ${risk ? `<div class="card"><h3>קבוצות סיכון · ${rng("01/2021", esc(h.updated))} · כל הנפגעים בשטח השיפוט</h3><table class="t sm tight">${head}<tbody>${risk}</tbody></table>${fineAge ? `<div class="note">איך מחושב שיעור הגיל: מספר הנפגעים בקבוצת הגיל בשנה (כל הנפגעים בדרכים עירוניות ${yrs(r)}) לכל 10,000 תושבים באותה קבוצת גיל. קבוצות הגיל: ${FINE_AGE_GROUPS.map(([, l], i) => `${rng2(l)} ${AGE_NAMES[i]}`).join(" · ")}. בקובצי התאונות יש קבוצה אחת של בני 15–19, ולכן הנפגעים בה מחולקים בין 15–17 ל־18–24 ביחס של 3 ל־2.</div>` : ""}</div>` : ""}
   <div class="legend"><span>${quartileLight("green")} העיגול הגדול מסמן את מיקום הרשות ביחס לכלל הרשויות בארץ: ירוק = הרבע עם השיעור הנמוך ביותר (טוב), אדום = הרבע עם השיעור הגבוה ביותר</span></div>
   <div class="legend"><span><i style="background:${COLORS.avg}"></i>קו: ממוצע הקבוצה</span><span><i style="background:${COLORS.above}"></i>מעל הממוצע</span><span><i style="background:${COLORS.primary}"></i>מתחת לממוצע</span></div>
   <div class="note">איך קוראים את הטבלאות: ״ממוצע הקבוצה״ הוא ממוצע השיעורים של הרשויות בקבוצת ההשוואה (אותו מגזר וגודל דומה). ״מקום בקבוצה״ הוא מקום הרשות בקבוצת ההשוואה, ו״מקום בארץ״ הוא מקומה בין כל הרשויות בדירוג הארצי; מקום 1 = השיעור הנמוך ביותר.</div>
