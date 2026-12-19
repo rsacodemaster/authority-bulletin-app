@@ -4,7 +4,7 @@
 // Fonts: only fonts built into Windows and macOS (Arial, Arial Black), so the deck looks the same on any computer.
 import PptxGenJS from "pptxgenjs";
 import JSZip from "jszip";
-import { mapFrameH, mapSvg, streetMapOnlySvg, zoneMapSvg } from "./bulletin.ts";
+import { COVER_BRUSH, mapFrameH, mapSvg, streetMapOnlySvg, zoneMapSvg } from "./bulletin.ts";
 import { setChartDir } from "./charts.ts";
 import { ICON, type IconName } from "./widgets.ts";
 import { OWN, currentLang, ensureLang, langDir, localizeSync, type Lang } from "./i18n.ts";
@@ -78,7 +78,6 @@ function fit(s: PptxGenJS.Slide, a: Img, x: number, y: number, w: number, h: num
 }
 
 const BULB = `<svg viewBox="0 0 24 24" fill="none" stroke="#105194" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>`;
-const WAVE = `<svg viewBox="0 0 1333 240" preserveAspectRatio="none"><path d="M0,120 C180,30 360,40 560,110 S960,230 1160,140 S1300,70 1333,80 L1333,240 L0,240 Z" fill="#fff"/></svg>`;
 
 export async function exportPptx(r0: R): Promise<void> {
   LANG = currentLang();
@@ -96,7 +95,7 @@ export async function exportPptx(r0: R): Promise<void> {
   const [bg, emblem, mot, ralbad, logo, bulb, wave] = await Promise.all([
     asset("assets/page-bg.jpg"), asset("assets/emblem.png"), asset("assets/mot.png"), asset("assets/ralbad.png"), asset(`/api/logo/${r.meta.code}`),
     svgToPng(BULB, 96, 96, null).then((d): Img => ({ data: d, w: 96, h: 96 })).catch(() => null),
-    svgToPng(WAVE, 1333, 240, null).then((d): Img => ({ data: d, w: 1333, h: 240 })).catch(() => null),
+    svgToPng(COVER_BRUSH, 1333, 267, null).then((d): Img => ({ data: d, w: 1333, h: 267 })).catch(() => null),
   ]);
 
   // Line icons of the bulletin (src/client/widgets.ts) rendered once as PNG in the tile blue.
@@ -173,7 +172,7 @@ export async function exportPptx(r0: R): Promise<void> {
   // ---------- cover ----------
   const cover = guard(p.addSlide());
   cover.background = { color: C.cover };
-  fit(cover, wave, 0, 5.3, 13.33, 2.4);
+  fit(cover, wave, 0, 4.83, 13.33, 2.67);
   cover.addShape(p.ShapeType.rect, { x: 0, y: 7.0, w: 13.33, h: 0.5, fill: { color: C.white }, line: { color: C.white } });
   fit(cover, emblem, 11.75, 0.4, 1.15, 1.25, "right");
   if (logo) { cover.addShape(p.ShapeType.roundRect, { x: 0.45, y: 0.4, w: 2.4, h: 1.35, fill: { color: C.white }, line: { color: C.white }, rectRadius: 0.15 }); fit(cover, logo, 0.55, 0.47, 2.2, 1.2); }
