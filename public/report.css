@@ -257,7 +257,7 @@ body.pdf #bulletin .page { margin: 0; box-shadow: none; }
 #bulletin .rl .rbar i { display: block; height: 100%; background: #c8ced9; border-radius: 1mm; }
 #bulletin .rl .rv { text-align: left; direction: ltr; font-weight: 800; }
 #bulletin .rl .rp { font-size: 6pt; color: #7a849a; text-align: left; direction: ltr; }
-#bulletin .rl.rhead .rbar { background: none; }
+#bulletin .rl.rhead .rbar { background: none; height: 0; }
 #bulletin .rl.me { background: #dcebfb; border-radius: 1mm; padding: .6mm 0; }
 #bulletin .rl.me .rbar i { background: #369fd9; }
 #bulletin .rl.best .rbar i { background: #2e9e5b; } #bulletin .rl.best .rv, #bulletin .rl.best .rt { color: #1f7f45; }

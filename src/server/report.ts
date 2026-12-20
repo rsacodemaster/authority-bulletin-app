@@ -593,7 +593,7 @@ export function buildReport(code: number) {
         own: exc.filter((x) => x.code === code),
         inGroup: exc.filter((x) => x.code !== code && memberCodes.has(x.code)),
         sizeAnchor: method(2), tenK: method(7),
-        source: "הלמ״ס, קובץ היישובים 2025 (bycode2025) ומפתח הסמלים (index2025)",
+        source: "הלמ״ס",
       };
     }
 

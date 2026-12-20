@@ -368,7 +368,7 @@ function rankList(members: R[], selfCode: number, total: number, max: number, me
     const at = sorted.findIndex((x: R) => x.rate <= median);
     rows.splice(at < 0 ? rows.length : at, 0, line);
   }
-  rows.unshift(`<div class="rl rhead"><span class="rn"></span><span class="rt"></span><span class="rbar"></span><b class="rv">שיעור</b><span class="rp">תושבים</span></div>`);
+  rows.unshift(`<div class="rl rhead"><span class="rn"></span><span class="rt"></span><span class="rbar nobar"></span><b class="rv">שיעור</b><span class="rp">תושבים</span></div>`);
   return `<div class="rlist">${rows.join("")}</div>`;
 }
 
