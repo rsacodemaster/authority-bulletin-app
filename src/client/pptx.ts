@@ -14,7 +14,7 @@ import { exportFileName } from "../shared/filename.ts";
 type R = any;
 
 const C = {
-  navy: "293272", teal: "00A388", red: "EE8B8B", tile: "105194", blue: "369FD9", sky: "9ACAE8", pale: "CFE6F6", card: "EBF5FD", cover: "4390CE", sub: "2F80C8",
+  navy: "293272", teal: "293272", red: "EE8B8B", tile: "105194", blue: "369FD9", sky: "9ACAE8", pale: "CFE6F6", card: "EBF5FD", cover: "4390CE", sub: "2F80C8",
   num: "DFECF7", muted: "6B7A90", above: "E0604E", line: "C9DCEE", white: "FFFFFF",
 };
 const FONT = "Arial", HEAVY = "Arial", MED = "Arial", NUMF = "Arial Black";
@@ -241,7 +241,7 @@ export async function exportPptx(r0: R): Promise<void> {
         s.addText([
           { text: "מקרא", options: { bold: true, fontSize: 14, breakLine: true } },
           { text: "רחוב ראשי · רחוב משני · כבישים סביב העיר (באפור)", options: { fontSize: 11, color: C.muted, breakLine: true } },
-          { text: "נקודה = תאונה קטלנית או קשה; צבע לפי מספר התאונות באותו מקום (ירוק 1, צהוב 2–4, אדום 5+)", options: { fontSize: 11, color: C.muted, breakLine: true } },
+          { text: "נקודה = תאונה קטלנית או קשה; צבע לפי מספר התאונות באותו מקום (כחול 1, צהוב 2–4, אדום 5+)", options: { fontSize: 11, color: C.muted, breakLine: true } },
           { text: " ", options: { fontSize: 6, breakLine: true } },
           { text: "צמתים מובילים", options: { bold: true, fontSize: 13, breakLine: true } },
           ...listed.map((j: R) => ({ text: `${j.rank}.  ${String(jn[j.rank - 1].name)}`, options: { fontSize: 11, breakLine: true } })),
@@ -300,7 +300,7 @@ export async function exportPptx(r0: R): Promise<void> {
 
     // 1 · road users
     {
-      const s = slide("משתמשי דרך נפגעים", `${nm} · נפגעים חמור לפי סוג משתמש דרך, קבוצת גיל, מגדר וחברה`);
+      const s = slide("משתמשי דרך נפגעים", `${nm} · הרוגים ופצועים קשה לפי סוג משתמש דרך, קבוצת גיל, מגדר וחברה`);
       const vA = sh(vul(A), A.ksi), vN = sh(vul(N), N.ksi);
       kpis(s, [[fmt(A.ksi), `הרוגים ופצועים קשה ${years}`], [fmt(A.killed), "מהם הרוגים"], [pct(vA), "משתמשי דרך פגיעים (הולכי רגל, דו־גלגלי)"], [pct(vN), natName]]);
       const rows = A.users.map((u: R, i: number) => ({ label: u.label, a: sh(u.total, A.ksi), b: sh(N.users[i].total, N.ksi), cnt: u.total }))
@@ -310,7 +310,7 @@ export async function exportPptx(r0: R): Promise<void> {
       bar(s, A.ages.labels, [{ name: nm, values: A.ages.counts.map((c: number) => round1(sh(c, A.ages.known))), color: C.blue }, { name: "ארצי", values: N.ages.counts.map((c: number) => round1(sh(c, N.ages.known))), color: C.navy }],
         { x: 0.35, y: 2.8, w: 6.25, h: 3.3, title: `גיל (${A.ages.known} שגילם ידוע, %)`, pct: true });
       const g = A.gender, gn = N.gender, rs = A.residents;
-      const resKnown = rs ? rs.resident + rs.outside : 0;
+      const resKnown = rs ? rs.resident + rs.outside + (rs.unknown ?? 0) : 0;
       insight(s, `${fmt(sh(g.male, g.male + g.female), 0)}% מהנפגעים הקשים גברים (${fmt(sh(gn.male, gn.male + gn.female), 0)}% ארצי).${resKnown ? ` ${fmt(sh(rs.resident, resKnown), 0)}% הם תושבי הרשות; ${fmt(A.residentsAway.total)} מתושבי הרשות נפגעו קשה מחוץ לרשות.` : ""}`, 6.25, 0.72);
       note(s, src);
     }

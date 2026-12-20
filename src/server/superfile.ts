@@ -25,7 +25,7 @@ const PED_AGE_BINS: [number, number, string][] = AGE_BANDS;
 const bin = (bins: [number, number, string][], a: number | null) => (a === null ? -1 : bins.findIndex(([lo, hi]) => a >= lo && a <= hi));
 
 export const VICTIMS = [{ key: "ped", label: "הולכי רגל" }, { key: "two", label: "אופניים וקורקינט חשמליים" }, { key: "moto", label: "אופנוע וקטנוע" }, { key: "car", label: "רכב פרטי ומונית" }, { key: "other", label: "אחר" }] as const;
-export const HITTERS = [{ key: "heavy", label: "משאית / מסחרי" }, { key: "bus", label: "אוטובוס" }, { key: "car", label: "רכב פרטי / מונית" }, { key: "moto", label: "אופנוע" }, { key: "two", label: "אופניים / חשמליים" }, { key: "none", label: "ללא צד שני" }] as const;
+export const HITTERS = [{ key: "heavy", label: "משאית / מסחרי" }, { key: "bus", label: "אוטובוס" }, { key: "car", label: "רכב פרטי / מונית" }, { key: "moto", label: "אופנוע וקטנוע" }, { key: "two", label: "אופניים / חשמליים" }, { key: "none", label: "ללא צד שני" }] as const;
 const victimClass = (g: GroupKey): (typeof VICTIMS)[number]["key"] => (g === "ped" ? "ped" : g === "micro" || g === "bike" ? "two" : g === "moto" ? "moto" : g === "car" ? "car" : "other");
 const hitterClass = (g: GroupKey): (typeof HITTERS)[number]["key"] => (g === "heavy" ? "heavy" : g === "bus" ? "bus" : g === "moto" ? "moto" : g === "micro" || g === "bike" ? "two" : "car");
 const HITTER_PRIORITY = ["heavy", "bus", "car", "moto", "two"];
@@ -102,14 +102,16 @@ function aggregate(rows: P[], years: number[], locs: number[] | null) {
   const ksiAcc = [...byAcc.values()].filter((ps) => ps.some((r) => r.sev && KSI_LABELS.has(r.sev)));
   const matrix = VICTIMS.map(() => HITTERS.map(() => 0));
   for (const ps of ksiAcc) {
-    const drivers = ps.filter((r) => r.it === "נהג" || r.it === "רוכב").map((r) => groupOf(r.ru));
+    // "בעל רכב" (the vehicle's owner, e.g. a driver who left the scene) is a vehicle in the accident too: without it a pedestrian hit by such a car was "no other party" (#166)
+    const drivers = ps.filter((r) => r.it === "נהג" || r.it === "רוכב" || r.it === "בעל רכב").map((r) => groupOf(r.ru));
     for (const v of ps) {
       if (!v.sev || !KSI_LABELS.has(v.sev)) continue;
       const vg = groupOf(v.ru);
       const others = [...drivers];
       if (v.it !== "הולך רגל") { const k = others.indexOf(vg); if (k >= 0) others.splice(k, 1); } // own vehicle's driver is not the "other party"
-      const classes = others.map(hitterClass);
-      const h = HITTER_PRIORITY.find((c) => classes.includes(c as never)) ?? "none";
+      // an unclassified vehicle ("other / unknown") ranks below a known one: a motorcycle next to it is the other party, not a car (#166)
+      const classes = others.map((g) => (g === "other" ? "unk" : hitterClass(g)));
+      const h = HITTER_PRIORITY.find((c) => classes.includes(c as never)) ?? (classes.includes("unk" as never) ? "car" : "none");
       matrix[VICTIMS.findIndex((x) => x.key === victimClass(vg))]![HITTERS.findIndex((x) => x.key === h)]!++;
     }
   }

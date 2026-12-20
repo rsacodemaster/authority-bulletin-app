@@ -504,7 +504,13 @@ export function buildReport(code: number) {
 
     // pedestrians (accident_type 1369 = pedestrian hit)
     const P = `${L} AND ${FS} AND accident_type=1369`;
+    // counted per person from the person-level file when it is loaded: the accident table sums every severely injured person of an accident
+    // in which a pedestrian was hit (passengers too) and lags behind for the latest months (Yavne 2025: 10 against 11) (#166)
     const pByYear = years.map((y) => {
+      if (tableExists("sf_persons")) {
+        const r = q1(`SELECT SUM(inj_sev='הרוג') k, SUM(inj_sev='פצוע קשה') s FROM sf_persons WHERE loc IN (${(regional ? councilLocalities(code).map((l) => l.code) : [code]).join(",")}) AND year=? AND road_user='הולך רגל'`, y)!;
+        return { year: y, killed: n(r.k) ?? 0, severe: n(r.s) ?? 0 };
+      }
       const r = q1(`SELECT SUM(killed) k, SUM(severe) s FROM accidents WHERE ${P} AND year=?`, code, y)!;
       return { year: y, killed: n(r.k) ?? 0, severe: n(r.s) ?? 0 };
     });

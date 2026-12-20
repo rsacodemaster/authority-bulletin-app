@@ -49,7 +49,9 @@ export async function importAccidents(file: string, filename: string): Promise<I
     const stmt = ins();
     const add = (get: (k: string) => unknown) => {
       const killed = num(get("Total_Killed_Injuries")) ?? 0;
-      const severe = num(get("Total_Severe_Injuries")) ?? 0;
+      // a severe accident (code 812) has at least one severely injured person; in the latest months the accident file's injury count
+      // lags behind the person-level file (Umm al-Fahm 2025: 4 against 5), so the count is never lower than one for such an accident (#166)
+      const severe = Math.max(num(get("Total_Severe_Injuries")) ?? 0, num(get("Accident_Severity_Code")) === 812 ? 1 : 0);
       const sev = killed > 0 ? "fatal" : severe > 0 ? "severe" : "light";
       stmt.run(
         num(get("Accident_Id")), num(get("CBS_Accident_Id")), dateStr(get("Accident_Event_Date")), timeStr(get("Accident_Beginning_Time")),
