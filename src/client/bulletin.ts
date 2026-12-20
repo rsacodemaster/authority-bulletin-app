@@ -84,6 +84,15 @@ const srcNote = (_r: R, extra = "") => (extra.trim() ? `<div class="note">${extr
 const SMALL_NUMBERS = "אחוז שינוי גבוה ממספרים קטנים עלול להטעות: ברשות עם מעט תאונות, מקרה אחד משנה את האחוז משמעותית.";
 const kpi = (v: string, l: string, cls = "") => `<div class="kpi${cls === "red" ? " dark" : ""}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
 const natLabel = (r: R) => (r.regional ? "כלל הדרכים בישראל" : "דרכים עירוניות בישראל");
+/** Street network by posted speed / lanes: the authority against the national network (#23: the up-to-30 km/h class is shown for both). */
+const netSpeed = (r: R, nw: R, rowH: number) => {
+  const a = nw.speedPct, b = nw.speedPctNat;
+  return pairBars([{ label: "עד 30 קמ״ש", a: a.s30, b: b?.s30 ?? null }, { label: "40 קמ״ש", a: a.s40, b: b?.s40 ?? null }, { label: "50 קמ״ש", a: a.s50, b: b?.s50 ?? null }, { label: "60 קמ״ש ומעלה", a: a.s60, b: b?.s60 ?? null }], "%", false, 360, rowH + 8) + legendAuth(r.meta.name, natLabel(r));
+};
+const netLanes = (r: R, nw: R, rowH: number) => {
+  const a = nw.lanesPct, b = nw.lanesPctNat;
+  return pairBars([{ label: "נתיב אחד", a: a.l1, b: b?.l1 ?? null }, { label: "2 נתיבים", a: a.l2, b: b?.l2 ?? null }, { label: "3 נתיבים ומעלה", a: a.l3, b: b?.l3 ?? null }], "%", false, 360, rowH + 8) + legendAuth(r.meta.name, natLabel(r));
+};
 /** Keeps an age range such as "0–14" in left-to-right order inside Hebrew text. */
 const rng2 = (s: string) => `<span class="nb">⁦${s}⁩</span>`;
 const rng = (a: unknown, b: unknown) => `\u2066${a}\u00a0-\u00a0${b}\u2069`; // no-break spaces: a year range never wraps
@@ -275,8 +284,8 @@ function pRoadR(r: R): string {
     ["מרובת מסלולים עם מפרדה", "דו־סטרית", "חד־סטרית"])}</div>`;
   const dark = `<div class="cols"><div class="sumcard dark"><div class="stt">תאונות קטלניות וקשות<br/>בשעות החשכה</div><div class="sbig">${pct(d.dark.pct)}</div><div class="ssub">מכלל התאונות הקטלניות והקשות</div></div>
     <div class="sumcard"><div class="stt">מצב התאורה במקום התאונה<br/>בתאונות בחשכה</div><div class="sbig sm">${fmt(d.dark.lightingWorked)} <small>תאונות עם תאורה פועלת</small></div><div class="ssub b">${fmt(d.dark.count - d.dark.lightingWorked - d.dark.lightingUnknown)} תאונות שהתאורה בהן לא פעלה או לא הייתה קיימת</div><div class="sfoot">על ${fmt(d.dark.lightingUnknown)} תאונות קטלניות וקשות בחשכה אין מידע על התאורה</div></div></div>`;
-  const netCards = nw ? `<div class="cols"><div class="card"><h3>רשת הרחובות לפי מהירות מותרת (${fmt(nw.totalKm)} ק״מ)</h3>${hbars([{ label: "עד 30 קמ״ש", v: nw.speedPct.s30 }, { label: "40 קמ״ש", v: nw.speedPct.s40 }, { label: "50 קמ״ש", v: nw.speedPct.s50 }, { label: "60 קמ״ש ומעלה", v: nw.speedPct.s60 }], { unit: "%", decimals: 0, rowH: 22 })}</div>
-    ${nw.lanesPct ? `<div class="card"><h3>רשת הרחובות לפי מספר נתיבים</h3>${hbars([{ label: "נתיב אחד", v: nw.lanesPct.l1 }, { label: "2 נתיבים", v: nw.lanesPct.l2 }, { label: "3 נתיבים ומעלה", v: nw.lanesPct.l3 }], { unit: "%", decimals: 0, rowH: 22 })}</div>` : ""}</div>` : "";
+  const netCards = nw ? `<div class="cols"><div class="card"><h3>רשת הרחובות לפי מהירות מותרת (${fmt(nw.totalKm)} ק״מ)</h3>${netSpeed(r, nw, 22)}</div>
+    ${nw.lanesPct ? `<div class="card"><h3>רשת הרחובות לפי מספר נתיבים</h3>${netLanes(r, nw, 22)}</div>` : ""}</div>` : "";
   const ins = insights("road", [
     `${pct(d.speed.upTo50Pct)} מהתאונות הקטלניות והקשות (שהמהירות המותרת בהן ידועה) אירעו בדרכים עד 50 קמ״ש; ${pct(d.speed.over60Pct)} בדרכים של 60 קמ״ש ומעלה (${pct(d.speed.nationalOver60Pct)} בדרכים העירוניות בישראל).`,
     `${pct(rt.multiPct)} מהתאונות הקטלניות והקשות אירעו בדרכים מרובות מסלולים עם מפרדה (${pct(rt.national.multiPct)} בדרכים העירוניות בישראל).`,
@@ -682,9 +691,9 @@ function pRoad(r: R): string {
   <div class="card"><h3>סוג הדרך (${d.roadType.known} תאונות שהסוג ידוע)</h3>
   ${pairBars([{ label: "חד־סטרית", a: d.roadType.oneWayPct, b: d.roadType.national.oneWayPct }, { label: "דו־סטרית", a: d.roadType.twoWayPct, b: d.roadType.national.twoWayPct }, { label: "מרובת מסלולים עם מפרדה", a: d.roadType.multiPct, b: d.roadType.national.multiPct }], "%", true)}${legendAuth(r.meta.name, natLabel(r))}</div></div>
   ${nw ? `<div class="cols"><div class="card"><h3>רשת הרחובות לפי מהירות מותרת (${fmt(nw.totalKm)} ק״מ)</h3>
-    ${hbars([{ label: "עד 30 קמ״ש", v: nw.speedPct.s30 }, { label: "40 קמ״ש", v: nw.speedPct.s40 }, { label: "50 קמ״ש", v: nw.speedPct.s50 }, { label: "60 קמ״ש ומעלה", v: nw.speedPct.s60 }], { unit: "%", decimals: 0 })}
+    ${netSpeed(r, nw, 36)}
     <div class="note">% מאורך הרחובות שהמהירות בהם ידועה (${pct(nw.knownPct)}). מקור: חברת מפה (שכבת הרחובות).</div></div>
-    ${nw.lanesPct ? `<div class="card"><h3>רשת הרחובות לפי מספר נתיבים</h3>${hbars([{ label: "נתיב אחד", v: nw.lanesPct.l1 }, { label: "2 נתיבים", v: nw.lanesPct.l2 }, { label: "3 נתיבים ומעלה", v: nw.lanesPct.l3 }], { unit: "%", decimals: 0 })}
+    ${nw.lanesPct ? `<div class="card"><h3>רשת הרחובות לפי מספר נתיבים</h3>${netLanes(r, nw, 36)}
     <div class="note">% מאורך הרחובות שמספר הנתיבים בהם ידוע (לפי סימון הנתיבים בשכבה). מספר הנתיבים מסומן ב־${pct(nw.lanesKnownPct)} מרשת הרחובות בלבד, ולכן הנתונים חלקיים; חלק מהקטעים עם 3 נתיבים ומעלה הם נתיבי כניסה וצמתים.</div></div>` : ""}</div>` : ""}
   <div class="card"><h3>שעות החשכה</h3><div class="kpis">${kpi(pct(d.dark.pct), "מהתאונות הקטלניות והקשות בחשכה")}${kpi(pct(d.dark.nationalPct), "ארצי (עירוני)")}${kpi(fmt(d.dark.count), "תאונות בחשכה")}${kpi(fmt(d.dark.lightingWorked), "התאורה פעלה")}${kpi(fmt(d.dark.lightingUnknown), "אין מידע על התאורה")}</div></div>
   <div class="insight">${pct(d.speed.upTo50Pct)} מהתאונות הקטלניות והקשות (שהמהירות המותרת בהן ידועה) אירעו בדרכים עד 50 קמ״ש. ${pct(d.speed.over60Pct)} אירעו בדרכים של 60 קמ״ש ומעלה (${pct(d.speed.nationalOver60Pct)} בדרכים העירוניות בישראל).</div>

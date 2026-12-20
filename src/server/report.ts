@@ -472,6 +472,19 @@ export function buildReport(code: number) {
             SUM(CASE WHEN dual=1 THEN len/2.0 ELSE len END) m FROM gis_segments WHERE city IN (${cityList}) GROUP BY 1`);
         const lm = (b: string) => n(lanes.find((r) => r.b === b)?.m) ?? 0;
         const lk = lm("1") + lm("2") + lm("3");
+        // national reference: the whole street network of the layer (all localities), same rules
+        const nat = memo("netNat", () => {
+          const rs = q(`SELECT CASE WHEN speed IS NULL OR speed<=0 THEN 'u' WHEN speed<=30 THEN '30' WHEN speed<=40 THEN '40' WHEN speed<=50 THEN '50' ELSE '60' END b,
+              SUM(CASE WHEN dual=1 THEN len/2.0 ELSE len END) m FROM gis_segments WHERE city>0 GROUP BY 1`);
+          const ls = q(`SELECT CASE WHEN lanes IS NULL THEN 'u' WHEN lanes<=1 THEN '1' WHEN lanes=2 THEN '2' ELSE '3' END b,
+              SUM(CASE WHEN dual=1 THEN len/2.0 ELSE len END) m FROM gis_segments WHERE city>0 GROUP BY 1`);
+          const g = (arr: Record<string, unknown>[], b: string) => n(arr.find((r) => r.b === b)?.m) ?? 0;
+          const k = g(rs, "30") + g(rs, "40") + g(rs, "50") + g(rs, "60"), lk2 = g(ls, "1") + g(ls, "2") + g(ls, "3");
+          return {
+            speed: k ? { s30: (g(rs, "30") / k) * 100, s40: (g(rs, "40") / k) * 100, s50: (g(rs, "50") / k) * 100, s60: (g(rs, "60") / k) * 100 } : null,
+            lanes: lk2 ? { l1: (g(ls, "1") / lk2) * 100, l2: (g(ls, "2") / lk2) * 100, l3: (g(ls, "3") / lk2) * 100 } : null,
+          };
+        });
         // totalKm stays on the same (GIS, divided roads counted once) base as the speed/lane percentages shown beside it;
         // the street-length file is used only for per-street lengths (hotspots).
         const gisTotal = known + m("u"), totalM = gisTotal;
@@ -479,6 +492,7 @@ export function buildReport(code: number) {
           totalKm: totalM / 1000, knownPct: (known / gisTotal) * 100,
           speedPct: { s30: (m("30") / known) * 100, s40: (m("40") / known) * 100, s50: (m("50") / known) * 100, s60: (m("60") / known) * 100 },
           lanesPct: lk ? { l1: (lm("1") / lk) * 100, l2: (lm("2") / lk) * 100, l3: (lm("3") / lk) * 100 } : null,
+          speedPctNat: nat.speed, lanesPctNat: nat.lanes,
           // lane markings exist only on part of the network (mostly junction approaches and arterials): share of the total length
           lanesKnownPct: (lk / (known + m("u"))) * 100,
         };
