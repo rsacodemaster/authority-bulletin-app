@@ -354,7 +354,7 @@ function pRiskR(r: R): string {
 /** Ranked list in the baseline's style: place, name, bar (green = best, red = worst, blue = this authority), value and population. */
 const medianOf = (v: number[]) => { const a = [...v].sort((x, y) => x - y), n = a.length; return n ? (n % 2 ? a[(n - 1) / 2]! : (a[n / 2 - 1]! + a[n / 2]!) / 2) : null; };
 function rankList(members: R[], selfCode: number, total: number, max: number, median: number | null = null): string {
-  const sorted = [...members].sort((a: R, b: R) => b.rate - a.rate); // highest rate (the worst place) first, as the title speaks of killed and injured (#167)
+  const sorted = [...members].sort((a: R, b: R) => a.rate - b.rate); // lowest rate (the safest, place 1) first
   const firstRate = Math.min(...sorted.map((x: R) => x.rate)), lastRate = max;
   const rows = sorted.map((x: R) => {
     const place = x.place ?? null;
@@ -362,10 +362,10 @@ function rankList(members: R[], selfCode: number, total: number, max: number, me
     const cls = [x.code === selfCode ? "me" : "", x.rate === firstRate ? "best" : x.rate === lastRate ? "worst" : ""].filter(Boolean).join(" ");
     return `<div class="rl ${cls}"><span class="rn">${place ?? ""}</span><span class="rt">${esc(x.name)}</span><span class="rbar"><i style="width:${Math.max(2, (x.rate / (max || 1)) * 100)}%"></i></span><b class="rv">${fmt(x.rate, 2)}</b><span class="rp">${fmt(roundPopUp(x.population), 0)}</span></div>`;
   });
-  // Horizontal dashed line at the group median: before the first row whose rate is at or below it (the rows are ordered worst to best).
+  // Horizontal dashed line at the group median: before the first row whose rate is above it (the rows are ordered best to worst).
   if (median !== null) {
     const line = `<div class="rmed"><span>חציון הקבוצה ${fmt(median, 2)}</span></div>`;
-    const at = sorted.findIndex((x: R) => x.rate <= median);
+    const at = sorted.findIndex((x: R) => x.rate > median);
     rows.splice(at < 0 ? rows.length : at, 0, line);
   }
   rows.unshift(`<div class="rl rhead"><span class="rn"></span><span class="rt"></span><span class="rbar nobar"></span><b class="rv">שיעור</b><span class="rp">תושבים</span></div>`);
@@ -386,7 +386,7 @@ function pPeersR(r: R): string {
   <div class="cols"><div class="card tint"><h3>מה המדד?</h3><div class="sm">הרוגים ופצועים קשה על כל 10,000 תושבים בשנה, בממוצע לשנים ${yrs(r)}. למשל, ${fmt(p.value, 2)} פירושו שבכל שנה נהרגו או נפצעו קשה ${fmt(p.value, 2)} בני אדם על כל 10,000 תושבים ב${esc(r.meta.name)}. מקום 1 = השיעור הנמוך ביותר.</div></div>
   <div class="card tint"><h3>מול מי משווים, ולמה?</h3><div class="sm">${esc(r.meta.name)} נמצאת בקבוצה: <b>${esc(p.groupLabel)}</b> – ${p.size} רשויות. ${r.regional ? "ההשוואה היא לשאר המועצות האזוריות, כולל הדרכים הבין־עירוניות בשטחן." : "ההשוואה היא לרשויות מאותו מגזר ובגודל דומה, ולא לכלל הארץ."}</div></div></div>
   <div class="card"><div class="chead"><h3>בקבוצת ההשוואה: הרוגים ופצועים קשה ל־10,000 תושבים בשנה</h3><span class="rankn">מקום ${p.rank} מתוך ${p.rankOf}</span></div>
-  ${rankList(shownMembers.slice().map((x: R) => ({ ...x, place: sortedM.length - sortedM.indexOf(x) })), r.meta.code, p.members.length, Math.max(...sortedM.map((x: R) => x.rate)), medianOf(p.members.map((x: R) => x.rate)))}
+  ${rankList(shownMembers.slice().reverse().map((x: R) => ({ ...x, place: sortedM.length - sortedM.indexOf(x) })), r.meta.code, p.members.length, Math.max(...sortedM.map((x: R) => x.rate)), medianOf(p.members.map((x: R) => x.rate)))}
   ${shownMembers.length < p.members.length ? `<div class="note">מוצגות ${shownMembers.length} מתוך ${p.members.length} הרשויות בקבוצה: 3 הנמוכות, 3 הגבוהות והרשויות הקרובות ל${esc(r.meta.name)}.</div>` : ""}
   ${chips([["#2e9e5b", "המקום הראשון (השיעור הנמוך ביותר)"], ["#d64541", "המקום האחרון"], [COLORS.accent, r.meta.name]])}</div>
   ${rankbox}
