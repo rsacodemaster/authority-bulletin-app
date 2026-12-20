@@ -129,6 +129,8 @@ function computeRates(years: number[]): Rates {
       SUM(CASE WHEN ${FS} THEN 1 ELSE 0 END) fs,
       SUM(CASE WHEN accident_type=1369 THEN killed+severe ELSE 0 END) ped
       FROM accidents WHERE is_urban=1 AND year BETWEEN ? AND ? GROUP BY locality, year`, years[0]!, years[years.length - 1]!);
+  // killed / severely injured persons from the person-level file (more accurate than the accident table, #167)
+  const sfKs = tableExists("sf_persons") ? new Map(q(`SELECT loc, SUM(inj_sev='הרוג') k, SUM(inj_sev='פצוע קשה') s FROM sf_persons WHERE year BETWEEN ? AND ? GROUP BY loc`, years[0]!, years[years.length - 1]!).map((r) => [Number(r.loc), r])) : null;
   const acc = new Map<number, { k: number; s: number; fs: number; ped: number; popSum: number }>();
   for (const r of rows) {
     const code = Number(r.locality);
@@ -136,6 +138,8 @@ function computeRates(years: number[]): Rates {
     a.k += Number(r.k); a.s += Number(r.s); a.fs += Number(r.fs); a.ped += Number(r.ped);
     acc.set(code, a);
   }
+  const sfFs = tableExists("sf_persons") ? new Map(q(`SELECT loc, COUNT(DISTINCT CASE WHEN acc_sev IN ('קטלנית','קשה') THEN acc END) c FROM sf_persons WHERE year BETWEEN ? AND ? GROUP BY loc`, years[0]!, years[years.length - 1]!).map((r) => [Number(r.loc), Number(r.c)])) : null;
+  if (sfKs) for (const [code, r] of sfKs) { const a = acc.get(code); if (a) { a.k = Number(r.k); a.s = Number(r.s); if (sfFs?.has(code)) a.fs = sfFs.get(code)!; } }
   const out: Rates = {};
   for (const au of listAuthorities()) {
     if (!isLocalOrCity(au)) continue;
@@ -329,7 +333,13 @@ export function buildReport(code: number) {
     const byYear = years.map((y) => {
       const r = q1(`SELECT SUM(severity_code=811) f, SUM(severity_code=812) s, SUM(severity_code=813) l,
          SUM(killed) k, SUM(severe) sv, SUM(light_inj) li FROM accidents WHERE ${L} AND year=?`, code, y)!;
-      return { year: y, fatal: n(r.f) ?? 0, severe: n(r.s) ?? 0, light: n(r.l) ?? 0, killed: n(r.k) ?? 0, severeInjured: n(r.sv) ?? 0, lightInjured: n(r.li) ?? 0 };
+      // killed and severely injured persons come from the person-level file (urban roads only) when it is loaded: it is the more accurate
+      // count; the accident table lags behind for the latest months (#167). Regional councils (all roads) keep the accident table.
+      const sf = !regional && tableExists("sf_persons") ? q1(`SELECT SUM(inj_sev='הרוג') k, SUM(inj_sev='פצוע קשה') s FROM sf_persons WHERE loc=? AND year=?`, code, y) : null;
+      // fatal / severe accident counts likewise (distinct accidents of the person-level file): Tel Aviv 2025 has 194 severe accidents there
+      // against 188 in the lagging accident table (#167)
+      const sfAcc = sf ? q1(`SELECT COUNT(DISTINCT CASE WHEN acc_sev='קטלנית' THEN acc END) f, COUNT(DISTINCT CASE WHEN acc_sev='קשה' THEN acc END) s FROM sf_persons WHERE loc=? AND year=?`, code, y) : null;
+      return { year: y, fatal: sfAcc ? n(sfAcc.f) ?? 0 : n(r.f) ?? 0, severe: sfAcc ? n(sfAcc.s) ?? 0 : n(r.s) ?? 0, light: n(r.l) ?? 0, killed: sf ? n(sf.k) ?? 0 : n(r.k) ?? 0, severeInjured: sf ? n(sf.s) ?? 0 : n(r.sv) ?? 0, lightInjured: n(r.li) ?? 0 };
     });
     const tot = (k: "fatal" | "severe" | "light" | "killed" | "severeInjured" | "lightInjured") => byYear.reduce((t, r) => t + r[k], 0);
     const junc = q(`SELECT severity_code sc, is_junction j, COUNT(*) c FROM accidents WHERE ${L} AND ${FS} GROUP BY 1,2`, code);
@@ -355,7 +365,7 @@ export function buildReport(code: number) {
     // row (one year only) is the fallback
     const natPopFixed = n(q1(`SELECT ${ident(C.pop() ?? "x")} v FROM ${PHYS} WHERE ${national}`)?.v) ?? 0;
     const natPopOf = (y: number) => (tableExists("authority_master") && hasColumn("authority_master", `pop_${y}`) ? n(q1(`SELECT SUM(pop_${y}) v FROM authority_master`)?.v) : null) || natPopFixed;
-    const natRows = q(`SELECT year, SUM(killed+severe) c FROM accidents WHERE ${NAT} GROUP BY year`);
+    const natRows = !regional && tableExists("sf_persons") ? q(`SELECT year, COUNT(*) c FROM sf_persons WHERE inj_sev IN ('הרוג','פצוע קשה') GROUP BY year`) : q(`SELECT year, SUM(killed+severe) c FROM accidents WHERE ${NAT} GROUP BY year`);
     const rate = years.map((y, i) => {
       const nat = n(natRows.find((r) => Number(r.year) === y)?.c) ?? 0;
       const b = byYear[i]!;
