@@ -25,6 +25,8 @@ export interface MapData {
 }
 export interface StreetBase {
   nb: { major: string; secondary: string; minor: string };
+  /** industrial areas (GISrael IS_CTY, TYPE 33/34): of this city, and of the neighbouring ones, as closed SVG paths */
+  ind: string; indNb: string;
   labels: { x: number; y: number; a: number; t: string }[];
   places: { x: number; y: number; t: string }[];
 }
@@ -187,6 +189,15 @@ function streetBase(code: number, own: { func: string; street: number; parts: [n
       }
     }
   }
+  const ind: string[] = [], indNb: string[] = [];
+  if (tableExists("built_up")) {
+    for (const r of q<{ city: number; geom: string }>("SELECT city, geom FROM built_up WHERE type IN (33,34) AND maxx>=? AND minx<=? AND maxy>=? AND miny<=?", f.x0, f.x1, f.y0, f.y1)) {
+      for (const ring of decodeParts(String(r.geom))) {
+        const d = pathOf(ring);
+        if (d) (Number(r.city) === code ? ind : indNb).push(d + "Z");
+      }
+    }
+  }
   const places: StreetBase["places"] = [];
   const big = [...cen.entries()].filter(([, e]) => e.n >= 80).sort((a, b) => b[1].n - a[1].n).slice(0, 10);
   if (big.length) {
@@ -235,5 +246,5 @@ function streetBase(code: number, own: { func: string; street: number; parts: [n
     seen.add(c.t);
     labels.push({ x: Math.round(mid[0]), y: Math.round(mid[1]), a: Math.round(ang), t: c.t });
   }
-  return { nb: { major: nb.major.join(""), secondary: nb.secondary.join(""), minor: nb.minor.join("") }, labels, places };
+  return { nb: { major: nb.major.join(""), secondary: nb.secondary.join(""), minor: nb.minor.join("") }, ind: ind.join(""), indNb: indNb.join(""), labels, places };
 }

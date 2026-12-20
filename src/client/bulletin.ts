@@ -459,6 +459,7 @@ function streetMapSvg(r: R, mode: MapMode, withStrip = true, sec?: R): string {
   const foc = sec ? (m.zones as R[]).find((z) => z.taz === sec.focus) : null;
   const focus = foc ? `<path d="${foc.d}" fill="#7e57c2" fill-opacity=".07" stroke="#5e35b1" stroke-width="3.4" stroke-linejoin="round"/>` : "";
   const all = `${m.minor}${m.secondary}${m.major}`;
+  const industry = `${b.indNb ? `<path d="${b.indNb}" fill="#f1f3f6" stroke="#dfe4ea" stroke-width="1"/>` : ""}${b.ind ? `<path d="${b.ind}" fill="#f0dcb8" stroke="#d2b57e" stroke-width="1.4" stroke-linejoin="round"/>` : ""}`;
   const nb = `<path d="${b.nb.minor}" fill="none" stroke="#e6ebf1" stroke-width="1"/><path d="${b.nb.secondary}" fill="none" stroke="#d3dae3" stroke-width="1.6" stroke-linecap="round"/>
     <path d="${b.nb.major}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="${b.nb.major}" fill="none" stroke="#aab6c4" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`;
   const tint = zonesOn ? "" : `<path d="${all}" fill="none" stroke="#e7f1fa" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -478,9 +479,10 @@ function streetMapSvg(r: R, mode: MapMode, withStrip = true, sec?: R): string {
     const sh = keyStripH(r); SH = H + sh;
     let k = `<rect x="0" y="${H}" width="1000" height="${sh}" fill="#f6f9fc"/><path d="M0 ${H}h1000" stroke="#cfe0ee" stroke-width="2"/>`;
     const y1 = H + 34; let x = 985;
-    const item = (draw: (cx: number) => string, label: string) => { const w = 10 + label.length * 8.6; k += draw(x); k += `<text x="${A(x - 38)}" y="${y1 + 5}" text-anchor="${anc}" font-size="15" fill="#293272">${rtlText(esc(label))}</text>`; x -= 38 + w + 22; };
+    const item = (draw: (cx: number) => string, label: string) => { const w = 2 + label.length * 7; k += draw(x); k += `<text x="${A(x - 38)}" y="${y1 + 5}" text-anchor="${anc}" font-size="15" fill="#293272">${rtlText(esc(label))}</text>`; x -= 36 + w + 9; };
     const line = (c: string, w: number) => (cx: number) => `<path d="M${A(cx)} ${y1}h${L ? 30 : -30}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
     item(line("#3c5878", 5), "רחוב ראשי"); item(line("#6f8aa6", 3), "רחוב משני"); item(line("#aab6c4", 3.4), "כבישים סביב העיר");
+    if (b.ind) item((cx) => `<rect x="${A(cx - 30)}" y="${y1 - 8}" width="30" height="16" rx="3" fill="#f0dcb8" stroke="#d2b57e" stroke-width="1.4"/>`, "אזור תעשייה");
     if (!noDotsCity(r)) {
       item((cx) => `<circle cx="${A(cx - 15)}" cy="${y1}" r="8" fill="${MAPC.one}" stroke="#fff" stroke-width="1.5"/>`, "תאונה קטלנית או קשה");
       item((cx) => `<circle cx="${A(cx - 15)}" cy="${y1}" r="10" fill="${MAPC.few}" stroke="#fff" stroke-width="1.5"/>`, "2–4 באותו מקום");
@@ -496,7 +498,7 @@ function streetMapSvg(r: R, mode: MapMode, withStrip = true, sec?: R): string {
     strip = k;
   }
   return `<svg class="map" viewBox="0 0 1000 ${SH}" data-w="1000" data-h="${SH}" role="img" aria-label="מפת הרשות"><rect width="1000" height="${H}" fill="#fff"/>
-  <defs><clipPath id="mclip"><rect width="1000" height="${H}"/></clipPath></defs><g clip-path="url(#mclip)">${nb}${tint}${zonesOn ? zones : ""}${own}${zonesOn ? "" : zones}${focus}${heat}${dots}${labels}${places}${pts || mode === "heat" ? js : ""}${furniture}</g>${strip}</svg>`;
+  <defs><clipPath id="mclip"><rect width="1000" height="${H}"/></clipPath></defs><g clip-path="url(#mclip)">${industry}${nb}${tint}${zonesOn ? zones : ""}${own}${zonesOn ? "" : zones}${focus}${heat}${dots}${labels}${places}${pts || mode === "heat" ? js : ""}${furniture}</g>${strip}</svg>`;
 }
 /** Close-up pages of the traffic zones with the most fatal and severe accidents (big cities only; the rest on request). */
 function pZoneMaps(r: R): string[] {

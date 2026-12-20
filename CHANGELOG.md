@@ -46,6 +46,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Users page: the national card now reads "משתמשי דרך פגיעים – ממוצע ארצי (דרכים עירוניות בישראל)" instead of only "דרכים עירוניות בישראל" (#50).
 - Cover: the wave is replaced by a rough dry-brush edge (a white sweep with many thin bristle streaks, gaps and a jagged edge, drawn as one fixed SVG), in the PDF and in the PowerPoint cover (#26).
 - Road-users page: a footnote defines the vulnerable road users (#22). Lanes chart: a note states that lanes are recorded for only part of the street network and that many 3+ lane segments are slip roads and junction approaches (#114).
+- Map: industrial areas (GISrael IS_CTY, TYPE 33/34, new table built_up, loaded with scripts/import-cty.ts) are drawn in their own colour with a key entry; street-length file reloaded with the updated version (697 localities, without localities 3870-3898 that have no street codes) (#162).
 - All chart columns have rounded corners (yearly stacked bars, percentage columns) (#158).
 
 ## [1.12.0] - 2026-12-18
