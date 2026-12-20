@@ -51,6 +51,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Arabic translation pack (`translation/`) regenerated from the current build: 1,096 units, 1,077 with a current draft, 19 new units without a draft.
 - Smaller PDF files: street segments are chained and thinned and the PDF is repacked with rounded coordinates (Tel Aviv-Yafo 3.5 MB -> 2.1 MB, no visible change) (#164).
 - Traffic-zone map note: the zones can be viewed in detail in the "Hatzav" system (#164).
+- Speed card (road characteristics): new "up to 30 km/h" class, taken from the posted speed of the accident's street (STR_SPEED_KPH file, table `street_speed`, `scripts/import-street-speed.ts`) (#165).
 - All chart columns have rounded corners (yearly stacked bars, percentage columns) (#158).
 
 ## [1.12.0] - 2026-12-18

@@ -447,15 +447,18 @@ export function buildReport(code: number) {
     } else { jCodes = topJ.map((j) => j.code); map = buildMap(code, topJ.map((j) => j.code), zoneIndex()); smap = buildMap(code, topJ.map((j) => j.code), zoneIndex(), undefined, true); }
 
     // road features: speed, road type, darkness & lighting vs national urban
+    // accidents on roads "up to 50" (speed code 1) whose street is posted at 30 or less (STR_SPEED_KPH, street_speed)
+    const S30 = tableExists("street_speed")
+      ? "SUM(speed_code=1 AND EXISTS (SELECT 1 FROM street_speed ss WHERE ss.city=accidents.locality AND ss.street=accidents.street1 AND ss.speed<=30))" : "0";
     const feat = (where: string, ...p: (string | number)[]) => q1(`SELECT
-        SUM(speed_code>0) sk, SUM(speed_code>=2) s60, SUM(speed_code=2) s60only, SUM(speed_code>=3) s70,
+        SUM(speed_code>0) sk, ${S30} s30, SUM(speed_code>=2) s60, SUM(speed_code=2) s60only, SUM(speed_code>=3) s70,
         SUM(multi_route>0 OR single_route IN (1,2,3)) rk, SUM(multi_route>0) rm, SUM(multi_route=0 AND single_route=1) r1, SUM(multi_route=0 AND single_route IN (2,3)) r2,
         SUM(day_night=5) dk, SUM(day_night=5 AND light=1242) lw, COUNT(*) t
         FROM accidents WHERE ${FS} AND ${where}`, ...p)!;
     const fa = feat(L, code), fn = memo("featNat" + NAT, () => feat(NAT));
     const pct = (a: unknown, b: unknown) => (n(b) ? (Number(a) / Number(b)) * 100 : null);
     road = {
-      speed: { known: n(fa.sk) ?? 0, split: { a: [pct(Number(fa.sk) - Number(fa.s60), fa.sk), pct(fa.s60only, fa.sk), pct(fa.s70, fa.sk)], b: [pct(Number(fn.sk) - Number(fn.s60), fn.sk), pct(fn.s60only, fn.sk), pct(fn.s70, fn.sk)] }, over60Pct: pct(fa.s60, fa.sk), nationalOver60Pct: pct(fn.s60, fn.sk), upTo50Pct: pct(Number(fa.sk) - Number(fa.s60), fa.sk), nationalUpTo50Pct: pct(Number(fn.sk) - Number(fn.s60), fn.sk) },
+      speed: { known: n(fa.sk) ?? 0, split: { a: [pct(fa.s30, fa.sk), pct(Number(fa.sk) - Number(fa.s60) - Number(fa.s30), fa.sk), pct(fa.s60only, fa.sk), pct(fa.s70, fa.sk)], b: [pct(fn.s30, fn.sk), pct(Number(fn.sk) - Number(fn.s60) - Number(fn.s30), fn.sk), pct(fn.s60only, fn.sk), pct(fn.s70, fn.sk)] }, over60Pct: pct(fa.s60, fa.sk), nationalOver60Pct: pct(fn.s60, fn.sk), upTo50Pct: pct(Number(fa.sk) - Number(fa.s60), fa.sk), nationalUpTo50Pct: pct(Number(fn.sk) - Number(fn.s60), fn.sk) },
       roadType: { known: n(fa.rk) ?? 0, multiPct: pct(fa.rm, fa.rk), twoWayPct: pct(fa.r2, fa.rk), oneWayPct: pct(fa.r1, fa.rk), national: { multiPct: pct(fn.rm, fn.rk), twoWayPct: pct(fn.r2, fn.rk), oneWayPct: pct(fn.r1, fn.rk) } },
       dark: { count: n(fa.dk) ?? 0, pct: pct(fa.dk, fa.t), nationalPct: pct(fn.dk, fn.t), lightingWorked: n(fa.lw) ?? 0, lightingUnknown: (n(fa.dk) ?? 0) - (n(fa.lw) ?? 0) },
       total: n(fa.t) ?? 0,

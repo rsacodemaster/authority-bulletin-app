@@ -275,9 +275,10 @@ function pRoadR(r: R): string {
   if (d.missing) return page("מאפייני הדרך", "", missingBox(d.missing), r);
   const nw = d.network, name = r.meta.name, nat = natLabel(r);
   const P3 = ["#105194", "#369fd9", "#9acae8"], M3 = ["#7f9fc4", "#a9c4e0", "#d3e1ef"];
+  const P4 = ["#0a2e5c", ...P3], M4 = ["#5f7fa8", ...M3];
   const sp = d.speed.split;
   const speedCard = `<div class="card white"><div class="chead"><h3>מהירות מותרת בדרך <span class="hint">${d.speed.known} תאונות קטלניות וקשות שהמהירות בהן ידועה</span></h3></div>${stackRows([
-    { label: name, segs: sp.a.map((v: number | null) => ({ v })) }, { label: nat, segs: sp.b.map((v: number | null) => ({ v })), muted: true }], P3, M3, ["עד 50 קמ״ש", "60 קמ״ש", "70 קמ״ש ומעלה"])}</div>`;
+    { label: name, segs: sp.a.map((v: number | null) => ({ v })) }, { label: nat, segs: sp.b.map((v: number | null) => ({ v })), muted: true }], P4, M4, ["עד 30 קמ״ש", "עד 50 קמ״ש", "60 קמ״ש", "70 קמ״ש ומעלה"])}</div>`;
   const rt = d.roadType;
   const typeCard = `<div class="card white"><div class="chead"><h3>סוג הדרך <span class="hint">${rt.known} תאונות קטלניות וקשות שהסוג ידוע</span></h3></div>${stackRows([
     { label: name, segs: [{ v: rt.multiPct }, { v: rt.twoWayPct }, { v: rt.oneWayPct }] }, { label: nat, segs: [{ v: rt.national.multiPct }, { v: rt.national.twoWayPct }, { v: rt.national.oneWayPct }], muted: true }], P3, M3,
