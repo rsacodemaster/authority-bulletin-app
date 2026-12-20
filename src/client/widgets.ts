@@ -59,7 +59,7 @@ export function stackRows(rows: { label: string; segs: Seg[]; muted?: boolean }[
   }).join("");
   // a category that is 0 in every bar is neither drawn nor listed in the legend (#125)
   const used = (i: number) => rows.some((r) => (r.segs[i]?.v ?? 0) > 0);
-  const leg = legend.length ? `<div class="slegend">${legend.map((l, i) => (used(i) ? `<span><i style="background:${palette[i]}"></i>⁦${esc(l)}⁩</span>` : "")).join("")}</div>` : "";
+  const leg = legend.length ? `<div class="slegend${legend.length > 6 ? " many" : ""}">${legend.map((l, i) => (used(i) ? `<span><i style="background:${palette[i]}"></i>⁦${esc(l)}⁩</span>` : "")).join("")}</div>` : "";
   return `<div class="stack">${body}${leg}</div>`;
 }
 /** Largest-remainder rounding: whole numbers that keep the ratios and sum to exactly 100 (all zeros stay zeros). */
