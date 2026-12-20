@@ -48,6 +48,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Road-users page: a footnote defines the vulnerable road users (#22). Lanes chart: a note states that lanes are recorded for only part of the street network and that many 3+ lane segments are slip roads and junction approaches (#114).
 - Map: industrial areas (GISrael IS_CTY, TYPE 33/34, new table built_up, loaded with scripts/import-cty.ts) are drawn in their own colour with a key entry; street-length file reloaded with the updated version (697 localities, without localities 3870-3898 that have no street codes) (#162).
 - Street network charts (posted speed, lanes) now compare the authority with the national network, so the up-to-30 km/h class has a national reference; the street-length file in source-data was replaced by the updated version (#23).
+- Arabic translation pack (`translation/`) regenerated from the current build: 1,096 units, 1,077 with a current draft, 19 new units without a draft.
 - All chart columns have rounded corners (yearly stacked bars, percentage columns) (#158).
 
 ## [1.12.0] - 2026-12-18
