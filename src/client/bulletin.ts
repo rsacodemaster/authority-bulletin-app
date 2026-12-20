@@ -641,7 +641,7 @@ function pGeo(r: R, noMap = false): string {
       <table class="t sm"><thead><tr><th>#</th><th>אזור תנועה</th><th class="num ctr">תאונות קטלניות וקשות</th><th class="num ctr">תאונות קטלניות וקשות ל־1,000 תושבים בשנה</th></tr></thead><tbody>
       ${top.map((x: R, i: number) => `<tr><td class="rk">${i + 1}</td><td>${zn(x)}</td><td class="num ctr">${x.fsAccidents}</td><td class="num ctr">${x.injPer1000 === null ? "—" : fmt(x.injPer1000, 2)}</td></tr>`).join("")}
       </tbody></table></div>
-    <div class="card mapinset"><h3>שיעור תאונות לפי אזור תנועה</h3>${mapSvg(r, "rate")}<div class="maplegend">${mapLegend(r, "rate")}</div><div class="note">אזור תנועה הוא יחידת תכנון של משרד התחבורה ונתיבי ישראל (${z.count} אזורים ב${esc(r.meta.name)}). השיעורים לפי אוכלוסיית האזור, ולכן באזורים קטנים הם תנודתיים.</div></div></div>`;
+    <div class="card mapinset"><h3>שיעור תאונות לפי אזור תנועה</h3>${mapSvg(r, "rate")}<div class="maplegend">${mapLegend(r, "rate")}</div><div class="note">אזור תנועה הוא יחידת תכנון של משרד התחבורה ונתיבי ישראל (${z.count} אזורים ב${esc(r.meta.name)}). השיעורים לפי אוכלוסיית האזור, ולכן באזורים קטנים הם תנודתיים. ניתן לראות את אזורי התנועה בפירוט במערכת ״חצב״.</div></div></div>`;
   }
   const body = `${noMap ? "" : mapCardHtml}${zonesHtml}${z?.calibrationWarning ? `<div class="note">⚠ סך אוכלוסיית אזורי התנועה שונה מאוכלוסיית הרשות לפי הלמ״ס; יש לפרש את השיעורים בזהירות.</div>` : ""}${hasZones ? srcNote(r, `${z.note}`) : ""}`;
   return page("מיפוי גיאוגרפי", `${r.meta.name} · ${yrs(r)}`, body, r, "mappage");

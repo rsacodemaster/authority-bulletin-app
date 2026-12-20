@@ -49,6 +49,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Map: industrial areas (GISrael IS_CTY, TYPE 33/34, new table built_up, loaded with scripts/import-cty.ts) are drawn in their own colour with a key entry; street-length file reloaded with the updated version (697 localities, without localities 3870-3898 that have no street codes) (#162).
 - Street network charts (posted speed, lanes) now compare the authority with the national network, so the up-to-30 km/h class has a national reference; the street-length file in source-data was replaced by the updated version (#23).
 - Arabic translation pack (`translation/`) regenerated from the current build: 1,096 units, 1,077 with a current draft, 19 new units without a draft.
+- Smaller PDF files: street segments are chained and thinned and the PDF is repacked with rounded coordinates (Tel Aviv-Yafo 3.5 MB -> 2.1 MB, no visible change) (#164).
+- Traffic-zone map note: the zones can be viewed in detail in the "Hatzav" system (#164).
 - All chart columns have rounded corners (yearly stacked bars, percentage columns) (#158).
 
 ## [1.12.0] - 2026-12-18

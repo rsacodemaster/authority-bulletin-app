@@ -3,6 +3,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import puppeteer, { type Browser } from "puppeteer-core";
+import { PDFDocument, PDFName, PDFNumber, PDFRawStream } from "pdf-lib";
+import { deflateSync, inflateSync } from "node:zlib";
 
 const CANDIDATES = [
   process.env.CHROME_PATH,
@@ -48,8 +50,34 @@ export async function bulletinPdf(port: number, code: number, lang = "he"): Prom
     await page.waitForFunction("window.__bulletinReady === true", { timeout: 120_000 });
     await page.evaluate("document.fonts.ready");
     const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, width: "130mm", height: "210mm", margin: { top: 0, right: 0, bottom: 0, left: 0 } });
-    return Buffer.from(pdf);
+    return slim(pdf);
   } finally {
     await page.close().catch(() => undefined);
+  }
+}
+
+/** Chrome writes every path coordinate with 7 significant digits. Rounding to what a print can show (0.1 unit above 100, 0.01 above 10, 0.001 below),
+ *  then repacking the file (object streams, flate), shrinks the vector maps without any visible change. */
+async function slim(pdf: Uint8Array): Promise<Buffer> {
+  try {
+    const doc = await PDFDocument.load(pdf, { updateMetadata: false });
+    for (const [, obj] of doc.context.enumerateIndirectObjects()) {
+      if (!(obj instanceof PDFRawStream) || obj.dict.get(PDFName.of("Subtype")) || obj.dict.get(PDFName.of("Type"))) continue;
+      const filter = obj.dict.get(PDFName.of("Filter"));
+      if (!(filter instanceof PDFName) || filter.asString() !== "/FlateDecode" || obj.dict.get(PDFName.of("DecodeParms"))) continue;
+      const text = Buffer.from(inflateSync(obj.contents)).toString("latin1");
+      if (!/ (m|l|c) /.test(text)) continue;
+      const out = text.replace(/-?\d+\.\d{2,}/g, (n) => {
+        const a = Math.abs(Number(n)), d = a >= 100 ? 1 : a >= 10 ? 2 : 3;
+        return String(Number(Number(n).toFixed(d)));
+      });
+      const z = deflateSync(Buffer.from(out, "latin1"), { level: 9 });
+      obj.dict.set(PDFName.of("Length"), PDFNumber.of(z.length));
+      (obj as unknown as { contents: Uint8Array }).contents = z;
+    }
+    const small = await doc.save({ useObjectStreams: true });
+    return Buffer.from(small.length < pdf.length ? small : pdf);
+  } catch {
+    return Buffer.from(pdf);
   }
 }

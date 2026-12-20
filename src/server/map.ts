@@ -77,14 +77,16 @@ export function buildMap(code: number, topJunctions: number[], zi: ZoneIndex | n
       segs.push({ func: String(r.func), street: 0, parts: decodeParts(String(r.geom)) });
   }
 
-  const paths = { major: [] as string[], secondary: [] as string[], minor: [] as string[] };
+  const raw = { major: [] as Pt[][], secondary: [] as Pt[][], minor: [] as Pt[][] };
   for (const s of segs) {
-    const bucket = MAJOR.has(s.func) ? paths.major : SECONDARY.has(s.func) ? paths.secondary : paths.minor;
+    const bucket = MAJOR.has(s.func) ? raw.major : SECONDARY.has(s.func) ? raw.secondary : raw.minor;
     for (const part of s.parts) {
       if (part.length < 2 || !part.some(([lon, lat]) => inside(lon, lat))) continue;
-      bucket.push("M" + part.map(([lon, lat]) => proj(lon, lat).join(" ")).join("L"));
+      const pts = projPart(part, proj);
+      if (pts.length > 1) bucket.push(pts);
     }
   }
+  const paths = { major: finishPaths(raw.major), secondary: finishPaths(raw.secondary), minor: finishPaths(raw.minor) };
 
   const points: MapData["points"] = [];
   for (const a of acc) {
@@ -134,6 +136,36 @@ export function buildMap(code: number, topJunctions: number[], zi: ZoneIndex | n
 }
 
 type Pt = [number, number];
+
+/** Projects a polyline and drops repeated points. */
+function projPart(part: Pt[], proj: (lon: number, lat: number) => Pt): Pt[] {
+  const pts: Pt[] = [];
+  for (const [lon, lat] of part) { const p = proj(lon, lat); const l = pts[pts.length - 1]; if (!l || l[0] !== p[0] || l[1] !== p[1]) pts.push(p); }
+  return pts;
+}
+
+/** Thins a polyline (Douglas-Peucker, 0.6 of 1000 units: invisible in print) and writes it as an SVG path. */
+function thinPath(pts: Pt[], eps = 0.6): string {
+  if (pts.length < 2) return "";
+  const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+  const stack: [number, number][] = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [i, j] = stack.pop()!;
+    const [ax, ay] = pts[i]!, [bx, by] = pts[j]!, dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
+    let md = 0, mi = -1;
+    for (let k = i + 1; k < j; k++) {
+      const [px, py] = pts[k]!;
+      const d = len ? Math.abs(dy * (px - ax) - dx * (py - ay)) / len : Math.hypot(px - ax, py - ay);
+      if (d > md) { md = d; mi = k; }
+    }
+    if (mi >= 0 && md > eps) { keep[mi] = 1; stack.push([i, mi], [mi, j]); }
+  }
+  const out = pts.filter((_, i) => keep[i]);
+  return out.length < 2 || (out.length === 2 && out[0]![0] === out[1]![0] && out[0]![1] === out[1]![1]) ? "" : "M" + out.map((p) => p.join(" ")).join("L");
+}
+
+/** Joins the street segments that meet end to end, thins them and returns SVG paths: far fewer sub-paths and points in the PDF. */
+const finishPaths = (parts: Pt[][]): string[] => chain(parts).map((p) => thinPath(p)).filter(Boolean);
 const polyLen = (p: Pt[]) => p.reduce((t, c, i) => (i ? t + Math.hypot(c[0] - p[i - 1]![0], c[1] - p[i - 1]![1]) : 0), 0);
 
 /** Joins polylines that share an end point (the GIS splits a street into many short segments). */
@@ -164,22 +196,19 @@ function chain(parts: Pt[][]): Pt[][] {
 /** The network around the city, street-name labels for the longest named streets and the names of the neighbouring cities. */
 function streetBase(code: number, own: { func: string; street: number; parts: [number, number][][] }[], f: { x0: number; x1: number; y0: number; y1: number },
   proj: (lon: number, lat: number) => [number, number], inside: (lon: number, lat: number) => boolean): StreetBase {
-  const nb = { major: [] as string[], secondary: [] as string[], minor: [] as string[] };
+  const nbRaw = { major: [] as Pt[][], secondary: [] as Pt[][], minor: [] as Pt[][] };
   const cen = new Map<number, { x: number; y: number; n: number }>();
   const pathOf = (part: [number, number][]) => {
-    let last = ""; const pts: string[] = [];
-    for (const [lon, lat] of part) { const k = proj(lon, lat).join(" "); if (k !== last) { pts.push(k); last = k; } }
-    return pts.length < 2 ? "" : "M" + pts.join("L");
+    return thinPath(projPart(part, proj));
   };
   if (hasBbox()) {
     for (const r of q<{ city: number; func: string; geom: string }>(`SELECT city, func, geom FROM gis_segments WHERE city<>? AND maxx>=? AND minx<=? AND maxy>=? AND miny<=?`, code, f.x0, f.x1, f.y0, f.y1)) {
-      const fn = String(r.func), bucket = MAJOR.has(fn) ? nb.major : SECONDARY.has(fn) ? nb.secondary : nb.minor;
+      const fn = String(r.func), bucket = MAJOR.has(fn) ? nbRaw.major : SECONDARY.has(fn) ? nbRaw.secondary : nbRaw.minor;
       for (const part of decodeParts(String(r.geom))) {
         if (part.length < 2 || !part.some(([lon, lat]) => inside(lon, lat))) continue;
-        const d = pathOf(part);
-        if (!d) continue;
-        if (bucket === nb.minor && d.length < 14) continue;
-        bucket.push(d);
+        const pts = projPart(part, proj);
+        if (pts.length < 2) continue;
+        bucket.push(pts);
         const c = Number(r.city);
         if (c > 0) {
           const [mx, my] = proj(part[part.length >> 1]![0], part[part.length >> 1]![1]);
@@ -189,6 +218,7 @@ function streetBase(code: number, own: { func: string; street: number; parts: [n
       }
     }
   }
+  const nb = { major: finishPaths(nbRaw.major), secondary: finishPaths(nbRaw.secondary), minor: finishPaths(nbRaw.minor).filter((d) => d.length >= 14) };
   const ind: string[] = [], indNb: string[] = [];
   if (tableExists("built_up")) {
     for (const r of q<{ city: number; geom: string }>("SELECT city, geom FROM built_up WHERE type IN (33,34) AND maxx>=? AND minx<=? AND maxy>=? AND miny<=?", f.x0, f.x1, f.y0, f.y1)) {
